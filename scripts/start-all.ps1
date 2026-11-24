@@ -10,7 +10,8 @@
 param(
   [string]$Model = 'gemma4:e2b',
   [int]$OllamaPort = 11435,
-  [switch]$SkipOllama
+  [switch]$SkipOllama,
+  [switch]$SkipWarmup
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -30,6 +31,16 @@ if (-not $SkipOllama) {
     for ($i = 0; $i -lt 30 -and -not (Test-Url "http://127.0.0.1:$OllamaPort/api/version"); $i++) { Start-Sleep 1 }
   }
   Write-Host "Ollama listo en :$OllamaPort"
+  if (-not $SkipWarmup) {
+    # Calentamiento: la primera llamada tras arrancar carga el modelo (13-19 s). Se hace aqui, no durante la demostracion.
+    Write-Host "Calentando el modelo $Model (carga en memoria; se mantiene 30 min) ..."
+    try {
+      $body = @{ model = $Model; stream = $false; think = $false; keep_alive = '30m'; messages = @(@{ role = 'user'; content = 'Responde solo: ok' }); options = @{ num_predict = 4 } } | ConvertTo-Json -Depth 5
+      $t = Get-Date
+      Invoke-RestMethod -Uri "http://127.0.0.1:$OllamaPort/api/chat" -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 180 | Out-Null
+      Write-Host ("Modelo caliente ({0:n1} s)" -f ((Get-Date) - $t).TotalSeconds)
+    } catch { Write-Host "No se pudo calentar el modelo: $($_.Exception.Message)" -ForegroundColor Yellow }
+  }
 }
 
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:$OllamaPort"
