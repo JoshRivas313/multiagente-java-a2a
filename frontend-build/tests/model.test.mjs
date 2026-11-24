@@ -363,3 +363,29 @@ test('una ejecucion con error no se cuenta como completada: se identifica la eta
     ev('TASK_UPDATE', 'investigator-agent', { correlationId: 'i#r1-investigate', payload: { state: 'FAILED' } })];
   assert.equal(failedStage(deriveVisualState(invFail)), 3);
 });
+
+import { buildTraces, summarizeTraces } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/a2a.js';
+
+test('inspector A2A: reconstruye ciclo de vida, herramientas y respuesta solo con datos reales', () => {
+  const cor = 'inv1#r1-investigate';
+  const task = { id: 't1', investigationId: 'inv1', agent: 'investigator-agent', kind: 'INVESTIGATION', round: 1, state: 'COMPLETED', correlationId: cor, a2aTaskId: 'a1', contextId: 'c1', summary: 'ok', error: null, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:10.000Z' };
+  const other = { ...task, id: 't2', investigationId: 'inv0', correlationId: 'inv0#x', createdAt: '2025-12-31T00:00:00.000Z' };
+  const e = (id, type, at, payload, message = '') => ({ id, type, at: `2026-01-01T00:00:${at}.000Z`, correlationId: cor, agent: 'investigator-agent', payload, message });
+  const events = [
+    e(4, 'TASK_UPDATE', '03', { state: 'COMPLETED' }), e(1, 'A2A_DELEGATION', '00', { round: 1 }, 'Delegacion A2A a investigator-agent: verificar'),
+    e(2, 'TASK_UPDATE', '01', { state: 'SUBMITTED' }), e(3, 'TOOL_CALL', '02', { n: 1, tool: 'inspect_domain', target: '1', observation: 'x', success: true, origin: 'MODEL', durationMs: 5 }),
+    e(5, 'FINDING', '04', {}), { id: 6, type: 'HEARTBEAT', at: '2026-01-01T00:00:05.000Z' },
+  ];
+  const traces = buildTraces([task, other], events, 'inv1');
+  assert.equal(traces.length, 1);
+  const t = traces[0];
+  assert.deepEqual(t.transitions.map((x) => [x.state, x.sincePrevMs]), [['SUBMITTED', 1000], ['COMPLETED', 2000]]);
+  assert.equal(t.durationMs, 3000);
+  assert.equal(t.steps.length, 1);
+  assert.equal(t.findings, 1);
+  assert.equal(t.usedReact, true);
+  assert.equal(t.events.length, 5);                       // sin HEARTBEAT
+  assert.equal(buildTraces([task, other], events).length, 2);   // sin filtro: todas las corridas
+  assert.deepEqual(summarizeTraces(traces), { total: 1, completed: 1, failed: 0, steps: 1, totalMs: 3000 });
+  assert.deepEqual(buildTraces([], []), []);              // sin datos no inventa nada
+});
