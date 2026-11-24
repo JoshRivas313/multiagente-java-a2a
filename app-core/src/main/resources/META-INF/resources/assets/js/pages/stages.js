@@ -232,13 +232,16 @@ export function createStages(ctx) {
         detailPanel || findingsPanel));
   }
 
-  // ------------------------------------------------------------ etapa 4: resultado
-  const VERDICT_TEXT = {
-    HIGH: 'Es muy probable que se trate de un intento de engaño.',
-    MEDIUM: 'Hay señales sospechosas, pero no son concluyentes.',
-    LOW: 'Con las fuentes consultadas no se encontraron señales de engaño.',
-    UNKNOWN: 'No hay evidencia suficiente para concluir.',
+  // ------------------------------------------------------------ etapa 4: resultado (informe visual)
+  const RISK_VIEW = {
+    HIGH: { word: 'ALTO', cls: 'risk-high', summary: 'Hay señales de que el mensaje podría ser un intento de engaño.' },
+    MEDIUM: { word: 'MEDIO', cls: 'risk-medium', summary: 'Hay señales de cautela, pero no son concluyentes.' },
+    LOW: { word: 'BAJO', cls: 'risk-low', summary: 'Con las fuentes consultadas no se encontraron señales de engaño.' },
+    UNKNOWN: { word: 'INDETERMINADO', cls: 'risk-unknown', summary: 'No hay evidencia suficiente para estimar el riesgo.' },
   };
+  // "Auditoria aprobada" no significa que el mensaje sea legitimo: se redacta como respaldo de la evaluacion de riesgo.
+  const AUDIT_LABEL = { ACCEPTED: 'Evaluación respaldada por las fuentes', NEEDS_MORE_EVIDENCE: 'Evidencia insuficiente en la auditoría', INCONCLUSIVE: 'Evaluación no concluyente' };
+  const TYPE_ICON = { URL: 'link', SENDER: 'search', ORGANIZATION: 'shield', OFFICIAL_ASSERTION: 'help', URGENCY: 'alert', CREDENTIAL_REQUEST: 'alert', PAYMENT_REQUEST: 'alert' };
 
   function stageResult(vs) {
     const r = st.report;
@@ -248,65 +251,103 @@ export function createStages(ctx) {
       return el('div', { class: 'space-y-3' }, head(4, 'Resultado'),
         stateBox('empty', vs.finished ? 'Consolidando el resultado…' : 'La conclusión aparecerá cuando los agentes terminen', 'No se muestra ninguna conclusión antes de la confirmación real del backend.'));
     }
-    const risk = RISK[inv.overallRisk] || RISK.UNKNOWN;
-    const tone = inv.overallRisk === 'HIGH' ? 'border-bad text-bad bg-bad/5' : inv.overallRisk === 'MEDIUM' ? 'border-warn text-warn bg-warn/5' : inv.overallRisk === 'LOW' ? 'border-ok text-ok bg-ok/5' : 'border-line text-muted';
-    const word = { HIGH: 'ALTO', MEDIUM: 'MEDIO', LOW: 'BAJO', UNKNOWN: 'SIN DETERMINAR' }[inv.overallRisk] || inv.overallRisk;
+    const view = RISK_VIEW[inv.overallRisk] || RISK_VIEW.UNKNOWN;
     const partial = inv.status !== 'COMPLETED';
     const groups = groupFindings(r.findings);
-    const top = groups.slice(0, 3);
-    const ev = r.evidences[0];
+    const flagged = groups.filter((g) => g.status === 'REFUTED' || g.status === 'SUSPICIOUS');
+    const showFlags = (inv.overallRisk === 'HIGH' || inv.overallRisk === 'MEDIUM') && flagged.length > 0;
     const sources = [...new Set(r.findings.flatMap((f) => f.sources.map((s) => s.name.split(' (')[0])))];
-    const det = (title, content) => el('details', { class: 'rounded-xl border border-line p-3 text-sm' }, el('summary', { class: 'cursor-pointer font-semibold', text: title }), content);
-    const list = (items) => el('ul', { class: 'mt-1 list-disc space-y-1 pl-5 text-muted' }, items.map((m) => el('li', { text: m })));
+    const det = (title, content) => el('details', { class: 'result-det' }, el('summary', { text: title }), el('div', { class: 'result-det-body' }, content));
+    const list = (items) => el('ul', { class: 'list-disc space-y-1 pl-5' }, items.map((m) => el('li', { text: m })));
 
-    // 1) evidencia investigada + veredicto en lenguaje llano
-    const thumb = ev ? el('button', { type: 'button', class: 'ev-thumb result-thumb', 'aria-label': 'Ver la evidencia investigada', onclick: () => openEvidenceViewer(ev, {}) },
-      ev.kind === 'IMAGE' ? el('img', { src: ev.contentUrl, alt: 'Evidencia investigada', class: 'ev-img' }) : el('span', { class: 'ev-doc' }, icon('file', 'h-12 w-12'), el('span', { class: 'text-sm font-bold', text: typeLabel(ev) }))) : null;
-    const verdict = el('div', { class: `big-risk reveal ${tone}`, role: 'status' },
-      el('p', { class: 'big-risk-label', text: 'Riesgo estimado' }), el('p', { class: 'big-risk-value', text: word }),
-      el('p', { class: 'mt-1 text-lg font-semibold text-ink', text: partial ? `Resultado ${inv.status === 'PARTIAL' ? 'parcial' : 'con errores'}: ${(inv.errors && inv.errors[0]) || 'un agente no completó su tarea'}.` : VERDICT_TEXT[inv.overallRisk] || VERDICT_TEXT.UNKNOWN }),
-      el('p', { class: 'mt-1 inline-flex items-center gap-2 text-base text-ink' }, character('auditor-agent', { state: characterState(vs, 'auditor-agent'), size: 32 }),
-        el('span', { text: `${inv.verdict ? VERDICT[inv.verdict] : risk.label} · ${inv.rounds} ronda${inv.rounds === 1 ? '' : 's'}` })),
-      el('p', { class: 'mt-1 text-sm text-muted', text: 'Indicio verificable, no una determinación legal de fraude.' }));
+    // 1) evidencia analizada + riesgo estimado (dos columnas equilibradas)
+    const evs = r.evidences;
+    st.resultEv = Math.min(st.resultEv || 0, Math.max(0, evs.length - 1));
+    const ev = evs[st.resultEv];
+    const evidence = el('section', { class: 'panel result-evidence', 'aria-label': 'Evidencia analizada' },
+      el('div', { class: 'mb-2 flex flex-wrap items-center justify-between gap-2' }, el('h3', { class: 'panel-title !mb-0', text: 'Evidencia analizada' }),
+        evs.length > 1 ? el('div', { class: 'flex gap-1', role: 'group', 'aria-label': 'Elegir evidencia' }, evs.map((e, i) => el('button', { type: 'button', class: 'result-tab', 'aria-pressed': String(i === st.resultEv),
+          'aria-label': `Evidencia ${i + 1}: ${e.name}`, onclick: () => { st.resultEv = i; ctx.render(); } }, String(i + 1)))) : null),
+      ev ? el('button', { type: 'button', class: 'result-preview', 'aria-label': `Ver evidencia completa: ${ev.name}`, onclick: () => openEvidenceViewer(ev, {}) },
+        ev.kind === 'IMAGE' ? el('img', { src: ev.contentUrl, alt: `Evidencia analizada: ${ev.name}` })
+          : el('span', { class: 'ev-doc' }, icon('file', 'h-14 w-14'), el('span', { class: 'text-base font-bold', text: typeLabel(ev) }))) : stateBox('empty', 'Sin evidencia'),
+      ev ? el('div', { class: 'mt-2 flex flex-wrap items-center justify-between gap-2' }, el('span', { class: 'min-w-0 truncate text-base text-muted', title: ev.name, text: `${ev.name} · ${typeLabel(ev)}` }),
+        el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-4 !py-2', onclick: () => openEvidenceViewer(ev, {}) }, icon('eye', 'h-4 w-4'), 'Ver evidencia completa')) : null);
 
-    // 2) señales de alerta (con el agente que las encontro) y que hacer
-    const signals = el('section', { class: 'panel', 'aria-label': 'Señales de alerta' }, el('h3', { class: 'panel-title', text: 'Señales de alerta' }),
-      top.length ? el('ul', { class: 'space-y-2' }, top.map((g, i) => el('li', { class: 'signal reveal', style: `animation-delay:${i * 90}ms` },
-        IDENTITY[g.top.agent] ? character(g.top.agent, { state: 'idle', size: 40 }) : null,
-        el('div', { class: 'min-w-0 flex-1' }, el('div', { class: 'flex flex-wrap items-center gap-1.5' }, statusChip(g.status), riskChip(g.risk), el('span', { class: 'break-words text-lg font-bold', text: g.title })),
-          el('p', { class: 'line-clamp-2 text-base text-muted', text: g.explanation }),
-          el('a', { class: 'text-sm text-primary underline', href: `#/case/${caseId}/finding/${g.top.id}`, text: g.items.length > 1 ? `Ver evidencia (${g.items.length} hallazgos relacionados)` : 'Ver evidencia y verificaciones' }))))) : el('p', { class: 'text-base text-muted', text: 'No hay hallazgos que mostrar.' }));
-    const actions = el('section', { class: 'panel', 'aria-label': 'Qué hacer' }, el('h3', { class: 'panel-title', text: 'Qué hacer' }),
-      r.recommendations.length ? el('ul', { class: 'space-y-2' }, r.recommendations.slice(0, 3).map((m) => el('li', { class: 'action-item' }, icon('check', 'h-6 w-6 shrink-0 text-ok'), el('span', { class: 'text-base font-semibold', text: m }))))
-        : el('p', { class: 'text-base text-muted', text: 'Sin recomendaciones registradas.' }));
+    const counts = r.findings.reduce((a, f) => { a[f.status] = (a[f.status] || 0) + 1; return a; }, {});
+    const basis = [counts.REFUTED && `${counts.REFUTED} refutada${counts.REFUTED === 1 ? '' : 's'}`, counts.SUSPICIOUS && `${counts.SUSPICIOUS} sospechosa${counts.SUSPICIOUS === 1 ? '' : 's'}`,
+      counts.UNVERIFIABLE && `${counts.UNVERIFIABLE} sin evidencia suficiente`, counts.CONFIRMED && `${counts.CONFIRMED} confirmada${counts.CONFIRMED === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+    const risk = el('section', { class: `panel result-risk ${view.cls}`, role: 'status', 'aria-label': 'Riesgo estimado' },
+      el('p', { class: 'big-risk-label', text: 'Riesgo estimado' }),
+      el('p', { class: 'result-risk-value', text: view.word }),
+      el('p', { class: 'text-xl font-semibold', text: partial ? `Resultado ${inv.status === 'PARTIAL' ? 'parcial' : 'con errores'}: ${(inv.errors && inv.errors[0]) || 'un agente no completó su tarea'}.` : view.summary }),
+      basis ? el('p', { class: 'text-base text-muted', text: `Basado en ${r.findings.length} hallazgo${r.findings.length === 1 ? '' : 's'}: ${basis}.` }) : null,
+      el('p', { class: 'result-audit' }, character('auditor-agent', { state: characterState(vs, 'auditor-agent'), size: 32 }),
+        el('span', { text: `${inv.verdict ? AUDIT_LABEL[inv.verdict] || inv.verdict : 'Sin veredicto de auditoría'}${inv.rounds ? ` · ${inv.rounds} ronda${inv.rounds === 1 ? '' : 's'}` : ''}` })),
+      el('p', { class: 'text-sm text-muted', text: 'Es una evaluación de riesgo basada en las fuentes consultadas, no una determinación legal.' }));
 
-    return el('div', { class: 'space-y-3' }, head(4, 'Resultado'),
-      el('div', { class: `result-top ${thumb ? '' : 'result-top-single'}` }, thumb, verdict),
-      el('div', { class: 'grid gap-3 lg:grid-cols-[1.4fr_1fr]' }, signals, actions),
-      story(vs, inv, groups, word),
-      el('div', { class: 'result-more space-y-2' },
-        r.recommendations.length > 3 ? det(`Más recomendaciones (${r.recommendations.length - 3})`, list(r.recommendations.slice(3))) : null,
-        inv.assessment ? det('Valoración del auditor', el('p', { class: 'mt-1 text-muted', text: inv.assessment })) : null,
-        r.contradictions.length ? det(`Contradicciones (${r.contradictions.length})`, el('ul', { class: 'mt-1 space-y-1' }, r.contradictions.map((k) => el('li', {}, el('span', { class: `chip !py-0 mr-2 ${k.resolved ? 'chip-ok' : 'chip-bad'}`, text: k.resolved ? 'Resuelta' : 'Sin resolver' }), k.description)))) : null,
-        r.changes.length ? det(`Qué cambió y por qué (${r.changes.length})`, list(r.changes)) : null,
-        inv.limitations && inv.limitations.length ? det('Limitaciones e incertidumbre', list(inv.limitations)) : null,
-        sources.length ? det(`Fuentes consultadas (${sources.length})`, list(sources)) : null,
-        r.findings.length ? det(`Todos los hallazgos (${r.findings.length})`, el('ul', { class: 'mt-1 space-y-1' }, r.findings.map((f) => el('li', { class: 'flex flex-wrap items-center gap-2' }, statusChip(f.status), riskChip(f.risk),
-          el('span', { class: 'chip chip-muted !py-0', text: CLAIM_TYPES[f.claimType] || f.claimType }), el('a', { class: 'min-w-0 break-words text-primary underline', href: `#/case/${caseId}/finding/${f.id}`, text: f.claim }))))) : null),
-      el('div', { class: 'result-more flex justify-end' }, el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => { st.selected = 1; ctx.render(); } }, 'Cambiar la evidencia y volver a investigar')));
-  }
+    // 2) motivos (encabezado adaptado al riesgo) y 3) que hacer ahora
+    const shown = (showFlags ? flagged : groups).slice(0, 3);
+    const rest = (showFlags ? flagged : groups).slice(3);
+    const card = (g, i) => {
+      const t = g.top;
+      const types = new Set(g.items.map((f) => f.claimType));
+      const title = g.key === 'pattern' ? g.title : `${types.size > 1 ? 'Dominio' : CLAIM_TYPES[t.claimType] || t.claimType}: ${g.title}`;
+      const srcs = [...new Set((t.sources || []).map((s) => s.name.split(' (')[0]))];
+      return el('li', { class: 'reason reveal', style: `animation-delay:${i * 80}ms`, 'data-status': g.status },
+        el('span', { class: 'reason-icon', 'aria-hidden': 'true' }, icon(TYPE_ICON[t.claimType] || 'search', 'h-6 w-6')),
+        el('div', { class: 'min-w-0 flex-1' },
+          el('p', { class: 'break-words text-lg font-extrabold leading-tight', text: title }),
+          el('p', { class: 'mt-0.5 line-clamp-2 text-base', text: g.explanation }),
+          el('div', { class: 'mt-1 flex flex-wrap items-center gap-1.5' }, statusChip(g.status), riskChip(g.risk), ...srcs.slice(0, 2).map((s) => el('span', { class: 'lf-src', title: s, text: s })),
+            el('a', { class: 'ml-auto text-sm font-semibold text-primary underline', href: `#/case/${caseId}/finding/${t.id}`, text: g.items.length > 1 ? `Evidencia y fuentes (${g.items.length} hallazgos)` : 'Evidencia y fuentes' }))));
+    };
+    const reasonsTitle = showFlags ? '¿Por qué se considera sospechoso?' : inv.overallRisk === 'LOW' ? 'Qué se comprobó' : 'Qué se pudo comprobar';
+    const reasons = el('section', { class: 'panel', 'aria-label': reasonsTitle }, el('h3', { class: 'panel-title', text: reasonsTitle }),
+      shown.length ? el('ul', { class: 'space-y-2' }, shown.map(card)) : el('p', { class: 'text-base text-muted', text: 'No hay hallazgos que mostrar.' }),
+      !showFlags && shown.length ? el('p', { class: 'mt-2 text-sm text-muted', text: 'No se muestran señales de fraude porque ningún hallazgo las respalda.' }) : null,
+      rest.length ? el('details', { class: 'result-det mt-2' }, el('summary', { text: `Ver ${rest.length} motivo${rest.length === 1 ? '' : 's'} más` }), el('ul', { class: 'result-det-body space-y-2' }, rest.map(card))) : null);
+    const recs = r.recommendations;
+    const actions = el('section', { class: 'panel result-actions', 'aria-label': 'Qué hacer ahora' }, el('h3', { class: 'panel-title', text: 'Qué hacer ahora' }),
+      recs.length ? el('ul', { class: 'space-y-2' }, recs.slice(0, 3).map((m) => el('li', { class: 'action-item' }, icon('shield', 'h-6 w-6 shrink-0 text-primary'), el('span', { class: 'text-lg font-semibold', text: m })))) : el('p', { class: 'text-base text-muted', text: 'El sistema no generó recomendaciones para este caso.' }),
+      recs.length > 3 ? el('details', { class: 'result-det mt-2' }, el('summary', { text: `Ver ${recs.length - 3} recomendación${recs.length - 3 === 1 ? '' : 'es'} más` }), el('ul', { class: 'result-det-body space-y-2' }, recs.slice(3).map((m) => el('li', { class: 'action-item' }, icon('shield', 'h-5 w-5 shrink-0 text-primary'), el('span', { text: m }))))) : null);
 
-  /** Cada agente resume lo suyo con su voz; las cifras salen del reporte (nada se redacta con Gemma). */
-  function story(vs, inv, groups, word) {
-    const r = st.report;
-    const claims = groupClaims(r.graph.nodes.filter((n) => n.type === 'claim').map((n) => n.label));
-    const row = (id, who, text) => el('li', { class: 'story-row', 'data-agent': id }, character(id, { state: 'idle', size: 44 }),
-      el('div', { class: 'min-w-0' }, el('p', { class: 'text-sm font-extrabold tracking-wide', text: who }), el('p', { class: 'text-base', text })));
-    const lumen = claims.length ? claims.map((g) => `${g.label.toLowerCase()}${g.items.length > 1 ? ` (${g.items.length})` : ''}`).join(' · ') : 'ningún elemento';
-    const nexo = groups.slice(0, 4).map((g) => `${g.title}: ${(STATUS[g.status] || { label: g.status }).label.toLowerCase()}`).join(' · ') || 'sin hallazgos';
-    const argos = `${inv.verdict ? VERDICT[inv.verdict] : 'Sin veredicto de auditoría'} en ${inv.rounds} ronda${inv.rounds === 1 ? '' : 's'}: riesgo ${word.toLowerCase()}.`;
-    return el('section', { class: 'panel', 'aria-label': '¿Qué pasó?' }, el('h3', { class: 'panel-title', text: '¿Qué pasó?' }),
-      el('ul', { class: 'grid gap-3 lg:grid-cols-3' }, row('visual-agent', `${displayName('visual-agent')} vio`, lumen), row('investigator-agent', `${displayName('investigator-agent')} comprobó`, nexo), row('auditor-agent', `${displayName('auditor-agent')} concluyó`, argos)));
+    // 4) resumen compacto de la colaboracion (solo lo que cada agente aporto de verdad)
+    const claimNodes = r.graph.nodes.filter((n) => n.type === 'claim');
+    const urlCount = claimNodes.filter((n) => /^Enlace:/i.test(n.label)).length;
+    const phrase = {
+      'visual-agent': !ev ? 'Sin evidencia que leer' : ev.extractionStatus === 'FAILED' ? 'No pudo leer la evidencia' : ev.extractionStatus !== 'EXTRACTED' ? 'Sin extracción registrada'
+        : `Extrajo ${claimNodes.length} ${claimNodes.length === 1 ? 'afirmación' : 'afirmaciones'}${urlCount ? ` (${urlCount} enlace${urlCount === 1 ? '' : 's'})` : ''}`,
+      'investigator-agent': r.findings.length ? `Verificó ${r.findings.length} ${r.findings.length === 1 ? 'afirmación' : 'afirmaciones'}` : 'Sin hallazgos registrados',
+      'auditor-agent': inv.verdict ? `Evaluó el resultado: ${AUDIT_LABEL[inv.verdict] || inv.verdict}` : 'Sin veredicto registrado',
+    };
+    const failed = (id) => (id === 'visual-agent' && ev && ev.extractionStatus === 'FAILED') || (id === 'investigator-agent' && !r.findings.length) || (id === 'auditor-agent' && !inv.verdict);
+    const flow = el('ol', { class: 'collab', 'aria-label': 'Cómo se obtuvo el resultado' }, Object.keys(IDENTITY).map((id, i) => [
+      i ? el('li', { class: 'collab-arrow', 'aria-hidden': 'true', text: '→' }) : null,
+      el('li', { class: 'collab-step', 'data-agent': id, 'data-ok': String(!failed(id)) }, character(id, { state: failed(id) ? 'idle' : 'done', size: 44 }),
+        el('div', { class: 'min-w-0' }, el('p', { class: 'text-sm font-extrabold tracking-wide', text: displayName(id) }), el('p', { class: 'text-base', text: phrase[id] }))),
+    ]).flat());
+
+    // 5) detalles tecnicos expandibles (todo lo que ya existia, en una cuadricula compacta)
+    const verifs = r.findings.filter((f) => f.verifications && f.verifications.length);
+    const details = [
+      inv.assessment ? det('Valoración del auditor', el('p', { text: inv.assessment })) : null,
+      inv.limitations && inv.limitations.length ? det('Limitaciones e incertidumbre', list(inv.limitations)) : null,
+      sources.length ? det(`Fuentes consultadas (${sources.length})`, list(sources)) : null,
+      r.contradictions.length ? det(`Contradicciones (${r.contradictions.length})`, el('ul', { class: 'space-y-1' }, r.contradictions.map((k) => el('li', {}, el('span', { class: `chip !py-0 mr-2 ${k.resolved ? 'chip-ok' : 'chip-bad'}`, text: k.resolved ? 'Resuelta' : 'Sin resolver' }), k.description)))) : null,
+      r.changes.length ? det(`Qué cambió y por qué (${r.changes.length})`, list(r.changes)) : null,
+      r.findings.length ? det(`Todos los hallazgos (${r.findings.length})`, el('ul', { class: 'space-y-1' }, r.findings.map((f) => el('li', { class: 'flex flex-wrap items-center gap-2' }, statusChip(f.status), riskChip(f.risk),
+        el('span', { class: 'chip chip-muted !py-0', text: CLAIM_TYPES[f.claimType] || f.claimType }), el('a', { class: 'min-w-0 break-words text-primary underline', href: `#/case/${caseId}/finding/${f.id}`, text: f.claim }))))) : null,
+      verifs.length ? det(`Verificaciones y observaciones (${verifs.reduce((n, f) => n + f.verifications.length, 0)})`, el('ul', { class: 'space-y-2' }, verifs.map((f) => el('li', {},
+        el('p', { class: 'font-semibold', text: f.claim }), el('ul', { class: 'list-disc pl-5 text-sm' }, f.verifications.map((v) => el('li', {}, el('span', { class: 'font-mono font-semibold', text: v.tool }), v.input ? `(${v.input})` : '', ` → ${v.outcome || v.detail || ''}`)))))) ) : null,
+    ].filter(Boolean);
+
+    return el('div', { class: 'space-y-3 result-report' }, head(4, 'Resultado'),
+      el('div', { class: 'grid gap-3 lg:grid-cols-2' }, evidence, risk),
+      el('div', { class: 'grid gap-3 lg:grid-cols-[1.5fr_1fr]' }, reasons, actions),
+      el('section', { class: 'panel', 'aria-label': 'Cómo se obtuvo el resultado' }, el('p', { class: 'kicker mb-1', text: 'Cómo se obtuvo' }), flow),
+      details.length ? el('section', { 'aria-label': 'Detalles técnicos' }, el('p', { class: 'kicker mb-2', text: 'Detalles técnicos' }), el('div', { class: 'result-grid' }, details)) : null,
+      el('div', { class: 'flex justify-end' }, el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => { st.selected = 1; ctx.render(); } }, 'Cambiar evidencias y volver a investigar')));
   }
 
   return {

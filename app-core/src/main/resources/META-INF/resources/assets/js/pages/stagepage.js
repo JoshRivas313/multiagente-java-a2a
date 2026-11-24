@@ -130,6 +130,7 @@ export async function renderStagePage(root, caseId) {
     const vs = viewState();
     const stage = displayedStage(rs, vs);
     shell.dataset.mode = st.replay ? 'replay' : 'live';
+    shell.dataset.stage = String(stage);
     renderTopbar(st.replay ? vs : rs, stage);
     if (st.tech) {
       viewbar.classList.add('hidden');
