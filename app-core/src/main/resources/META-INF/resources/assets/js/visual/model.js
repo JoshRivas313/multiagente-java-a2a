@@ -6,8 +6,8 @@
 export const AGENT_IDS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
 export const STAGES = [
   { n: 1, key: 'evidence', label: 'Evidencia' },
-  { n: 2, key: 'visual', label: 'Visual' },
-  { n: 3, key: 'investigation', label: 'A2A' },
+  { n: 2, key: 'visual', label: 'Análisis visual' },
+  { n: 3, key: 'investigation', label: 'Colaboración A2A' },
   { n: 4, key: 'result', label: 'Resultado' },
 ];
 

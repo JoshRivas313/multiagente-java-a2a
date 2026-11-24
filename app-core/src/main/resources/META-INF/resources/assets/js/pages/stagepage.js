@@ -2,21 +2,29 @@
 // refrescar la pagina reconstruye la misma vista desde el backend. "Estado real" (rs) y "vista seleccionada" (vs/stage) se
 // mantienen separados: revisar una etapa anterior o repetir la animacion nunca altera el resultado real.
 import { api } from '../api.js';
-import { el, clear, toast, stateBox, CASE_STATUS } from '../ui.js';
+import { el, clear, toast, stateBox } from '../ui.js';
 import { resetAnimations } from '../visual/diagram.js';
 import { deriveVisualState, latestRunEvents, STAGES, failedStage } from '../visual/model.js';
 import { createStages } from './stages.js';
-import { caseTabs } from './casenav.js';
+import { caseBarParts } from './casenav.js';
 
 const RELOAD_ON = new Set(['INVESTIGATION_STARTED', 'TASK_CREATED', 'PARTIAL_RESULT', 'FINDING', 'CONTRADICTION', 'AUDIT_COMPLETED', 'INVESTIGATION_COMPLETED', 'ERROR']);
 
+const STAGE_KEY = (caseId) => `rastro.stage.${caseId}`;
+function savedStage(caseId) {
+  try { const v = Number(sessionStorage.getItem(STAGE_KEY(caseId))); return v >= 1 && v <= 4 ? v : null; } catch (e) { return null; }
+}
+function saveStage(caseId, n) {
+  try { if (n == null) sessionStorage.removeItem(STAGE_KEY(caseId)); else sessionStorage.setItem(STAGE_KEY(caseId), String(n)); } catch (e) { /* sin almacenamiento */ }
+}
+
 export async function renderStagePage(root, caseId) {
   const st = {
-    events: [], seen: new Set(), report: null, selected: null, replay: null, showForm: false,
+    events: [], seen: new Set(), report: null, selected: savedStage(caseId), replay: null, showForm: false,
     focusAgent: null, revealed: new Set(), shownStage: null, diagramSig: null, diagramEl: null, es: null, timers: {}, stage1: null, pending: false,
   };
 
-  const topbar = el('header', { class: 'topbar' });
+  const topbar = el('header', { class: 'case-bar' });
   const viewbar = el('div', { class: 'viewbar hidden', role: 'status' });
   const body = el('section', { class: 'stage-body', 'aria-label': 'Etapa de la investigación' });
   const shell = el('div', { class: 'stage-shell' }, topbar, viewbar, body);
@@ -24,7 +32,8 @@ export async function renderStagePage(root, caseId) {
 
   const realState = () => deriveVisualState(st.events);
   const viewState = () => (st.replay ? deriveVisualState(st.events, st.replay.upTo) : realState());
-  const displayedStage = (rs, vs) => st.selected ?? (st.replay ? vs.followStage : rs.followStage);
+  // Una etapa elegida (o guardada) que todavia no existe -p. ej. los eventos aun no cargaron- no se descarta: solo se sigue la etapa real hasta que exista.
+  const displayedStage = (rs, vs) => (st.selected != null && stepState(st.selected, rs) !== 'pending' ? st.selected : (st.replay ? vs.followStage : rs.followStage));
 
   const stages = createStages({ st, caseId, loadReport: () => loadReport(), render: () => render(), startInvestigation: (b) => startInvestigation(b) });
 
@@ -117,6 +126,7 @@ export async function renderStagePage(root, caseId) {
   function render() {
     if (!st.report) { clear(topbar).append(el('div', { class: 'skeleton h-8 w-full' })); return; }
     const rs = realState();
+    saveStage(caseId, st.selected);
     const vs = viewState();
     const stage = displayedStage(rs, vs);
     shell.dataset.mode = st.replay ? 'replay' : 'live';
@@ -140,8 +150,6 @@ export async function renderStagePage(root, caseId) {
   const STATE_LABEL = { pending: 'pendiente', active: 'en curso', completed: 'completada', error: 'con error' };
 
   function renderTopbar(rs, stage) {
-    const c = st.report.caseFile;
-    const cs = st.replay ? { cls: 'chip-warn', label: 'Reproducción' } : (CASE_STATUS[c.status] || CASE_STATUS.OPEN);
     const steps = STAGES.map((s) => {
       const state = stepState(s.n, rs);
       const live = state === 'active' && s.n === rs.followStage && rs.started && !rs.finished;
@@ -151,11 +159,8 @@ export async function renderStagePage(root, caseId) {
         el('span', { class: 'step-dot', 'aria-hidden': 'true', text: state === 'completed' ? '✓' : state === 'error' ? '!' : String(s.n) }),
         el('span', { text: s.label }));
     });
-    clear(topbar).append(
-      el('a', { href: '#/', class: 'text-sm font-semibold text-muted hover:text-ink', 'aria-label': 'Volver al inicio' }, '←'),
-      el('div', { class: 'min-w-0 max-w-[16rem]' }, el('p', { class: 'truncate text-sm font-bold', title: c.title, text: c.title }), el('span', { class: `chip ${cs.cls}`, text: cs.label })),
-      el('nav', { class: 'stepper', 'aria-label': 'Etapas de la investigación' }, steps),
-      caseTabs(caseId, 'investigation'));
+    // El estado del caso es el real; la reproduccion se senala en la barra de vista, no aqui.
+    clear(topbar).append(...caseBarParts(caseId, st.report.caseFile, 'journey', el('nav', { class: 'stepper', 'aria-label': 'Etapas del recorrido' }, steps)));
   }
 
   function renderViewbar(rs, stage) {

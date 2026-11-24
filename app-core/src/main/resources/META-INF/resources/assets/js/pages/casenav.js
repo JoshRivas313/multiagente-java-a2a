@@ -1,18 +1,31 @@
-// Navegacion comun de un caso: una sola fila de pestanas (Investigacion, Inspector A2A, Comparar) en vez de botones sueltos.
-// Las vistas del caso comparten esta barra para que siempre se sepa donde se esta y como pasar de una a otra.
-import { el } from '../ui.js';
+// Navegacion de un caso en dos niveles, para no mezclar dos conceptos distintos:
+//  - Nivel 1 (siempre): nombre y estado real del caso + vistas del caso (Recorrido, Inspector A2A, Comparar) como enlaces de navegacion.
+//  - Nivel 2 (solo en Recorrido): etapas del recorrido de los agentes. Lo aporta quien muestra el recorrido.
+// Las vistas son rutas (aria-current="page"); las etapas son estado dentro de Recorrido (aria-current="step").
+import { el, CASE_STATUS } from '../ui.js';
 
-const TABS = [['investigation', 'Investigación', ''], ['a2a', 'Inspector A2A', '/a2a'], ['compare', 'Comparar', '/compare']];
+const VIEWS = [['journey', 'Recorrido', ''], ['a2a', 'Inspector A2A', '/a2a'], ['compare', 'Comparar', '/compare']];
 
-export function caseTabs(caseId, active) {
-  return el('nav', { class: 'case-tabs', 'aria-label': 'Secciones de la investigación' }, TABS.map(([key, label, path]) =>
-    el('a', { href: `#/case/${caseId}${path}`, class: 'case-tab', 'aria-current': key === active ? 'page' : null, text: label })));
+export function caseViews(caseId, active) {
+  return el('nav', { class: 'case-views', 'aria-label': 'Vistas del caso' }, VIEWS.map(([key, label, path]) =>
+    el('a', { href: `#/case/${caseId}${path}`, class: 'case-view', 'aria-current': key === active ? 'page' : null, text: label })));
 }
 
-/** Cabecera de las vistas secundarias del caso: volver al inicio, titulo del caso y pestanas. */
-export function caseHeader(caseId, title, active) {
-  return el('div', { class: 'case-header' },
-    el('a', { href: '#/', class: 'text-sm font-semibold text-muted hover:text-ink', 'aria-label': 'Volver al inicio' }, '←'),
-    el('p', { class: 'min-w-0 flex-1 truncate text-base font-bold', title, text: title }),
-    caseTabs(caseId, active));
+/** Piezas del encabezado: [nivel 1, nivel 2 (opcional)]. `stages` es el nodo de etapas, solo para la vista Recorrido. */
+export function caseBarParts(caseId, caseFile, active, stages = null) {
+  const status = CASE_STATUS[caseFile.status] || CASE_STATUS.OPEN;
+  return [
+    el('div', { class: 'case-bar-top' },
+      el('div', { class: 'case-bar-id' },
+        el('a', { href: '#/', class: 'case-back', 'aria-label': 'Volver al inicio', title: 'Volver al inicio' }, '←'),
+        el('h1', { class: 'case-bar-title', text: caseFile.title }),
+        el('span', { class: `chip ${status.cls}`, text: status.label })),
+      caseViews(caseId, active)),
+    stages ? el('div', { class: 'case-bar-stages' }, el('span', { class: 'stages-label', text: 'Etapas del recorrido' }), stages) : null,
+  ];
+}
+
+/** Encabezado completo para las vistas sin etapas (Inspector A2A y Comparar). */
+export function caseHeader(caseId, caseFile, active) {
+  return el('header', { class: 'case-bar' }, ...caseBarParts(caseId, caseFile, active));
 }

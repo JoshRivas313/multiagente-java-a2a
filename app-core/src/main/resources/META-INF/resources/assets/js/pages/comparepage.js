@@ -11,7 +11,7 @@ const AGENTS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
 const signed = (n, fmt = String) => (n == null ? '—' : n === 0 ? 'igual' : `${n > 0 ? '+' : '−'}${fmt(Math.abs(n))}`);
 
 export async function renderCompare(root, caseId) {
-  const ui = { runs: [], title: '', a: null, b: null, error: null, report: null, solo: null, soloBusy: false, soloError: null, soloStart: 0, soloTimer: null };
+  const ui = { runs: [], title: '', caseFile: null, a: null, b: null, error: null, report: null, solo: null, soloBusy: false, soloError: null, soloStart: 0, soloTimer: null };
   const byId = (id) => ui.runs.find((r) => r.id === id);
   const view = el('div', { class: 'compare-page space-y-4' }, el('div', { class: 'skeleton h-40 w-full', role: 'status', 'aria-label': 'Cargando' }));
   root.append(view);
@@ -21,6 +21,7 @@ export async function renderCompare(root, caseId) {
     ui.report = report;
     ui.solo = solo;
     ui.title = report.caseFile.title;
+    ui.caseFile = report.caseFile;
     ui.runs = buildRuns(report.investigations, report.tasks, events).filter((r) => r.status !== 'RUNNING');
     if (ui.runs.length >= 2) { ui.a = ui.runs[ui.runs.length - 2].id; ui.b = ui.runs[ui.runs.length - 1].id; }
   } catch (e) {
@@ -36,7 +37,7 @@ export async function renderCompare(root, caseId) {
 
   function head() {
     return el('header', {},
-      caseHeader(caseId, ui.title, 'compare'),
+      caseHeader(caseId, ui.caseFile, 'compare'),
       el('h2', { class: 'text-3xl font-black tracking-tight', text: 'Comparar' }),
       el('p', { class: 'max-w-3xl text-muted', text: 'Dos contrastes con datos reales de este caso: el equipo de agentes frente a una IA sola, y una ejecución frente a otra.' }));
   }
