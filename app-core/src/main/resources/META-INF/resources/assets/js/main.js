@@ -38,7 +38,14 @@ async function route() {
   app.focus({ preventScroll: true });
 }
 
-document.getElementById('brand-mark').append(icon('radar', 'h-5 w-5'));
+document.getElementById('brand-mark').append(icon('radar', 'h-6 w-6'));
+document.querySelector('.nav-link-icon').append(icon('home', 'h-5 w-5'));
+document.querySelector('.nav-cta-icon').append(icon('plus', 'h-4 w-4'));
+// Sombra discreta solo cuando la pagina se desplaza (separa la barra del contenido).
+const header = document.getElementById('site-header');
+const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 4);
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
 initTheme();
 window.addEventListener('hashchange', route);
 route();

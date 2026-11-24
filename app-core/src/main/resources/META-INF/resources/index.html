@@ -12,19 +12,19 @@
 <body>
   <a href="#main" class="sr-only-focusable fixed left-3 top-3 z-50 rounded-lg bg-primary px-3 py-2 text-on-primary">Saltar al contenido</a>
 
-  <header class="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-      <a href="#/" class="flex items-center gap-2.5 rounded-lg" aria-label="Rastro, ir al inicio">
-        <span id="brand-mark" class="grid h-9 w-9 place-items-center rounded-xl bg-primary text-on-primary"></span>
+  <header class="site-header" id="site-header">
+    <div class="nav-inner">
+      <a href="#/" class="brand" aria-label="Rastro, ir al inicio">
+        <span id="brand-mark" class="brand-mark"></span>
         <span class="leading-tight">
-          <span class="block text-base font-bold">Rastro</span>
-          <span class="hidden text-xs text-muted sm:block">Investigación de estafas digitales</span>
+          <span class="brand-name">Rastro</span>
+          <span class="brand-sub">Investigación de estafas digitales</span>
         </span>
       </a>
-      <nav aria-label="Principal" class="flex items-center gap-1.5">
-        <a href="#/" class="btn btn-ghost !px-3" data-nav="home">Inicio</a>
-        <a href="#/new" class="btn btn-primary !px-3" data-nav="new">Nueva investigación</a>
-        <button id="theme-toggle" type="button" class="btn btn-ghost !px-3" aria-label="Cambiar tema de color" aria-pressed="false"></button>
+      <nav aria-label="Principal" class="nav-actions">
+        <a href="#/" class="nav-link" data-nav="home"><span class="nav-link-icon" aria-hidden="true"></span>Inicio</a>
+        <a href="#/new" class="nav-cta" data-nav="new" aria-label="Nueva investigación"><span class="nav-cta-icon" aria-hidden="true"></span><span class="nav-cta-text">Nueva investigación</span></a>
+        <button id="theme-toggle" type="button" class="nav-icon-btn" aria-label="Cambiar tema de color" aria-pressed="false"></button>
       </nav>
     </div>
   </header>
