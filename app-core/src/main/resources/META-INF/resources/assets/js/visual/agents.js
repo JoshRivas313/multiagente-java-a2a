@@ -1,17 +1,20 @@
 // Identidad visual de los agentes (solo presentacion): los ids tecnicos, Agent Cards y contratos A2A no cambian.
 // Un unico personaje SVG parametrizado por agente; el estado se expresa con data-state y lo anima el CSS.
 
+import { displayName } from './prefs.js';
+export { displayName };
+
 export const IDENTITY = {
   'visual-agent': { name: 'LUMEN', short: 'Lumen', role: 'Agente visual', tagline: 'Observa', focus: 'Extracción y análisis de evidencias', blurb: 'Lee las evidencias y extrae enlaces, remitentes y afirmaciones.',
-    traits: ['Rápido', 'Observador', 'Curioso'], quote: 'Veo un enlace… y piden claves. Eso no me gusta.',
+    quote: 'Veo un enlace… y piden claves. Eso no me gusta.',
     works: ['Lee imágenes, PDF o texto con Gemma multimodal.', 'Extrae enlaces, remitentes, organizaciones y señales de presión.', 'Java valida lo que extrajo antes de pasarlo al equipo.'],
     decides: 'Gemma lee la evidencia; Java valida la salida.' },
   'investigator-agent': { name: 'NEXO', short: 'Nexo', role: 'Agente investigador', tagline: 'Investiga', focus: 'Verificación de afirmaciones', blurb: 'Verifica dominios y remitentes mediante herramientas Java y fuentes autorizadas.',
-    traits: ['Metódico', 'Analítico', 'Prudente'], quote: 'Voy a contrastar el dominio con el registro. Un momento.',
+    quote: 'Voy a contrastar el dominio con el registro. Un momento.',
     works: ['inspect_domain: analiza el dominio de un enlace.', 'check_registry: contrasta con el registro de canales oficiales.', 'query_advisory: consulta alertas de seguridad (boletín CSIRT de demostración).'],
     decides: 'Gemma elige qué herramienta usar; Java la ejecuta y decide el estado de cada afirmación.' },
   'auditor-agent': { name: 'ARGOS', short: 'Argos', role: 'Agente auditor', tagline: 'Cuestiona', focus: 'Auditoría y evaluación', blurb: 'Revisa hallazgos, detecta contradicciones y solicita nuevas verificaciones.',
-    traits: ['Escéptico', 'Riguroso', 'Crítico'], quote: 'No me convence que sea oficial. ¿Qué evidencia hay?',
+    quote: 'No me convence que sea oficial. ¿Qué evidencia hay?',
     works: ['check_contradictions: busca afirmaciones que se contradicen.', 'check_source_coverage: revisa si hay fuentes suficientes.', 'request_verification: pide nuevas verificaciones al coordinador.'],
     decides: 'Gemma propone qué revisar; Java aplica las reglas y decide el veredicto.' },
 };
@@ -93,7 +96,7 @@ export function character(id, { state = 'idle', size = 96 } = {}) {
       s('rect', { x: 36, y: 80, width: 48, height: 34, rx: 12, class: 'char-fill' }), s('rect', { x: 46, y: 86, width: 28, height: 22, rx: 8, fill: PLATE }), emblem(id),
       s('rect', { x: 24, y: 26, width: 72, height: 50, rx: 18, class: 'char-fill' }), s('rect', { x: 31, y: 33, width: 58, height: 36, rx: 12, fill: PLATE }), ...face(id),
       radar, badge()));
-  return el0('span', { class: 'char', 'data-agent': id, 'data-state': state, role: 'img', 'aria-label': `${idn.name}, ${idn.role}: ${STATE[state].label}`, style: `--char:${size}px` }, svg);
+  return el0('span', { class: 'char', 'data-agent': id, 'data-state': state, role: 'img', 'aria-label': `${displayName(id)}, ${idn.role}: ${STATE[state].label}`, style: `--char:${size}px` }, svg);
 }
 
 function el0(tag, attrs, child) {

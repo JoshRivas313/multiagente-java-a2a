@@ -1,6 +1,7 @@
 // Mensajes narrativos: traducen el estado derivado de eventos reales a frases cortas. Funciones puras y deterministas:
 // no usan Gemma ni inventan datos; solo combinan agente, estado y los datos que el evento ya trae.
-import { IDENTITY, characterState } from './agents.js';
+import { characterState } from './agents.js';
+import { shortName } from './prefs.js';
 
 const TOOL_TEXT = {
   inspect_domain: 'verificando el dominio', check_registry: 'consultando el registro oficial',
@@ -11,7 +12,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 /** Frase breve sobre lo que hace (o hizo) un agente. */
 export function agentLine(vs, id) {
   const a = vs.agents[id];
-  const who = IDENTITY[id].short;
+  const who = shortName(id);
   const st = characterState(vs, id);
   const again = a.round > 1;
   if (st === 'error') return `${who} no pudo completar su tarea`;
@@ -78,13 +79,13 @@ export function keyFindings(vs) {
   if (c.REFUTED) items.push({ tone: 'bad', title: plural(c.REFUTED, 'refutada', 'refutadas'), text: 'Contradichas por una fuente verificable' });
   if (c.UNVERIFIABLE) items.push({ tone: 'info', title: `${c.UNVERIFIABLE} sin evidencia suficiente`, text: 'No hay evidencia concluyente' });
   const st = characterState(vs, 'auditor-agent');
-  if (st === 'working') items.push({ tone: 'info', title: 'Auditoría en curso', text: 'Argos evalúa los hallazgos' });
+  if (st === 'working') items.push({ tone: 'info', title: 'Auditoría en curso', text: `${shortName('auditor-agent')} evalúa los hallazgos` });
   else if (st === 'review') {
     const q = vs.requests.find((x) => x.round === vs.agents['auditor-agent'].round);
-    items.push({ tone: 'warn', title: 'Falta evidencia', text: q && q.count ? `Argos pidió verificar ${plural(q.count, 'afirmación', 'afirmaciones')}` : 'Argos pidió una nueva verificación' });
+    items.push({ tone: 'warn', title: 'Falta evidencia', text: q && q.count ? `${shortName('auditor-agent')} pidió verificar ${plural(q.count, 'afirmación', 'afirmaciones')}` : `${shortName('auditor-agent')} pidió una nueva verificación` });
   } else if (st === 'done') {
     const r = vs.rounds.get(vs.agents['auditor-agent'].round);
-    items.push({ tone: 'ok', title: 'Auditoría completada', text: r && r.verdict === 'ACCEPTED' ? 'Argos aprobó la evaluación de los hallazgos' : 'Argos finalizó la evaluación de los hallazgos' });
+    items.push({ tone: 'ok', title: 'Auditoría completada', text: r && r.verdict === 'ACCEPTED' ? `${shortName('auditor-agent')} aprobó la evaluación de los hallazgos` : `${shortName('auditor-agent')} finalizó la evaluación de los hallazgos` });
   }
   return items;
 }

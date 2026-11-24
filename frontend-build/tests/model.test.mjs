@@ -216,7 +216,8 @@ test('voz: las variantes son deterministas (mismo evento, misma frase) y hay mas
   const a = buildDialogue(fullRun()).map((l) => l.text);
   const b = buildDialogue(fullRun()).map((l) => l.text);
   assert.deepEqual(a, b);
-  assert.ok(VOICE.lumen.done(4, 2).length >= 2 && VOICE.argos.approved(true, '').length >= 2);
+  const o = { style: 'cercano', detail: 'breve', tone: 'voz', nm: (id) => id };
+  assert.ok(VOICE.lumen.done(o, 4, 2).length >= 2 && VOICE.argos.approved({ ...o, detail: 'detallado' }, 2, '').length >= 2);
 });
 
 test('dialogo: no anticipa eventos futuros (reproduccion) y se adapta sin segunda ronda', () => {
@@ -307,4 +308,45 @@ test('Argos pide mas evidencia: estado de revision y frase con la cantidad real'
   const req = deriveVisualState(fullRun().slice(0, 20));
   assert.equal(characterState(req, 'auditor-agent'), 'review');
   assert.equal(agentLine(req, 'auditor-agent'), 'Argos necesita verificar 1 afirmación adicional');
+});
+
+import { normalize, cleanName, DEFAULTS, OPTIONS, shortName, displayName } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/prefs.js';
+
+test('preferencias: valores predeterminados, validacion y nombres', () => {
+  assert.deepEqual(normalize('visual-agent', undefined), DEFAULTS['visual-agent']);
+  assert.equal(normalize('auditor-agent', null).detail, 'detallado');
+  const n = normalize('visual-agent', { name: '  Luna  ', style: 'tecnico', detail: 'hack', tone: 'reporte' });
+  assert.deepEqual(n, { name: 'Luna', style: 'tecnico', detail: 'breve', tone: 'reporte' });   // lo invalido vuelve al predeterminado
+  assert.equal(normalize('visual-agent', { name: '<script>' }).name, 'LUMEN');
+  assert.equal(cleanName('x'.repeat(17)), null);
+  assert.equal(cleanName('Mi agente-2'), 'Mi agente-2');
+  assert.equal(normalize('otro', {}), null);
+  assert.equal(shortName('visual-agent', { 'visual-agent': { name: 'LUNA' } }), 'Luna');
+  assert.equal(displayName('investigator-agent'), 'NEXO');
+  assert.ok(OPTIONS.style.profesional && OPTIONS.tone.reporte);
+});
+
+test('la personalidad cambia como se redacta, no los hechos: mismas cifras, mismos estados, mismas lineas', () => {
+  const base = buildDialogue(fullRun());
+  const prefs = {
+    'visual-agent': normalize('visual-agent', { name: 'Luna', style: 'tecnico', detail: 'detallado', tone: 'reporte' }),
+    'investigator-agent': normalize('investigator-agent', { style: 'profesional', tone: 'reporte' }),
+    'auditor-agent': normalize('auditor-agent', { name: 'Centinela', style: 'tecnico', detail: 'breve' }),
+  };
+  const alt = buildDialogue(fullRun(), Infinity, prefs);
+  assert.equal(alt.length, base.length);                                           // mismos eventos -> mismas lineas
+  assert.deepEqual(alt.map((l) => [l.key, l.who, l.stage, l.round, l.tone]), base.map((l) => [l.key, l.who, l.stage, l.round, l.tone]));
+  const lumen = alt.find((l) => l.who === 'visual-agent');
+  assert.match(lumen.text, /Luna.*extracción completada \(5 afirmaciones, 1 URL\)/i);   // mismas cifras, otro registro y tono
+  assert.ok(alt.some((l) => l.who === 'coordinator' && /Luna/.test(l.text)));                // el coordinador usa el nombre visible
+  assert.ok(alt.some((l) => l.who === 'auditor-agent' && /^Centinela|contradicción detectada\.$/i.test(l.text) || /contradicción detectada\.$/i.test(l.text)));
+  const tools = (d) => d.filter((l) => l.kind === 'tool').map((l) => `${l.label}|${l.text}|${l.origin}`);
+  assert.deepEqual(tools(alt), tools(base));                                          // las observaciones reales no cambian
+});
+
+test('detalle detallado añade solo datos reales del evento (modelo, pasos Java, rondas)', () => {
+  const det = buildDialogue(fullRun(), Infinity, { ...Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, DEFAULTS[k]])), 'visual-agent': { ...DEFAULTS['visual-agent'], detail: 'detallado' }, 'investigator-agent': { ...DEFAULTS['investigator-agent'], detail: 'detallado' } });
+  assert.ok(det.some((l) => l.who === 'visual-agent' && /Modelo: gemma4:e2b\./.test(l.text)));
+  assert.ok(det.some((l) => l.who === 'investigator-agent' && /\(2 pasos Java\)/.test(l.text)));
+  assert.ok(!buildDialogue(fullRun()).some((l) => /Modelo:/.test(l.text)));
 });
