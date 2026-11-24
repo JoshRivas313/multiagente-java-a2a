@@ -161,7 +161,6 @@
 /* ciclo de auditoria (etapa 4) */
 @layer components {
   .claim-hot { @apply border-warn/60 bg-warn/5; }
-  .graph-canvas { @apply h-[32rem] w-full rounded-xl border border-line bg-surface2/40; }
 }
 :where(.step, .agent-node, .cycle-step):focus-visible { outline: 3px solid rgb(var(--c-primary)); outline-offset: 2px; }
 .evidence-view { max-height: 62vh; min-height: 18rem; }
@@ -682,3 +681,11 @@ dialog.drawer[open] { display: flex; flex-direction: column; animation: drawer-i
 .a2a-life-step { gap: .5rem; border: 1px solid rgb(var(--c-line)); border-radius: .8rem; background: rgb(var(--c-surface2)); padding: .4rem .8rem; }
 .a2a-life-step + .a2a-life-step::before { left: -1.3rem; font-size: 1.2rem; }
 .a2a-life-dot { height: .8rem; width: .8rem; }
+
+/* ================= Pestanas del caso ================= */
+.case-tabs { display: inline-flex; flex-wrap: wrap; gap: .25rem; border: 1px solid rgb(var(--c-line)); border-radius: .9rem; background: rgb(var(--c-surface)); padding: .2rem; }
+.case-tab { border-radius: .65rem; padding: .35rem .85rem; font-size: .95rem; font-weight: 700; color: rgb(var(--c-muted)); white-space: nowrap; }
+.case-tab:hover { background: rgb(var(--c-surface2)); color: rgb(var(--c-ink)); }
+.case-tab[aria-current='page'] { background: rgb(var(--c-primary) / .14); color: rgb(var(--c-primary)); }
+.case-tab:focus-visible { outline: 3px solid rgb(var(--c-primary)); outline-offset: 2px; }
+.case-header { display: flex; align-items: center; gap: .75rem; margin-bottom: .75rem; }

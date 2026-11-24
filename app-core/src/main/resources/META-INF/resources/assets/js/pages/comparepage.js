@@ -5,6 +5,7 @@ import { el, clear, stateBox, statusChip, riskChip, VERDICT } from '../ui.js';
 import { displayName } from '../visual/agents.js';
 import { fmtMs } from '../visual/components.js';
 import { buildRuns, diffRuns, teamContrast } from '../visual/compare.js';
+import { caseHeader } from './casenav.js';
 
 const AGENTS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
 const signed = (n, fmt = String) => (n == null ? '—' : n === 0 ? 'igual' : `${n > 0 ? '+' : '−'}${fmt(Math.abs(n))}`);
@@ -35,7 +36,7 @@ export async function renderCompare(root, caseId) {
 
   function head() {
     return el('header', {},
-      el('a', { href: `#/case/${caseId}`, class: 'text-sm font-semibold text-muted hover:text-ink' }, `← ${ui.title}`),
+      caseHeader(caseId, ui.title, 'compare'),
       el('h2', { class: 'text-3xl font-black tracking-tight', text: 'Comparar' }),
       el('p', { class: 'max-w-3xl text-muted', text: 'Dos contrastes con datos reales de este caso: el equipo de agentes frente a una IA sola, y una ejecución frente a otra.' }));
   }

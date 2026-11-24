@@ -5,6 +5,7 @@ import { el, clear, icon, stateBox, toast, fmtTime, fmtDateTime } from '../ui.js
 import { displayName } from '../visual/agents.js';
 import { fmtMs, TASK_KIND, origin } from '../visual/components.js';
 import { buildTraces, summarizeTraces } from '../visual/a2a.js';
+import { caseHeader } from './casenav.js';
 
 const NAME = (id) => (id === 'coordinator' ? 'Coordinador' : displayName(id));
 const STATE_CLS = { COMPLETED: 'chip-ok', FAILED: 'chip-bad', WORKING: 'chip-info', SUBMITTED: 'chip-muted' };
@@ -63,9 +64,9 @@ export async function renderA2A(root, caseId) {
     const current = traces.find((t) => t.task.id === ui.taskId) || null;
 
     view.append(
+      caseHeader(caseId, r.caseFile.title, 'a2a'),
       el('header', { class: 'flex flex-wrap items-end justify-between gap-3' },
         el('div', {},
-          el('a', { href: `#/case/${caseId}`, class: 'text-sm font-semibold text-muted hover:text-ink' }, `← ${r.caseFile.title}`),
           el('h2', { class: 'text-3xl font-black tracking-tight', text: 'Inspector A2A' }),
           el('p', { class: 'max-w-3xl text-muted', text: 'Lo que el coordinador delegó por el protocolo A2A, cómo cambió cada tarea de estado y qué hizo cada agente. Son los datos reales de esta investigación.' })),
         runs.length > 1 ? el('label', { class: 'text-sm font-semibold' }, 'Ejecución ',

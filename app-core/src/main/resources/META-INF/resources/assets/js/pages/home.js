@@ -1,7 +1,7 @@
 // Inicio: presentacion (hero), equipo de investigacion con disponibilidad real y lista de investigaciones.
 // Las animaciones del hero son decorativas y no representan tareas A2A ejecutadas; el flujo real se ve en la etapa 3.
 import { api } from '../api.js';
-import { el, clear, icon, stateBox, skeleton, toast, confirmDialog, CASE_STATUS, fmtDateTime } from '../ui.js';
+import { el, clear, icon, stateBox, skeleton, toast, confirmDialog, riskChip, CASE_STATUS, fmtDateTime } from '../ui.js';
 import { IDENTITY, character, displayName } from '../visual/agents.js';
 
 const TEAM = Object.keys(IDENTITY);
@@ -69,7 +69,7 @@ export async function renderHome(root) {
   return () => clearInterval(timer);
 }
 
-/** Solo disponibilidad real: puertos, endpoints y Agent Cards viven en Detalles tecnicos. */
+/** Solo disponibilidad real: puertos, endpoints y Agent Cards estan en el Inspector A2A de cada caso. */
 async function loadAvailability(slots, summary) {
   const paint = (id, ok, text) => {
     const s = slots.get(id);
@@ -130,9 +130,15 @@ async function loadCases(box, countEl, showAll) {
     shown.forEach((c) => {
       const s = CASE_STATUS[c.status] || CASE_STATUS.OPEN;
       const running = c.status === 'INVESTIGATING';
+      // El riesgo de cada caso terminado permite elegir de un vistazo (se completa al llegar el reporte; si falla, no se muestra nada).
+      const riskSlot = el('span', { class: 'shrink-0' });
+      if (c.status === 'COMPLETED' || c.status === 'PARTIAL') {
+        api.caseReport(c.id).then((r) => { if (r.latest && r.latest.overallRisk) riskSlot.append(riskChip(r.latest.overallRisk)); }).catch(() => {});
+      }
       box.append(el('div', { class: 'case-row' },
         el('span', { class: 'case-icon', 'aria-hidden': 'true' }, icon('file', 'h-6 w-6')),
         el('div', { class: 'min-w-0 flex-1' }, el('p', { class: 'truncate text-lg font-bold', title: c.title, text: c.title }), el('p', { class: 'text-sm text-muted', text: `Actualizado ${fmtDateTime(c.updatedAt)}` })),
+        riskSlot,
         el('span', { class: `chip ${s.cls}` }, s.label),
         el('a', { href: `#/case/${c.id}`, class: 'btn btn-primary !min-h-0 !px-5 !py-2', 'aria-label': `Abrir la investigación ${c.title}` }, 'Abrir', icon('arrow', 'h-4 w-4')),
         caseMenu(c, running, async () => {
