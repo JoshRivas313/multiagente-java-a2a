@@ -173,6 +173,7 @@ export async function renderStagePage(root, caseId) {
       el('div', { class: 'flex flex-wrap items-center gap-2' },
         el('button', { type: 'button', class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0', 'aria-pressed': String(st.tech), onclick: toggleTech },
           st.tech ? 'Volver a las etapas' : 'Detalles técnicos'),
+        el('a', { href: `#/case/${caseId}/a2a`, class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0' }, 'Inspector A2A'),
         ));
   }
 
