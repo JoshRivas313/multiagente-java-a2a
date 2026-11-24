@@ -1,0 +1,21 @@
+{
+  "sourceName": "Boletin de alertas CSIRT-DEMO (datos ficticios de demostracion)",
+  "entries": [
+    {
+      "id": "ADV-2026-0412",
+      "indicator": "bancoandino-validar.com",
+      "type": "DOMAIN",
+      "summary": "dominio reportado en una campana de phishing que suplanta a Banco Andino",
+      "reportedAt": "2026-11-10",
+      "publisher": "CSIRT-DEMO"
+    },
+    {
+      "id": "ADV-2026-0377",
+      "indicator": "segurosdelsur-pagos.top",
+      "type": "DOMAIN",
+      "summary": "dominio reportado por cobros fraudulentos que suplantan a Seguros del Sur",
+      "reportedAt": "2026-10-28",
+      "publisher": "CSIRT-DEMO"
+    }
+  ]
+}
