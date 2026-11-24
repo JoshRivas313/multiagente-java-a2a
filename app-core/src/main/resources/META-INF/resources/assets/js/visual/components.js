@@ -1,4 +1,4 @@
-// Componentes compartidos entre las etapas y "Detalles tecnicos": una sola implementacion por pieza.
+// Componentes compartidos entre las etapas y el Inspector A2A: una sola implementacion por pieza.
 import { el, icon, agentBadge, fmtTime } from '../ui.js';
 import { IDENTITY, character, displayName } from './agents.js';
 import { shortName } from './prefs.js';
@@ -52,7 +52,7 @@ function groupRow(g, detailed) {
     el('ol', { class: 'space-y-1.5 px-2 pb-2' }, g.map((c) => stepRow(c, detailed)))));
 }
 
-/** Pasos ReAct agrupados por herramienta+objetivo. Mismo componente en la etapa 3 y en Detalles tecnicos; no se pierde ninguna observacion. */
+/** Pasos ReAct agrupados por herramienta+objetivo. Componente de la etapa 3; no se pierde ninguna observacion. */
 export function reactSteps(calls, { detailed = false, waiting = '' } = {}) {
   if (!calls.length) return el('p', { class: 'text-sm text-muted', text: waiting || 'Sin herramientas registradas.' });
   const groups = new Map();
@@ -68,7 +68,7 @@ export function stepsSummary(calls) {
 
 /**
  * Panel de un agente. `compact` (etapa 3): tarea y un resumen; los pasos solo se ven si el usuario los expande.
- * `detailed` (Detalles tecnicos): pasos visibles con objetivo y duracion y tareas A2A reales.
+ * `detailed`: pasos visibles con objetivo y duracion y tareas A2A reales.
  */
 export function agentPanel(vs, id, { tasks = null, detailed = false, compact = false, open = false, onToggle = null } = {}) {
   const a = vs.agents[id];
@@ -108,32 +108,6 @@ export function taskTable(tasks, { withAgent = false } = {}) {
       el('td', { class: 'py-1.5 pr-3 font-mono text-muted', title: t.contextId || '', text: t.a2aTaskId ? `${t.a2aTaskId.slice(0, 8)}…` : '—' }),
       el('td', { class: 'py-1.5 pr-3 font-mono', text: fmtMs(taskMs(t)) }),
       withAgent ? el('td', { class: 'py-1.5 text-muted', text: t.error || t.summary || '' }) : null)))));
-}
-
-/** Secuencia de mensajes A2A reconstruida desde eventos persistidos (delegaciones, respuestas y solicitudes del auditor). */
-export function a2aMessages(events) {
-  const lanes = ['coordinator', 'visual-agent', 'investigator-agent', 'auditor-agent'];
-  const laneName = { coordinator: 'Coordinador', 'visual-agent': 'Visual', 'investigator-agent': 'Investigador', 'auditor-agent': 'Auditor' };
-  const rows = [];
-  for (const e of events) {
-    if (e.type === 'A2A_DELEGATION') rows.push({ from: 'coordinator', to: e.agent, label: e.message.replace(/^Delegacion A2A a [\w-]+: /, ''), at: e.at });
-    else if (e.type === 'TASK_UPDATE' && e.payload && (e.payload.state === 'COMPLETED' || e.payload.state === 'FAILED')) rows.push({ from: e.agent, to: 'coordinator', label: `Tarea ${e.payload.state}`, at: e.at, bad: e.payload.state === 'FAILED' });
-    else if (e.type === 'REINVESTIGATION_REQUESTED') rows.push({ from: 'auditor-agent', to: 'coordinator', label: 'Solicita nueva verificación', at: e.at, warn: true });
-  }
-  if (!rows.length) return el('p', { class: 'text-sm text-muted', text: 'Aún no hay mensajes A2A.' });
-  const grid = el('div', { class: 'min-w-[32rem] space-y-1.5', role: 'list', 'aria-label': 'Secuencia de mensajes A2A entre agentes' },
-    el('div', { class: 'grid grid-cols-4 gap-1 text-center text-xs font-bold', 'aria-hidden': 'true' }, lanes.map((l) => el('span', { class: 'rounded-lg bg-surface2 py-1', text: laneName[l] }))));
-  rows.slice(-20).forEach((m) => {
-    const a = lanes.indexOf(m.from);
-    const b = lanes.indexOf(m.to);
-    const tone = m.bad ? 'text-bad' : m.warn ? 'text-warn' : 'text-primary';
-    grid.append(el('div', { class: 'grid grid-cols-4 items-center gap-1', role: 'listitem', 'aria-label': `${fmtTime(m.at)}: ${laneName[m.from]} a ${laneName[m.to]}: ${m.label}` },
-      el('div', { class: `flex items-center gap-1 text-xs ${tone}`, style: `grid-column: ${Math.min(a, b) + 1} / span ${Math.abs(a - b) + 1}` },
-        b > a ? null : el('span', { 'aria-hidden': 'true', text: '◀' }), el('span', { class: 'h-px flex-1 bg-current', 'aria-hidden': 'true' }),
-        el('span', { class: 'max-w-[60%] truncate px-1 text-center font-semibold', title: m.label, text: m.label }),
-        el('span', { class: 'h-px flex-1 bg-current', 'aria-hidden': 'true' }), b > a ? el('span', { 'aria-hidden': 'true', text: '▶' }) : null)));
-  });
-  return el('div', { class: 'overflow-x-auto' }, grid);
 }
 
 export { IDENTITY };

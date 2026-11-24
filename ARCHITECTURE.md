@@ -135,7 +135,7 @@ Coordinador ──A2A message/stream──▶ Investigador
                                       ├─ ReActPlannerPort (Gemma): {objetivo, accion, claim}
                                       ├─ ReactLoop → InvestigationToolbox → DomainInspectionTool / OfficialRegistryTool / AdvisoryFeedTool
                                       └─ cada ReactStep ──A2A TaskStatusUpdate(WORKING, kind=react-step)──▶ Coordinador
-Coordinador: TaskTracker.observe → evento TOOL_CALL (persistido) → SSE → etapa A2A y Detalles técnicos
+Coordinador: TaskTracker.observe → evento TOOL_CALL (persistido) → SSE → etapa A2A e Inspector A2A
 ```
 
 Los pasos A2A pueden llegar desordenados; cada `ReactStep` lleva su número `n` y la interfaz y las pruebas ordenan por él.

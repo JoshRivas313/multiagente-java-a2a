@@ -2,18 +2,14 @@
   "name": "devfest-frontend-build",
   "private": true,
   "version": "1.0.0",
-  "description": "Compila Tailwind CSS localmente y copia Cytoscape.js a app-core (sin CDN en tiempo de ejecucion).",
+  "description": "Compila Tailwind CSS localmente (sin CDN en tiempo de ejecucion).",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i src/input.css -o ../app-core/src/main/resources/META-INF/resources/assets/app.css --minify",
-    "build:vendor": "node scripts/copy-vendor.js",
-    "build": "npm run build:css && npm run build:vendor",
+    "build": "npm run build:css",
     "test": "node --test tests/model.test.mjs",
     "watch": "tailwindcss -c tailwind.config.js -i src/input.css -o ../app-core/src/main/resources/META-INF/resources/assets/app.css --watch"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17"
-  },
-  "dependencies": {
-    "cytoscape": "3.30.4"
   }
 }

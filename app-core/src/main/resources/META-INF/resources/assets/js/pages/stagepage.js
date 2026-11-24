@@ -6,21 +6,20 @@ import { el, clear, toast, stateBox, CASE_STATUS } from '../ui.js';
 import { resetAnimations } from '../visual/diagram.js';
 import { deriveVisualState, latestRunEvents, STAGES, failedStage } from '../visual/model.js';
 import { createStages } from './stages.js';
-import { createTechView } from './techpage.js';
+import { caseTabs } from './casenav.js';
 
 const RELOAD_ON = new Set(['INVESTIGATION_STARTED', 'TASK_CREATED', 'PARTIAL_RESULT', 'FINDING', 'CONTRADICTION', 'AUDIT_COMPLETED', 'INVESTIGATION_COMPLETED', 'ERROR']);
 
 export async function renderStagePage(root, caseId) {
   const st = {
-    events: [], seen: new Set(), report: null, selected: null, replay: null, tech: false, showForm: false,
+    events: [], seen: new Set(), report: null, selected: null, replay: null, showForm: false,
     focusAgent: null, revealed: new Set(), shownStage: null, diagramSig: null, diagramEl: null, es: null, timers: {}, stage1: null, pending: false,
   };
 
   const topbar = el('header', { class: 'topbar' });
   const viewbar = el('div', { class: 'viewbar hidden', role: 'status' });
   const body = el('section', { class: 'stage-body', 'aria-label': 'Etapa de la investigación' });
-  const techRoot = el('div', { class: 'hidden' });
-  const shell = el('div', { class: 'stage-shell' }, topbar, viewbar, body, techRoot);
+  const shell = el('div', { class: 'stage-shell' }, topbar, viewbar, body);
   root.append(shell);
 
   const realState = () => deriveVisualState(st.events);
@@ -28,8 +27,6 @@ export async function renderStagePage(root, caseId) {
   const displayedStage = (rs, vs) => st.selected ?? (st.replay ? vs.followStage : rs.followStage);
 
   const stages = createStages({ st, caseId, loadReport: () => loadReport(), render: () => render(), startInvestigation: (b) => startInvestigation(b) });
-  const tech = createTechView({ caseId, getReport: () => st.report, getEvents: () => st.events, getState: realState });
-  techRoot.append(tech.el);
 
   // ------------------------------------------------------------ datos
   async function loadReport() {
@@ -116,13 +113,6 @@ export async function renderStagePage(root, caseId) {
     render();
   }
 
-  function toggleTech() {
-    st.tech = !st.tech;
-    body.classList.toggle('hidden', st.tech);
-    techRoot.classList.toggle('hidden', !st.tech);
-    render();
-  }
-
   // ------------------------------------------------------------ render
   function render() {
     if (!st.report) { clear(topbar).append(el('div', { class: 'skeleton h-8 w-full' })); return; }
@@ -132,11 +122,6 @@ export async function renderStagePage(root, caseId) {
     shell.dataset.mode = st.replay ? 'replay' : 'live';
     shell.dataset.stage = String(stage);
     renderTopbar(st.replay ? vs : rs, stage);
-    if (st.tech) {
-      viewbar.classList.add('hidden');
-      schedule(() => tech.update(), 'tech', 250);
-      return;
-    }
     renderViewbar(rs, stage);
     const changed = st.shownStage !== stage;
     st.shownStage = stage;
@@ -161,8 +146,8 @@ export async function renderStagePage(root, caseId) {
       const state = stepState(s.n, rs);
       const live = state === 'active' && s.n === rs.followStage && rs.started && !rs.finished;
       return el('button', { type: 'button', class: 'step', 'data-state': state, 'data-live': String(live), disabled: state === 'pending',
-        'aria-current': !st.tech && s.n === stage ? 'step' : null, 'aria-label': `Etapa ${s.n}: ${s.label}, ${STATE_LABEL[state]}`,
-        onclick: () => { if (st.tech) toggleTech(); if (st.replay) stopReplay(); st.selected = s.n; render(); } },
+        'aria-current': s.n === stage ? 'step' : null, 'aria-label': `Etapa ${s.n}: ${s.label}, ${STATE_LABEL[state]}`,
+        onclick: () => { if (st.replay) stopReplay(); st.selected = s.n; render(); } },
         el('span', { class: 'step-dot', 'aria-hidden': 'true', text: state === 'completed' ? '✓' : state === 'error' ? '!' : String(s.n) }),
         el('span', { text: s.label }));
     });
@@ -170,12 +155,7 @@ export async function renderStagePage(root, caseId) {
       el('a', { href: '#/', class: 'text-sm font-semibold text-muted hover:text-ink', 'aria-label': 'Volver al inicio' }, '←'),
       el('div', { class: 'min-w-0 max-w-[16rem]' }, el('p', { class: 'truncate text-sm font-bold', title: c.title, text: c.title }), el('span', { class: `chip ${cs.cls}`, text: cs.label })),
       el('nav', { class: 'stepper', 'aria-label': 'Etapas de la investigación' }, steps),
-      el('div', { class: 'flex flex-wrap items-center gap-2' },
-        el('button', { type: 'button', class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0', 'aria-pressed': String(st.tech), onclick: toggleTech },
-          st.tech ? 'Volver a las etapas' : 'Detalles técnicos'),
-        el('a', { href: `#/case/${caseId}/a2a`, class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0' }, 'Inspector A2A'),
-        el('a', { href: `#/case/${caseId}/compare`, class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0' }, 'Comparar'),
-        ));
+      caseTabs(caseId, 'investigation'));
   }
 
   function renderViewbar(rs, stage) {
@@ -216,6 +196,5 @@ export async function renderStagePage(root, caseId) {
     clearInterval(tick);
     Object.values(st.timers).forEach(clearTimeout);
     if (st.es) st.es.close();
-    tech.destroy();
   };
 }

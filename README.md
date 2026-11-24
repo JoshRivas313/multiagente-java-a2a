@@ -24,11 +24,11 @@ Usuario ─▶ Frontend (HTML/JS/Tailwind) ─▶ app-core (API REST + SSE + Coo
 * **A2A = comunicación entre agentes.** El coordinador delega tareas al visual, al investigador y al auditor con mensajes A2A reales.
 * **ReAct = acciones internas de un agente** (Decidir → Ejecutar herramienta Java → Observar → Continuar o finalizar). Lo usan el **investigador** (`inspect_domain`, `check_registry`, `query_advisory`) y el **auditor** (`check_contradictions`, `check_source_coverage`, `request_verification`); el **visual** mantiene una extracción estructurada en una sola llamada.
 * El motor es `shared-contracts/.../react/ReactLoop.java` (sin framework): máximo de pasos (`agent.react.max-steps`: 10 investigador, 6 auditor), corta acciones repetidas y no puede ciclar. Los argumentos de las herramientas son **números de afirmación**, nunca texto libre del modelo (una evidencia hostil no puede dirigir una herramienta). La segunda fuente (`query_advisory`) solo se autoriza cuando el auditor la pide.
-* Cada paso (objetivo operativo, herramienta, observación, duración, origen `MODEL`/`GUARD`) se publica **en vivo como estado intermedio de la tarea A2A**, el coordinador lo persiste como evento `TOOL_CALL` y la interfaz lo muestra por SSE (etapa 3 y Detalles técnicos). No se expone razonamiento privado del modelo.
+* Cada paso (objetivo operativo, herramienta, observación, duración, origen `MODEL`/`GUARD`) se publica **en vivo como estado intermedio de la tarea A2A**, el coordinador lo persiste como evento `TOOL_CALL` y la interfaz lo muestra por SSE (etapa 3 y Inspector A2A). No se expone razonamiento privado del modelo.
 
-## Interfaz: tres vistas (Inicio, investigación por etapas, Detalles técnicos)
+## Interfaz: Inicio, investigación por etapas y, por caso, Inspector A2A y Comparar
 
-* **Inicio:** presentación breve de los tres agentes con su disponibilidad, botón principal «Iniciar investigación» e investigaciones recientes. Puertos, endpoints y Agent Cards están en Detalles técnicos.
+* **Inicio:** presentación breve de los tres agentes con su disponibilidad, botón principal «Iniciar investigación» e investigaciones recientes. Cada caso muestra su riesgo cuando ya terminó. Puertos, endpoints y Agent Cards están en el Inspector A2A.
 * **Investigación por etapas (única vista del caso):** Evidencia → Visual → A2A → Resultado, con estados pendiente / en curso / completada y la etapa seleccionada resaltada. Etapa 1: una sola evidencia por investigación (formulario solo mientras no hay ninguna). Etapa 2: evidencia ampliada y elementos extraídos agrupados por categoría (enlaces y solicitudes de credenciales resaltados). Etapa 3 (colaboración A2A completa, incluida la auditoría de Argos y las nuevas rondas): los tres agentes + coordinador, la conversación con separador de ronda y «Hallazgos clave» con la contradicción principal; al seleccionar un agente se ven sus herramientas Java y pasos ReAct (Gemma decidió / Java completó).
 * **Conversación entre agentes:** en las etapas 2 y 3 los agentes «hablan» (burbujas con avatar, indicador «escribiendo…» mientras trabajan). Las frases son plantillas deterministas (`visual/dialogue.js`) construidas con los eventos reales; no usan Gemma ni inventan datos. La etapa 5 añade «¿Qué pasó?» con un resumen por agente.
 * **Una sola evidencia por investigación (regla de negocio):** el backend rechaza con 409 una segunda evidencia en el mismo caso; para cambiarla se elimina la actual y se sube otra. El formulario de carga solo aparece mientras el caso no tiene evidencia.
@@ -36,8 +36,8 @@ Usuario ─▶ Frontend (HTML/JS/Tailwind) ─▶ app-core (API REST + SSE + Coo
 * **Inspector A2A** (`#/case/<id>/a2a`): por cada tarea delegada muestra el mensaje del coordinador, el ciclo de vida (SUBMITTED → WORKING → COMPLETED con tiempos), las herramientas Java, la respuesta, los identificadores A2A y la Agent Card. Solo lectura, con los datos que ya guarda el sistema.
 * **Comparar** (`#/case/<id>/compare`): métricas reales de dos ejecuciones del mismo caso (riesgo, veredicto, tiempos por agente, pasos Java y GUARD, hallazgos coincidentes), con un aviso cuando analizaron evidencias distintas. Incluye el contraste **«Equipo vs una IA sola»**: `POST /api/cases/{id}/solo-analysis` hace UNA llamada a Gemma con la evidencia (sin herramientas, fuentes ni auditoría) y `GET` devuelve el último resultado (solo en memoria; se pierde al reiniciar). No crea investigaciones ni cambia el caso; se rechaza con 409 si hay una investigación en curso, porque dos consumidores de CPU falsearían los tiempos. Configuración: `solo-analysis.base-url` / `model-id` / `timeout-seconds` (por defecto `OLLAMA_BASE_URL` y `OLLAMA_MODEL`).
 * **Estado real vs vista seleccionada:** se puede revisar una etapa anterior sin alterar la ejecución («Seguir en vivo» vuelve a la etapa real) y **repetir solo la animación** de los eventos ya registrados (no llama al modelo).
-* **Detalles técnicos:** secciones plegables de respaldo (agentes y ReAct, Agent Cards/puertos, mensajes y tareas A2A, historial, hallazgos, evidencias y el grafo completo con zoom, desplazamiento y detalle de nodo).
-* Arquitectura del frontend: `visual/model.js` (capa pura eventos → estado y agrupaciones; `cd frontend-build && npm test`, 24 pruebas), `visual/components.js` (componentes compartidos), `visual/diagram.js`, `pages/stagepage.js` (estado y navegación), `pages/stages.js` (las cinco etapas), `pages/techpage.js`. Sin librerías nuevas. Respeta `prefers-reduced-motion`.
+* **Navegación del caso:** una fila de pestañas (Investigación · Inspector A2A · Comparar) en las tres vistas del caso. Se eliminó la vista «Detalles técnicos» porque el Inspector A2A cubre sus partes redundantes (Agent Cards, mensajes, tareas y eventos) y el resto ya está en las etapas y el Resultado.
+* Arquitectura del frontend: `visual/model.js` (capa pura eventos → estado y agrupaciones; `cd frontend-build && npm test`, 24 pruebas), `visual/components.js` (componentes compartidos), `visual/diagram.js`, `pages/stagepage.js` (estado y navegación), `pages/stages.js` (las etapas), `pages/casenav.js` (pestañas del caso), `pages/a2apage.js` (Inspector A2A), `pages/comparepage.js` (Comparar). Sin librerías nuevas. Respeta `prefers-reduced-motion`.
 * Limitación: el backend no entrega coordenadas de extracción, por eso no se resaltan zonas de la imagen; los elementos extraídos se muestran agrupados junto a la evidencia.
 
 ## Qué incluye
@@ -52,7 +52,7 @@ Usuario ─▶ Frontend (HTML/JS/Tailwind) ─▶ app-core (API REST + SSE + Coo
 | Evidencia contradictoria posterior → contradicción detectada → nueva verificación → "qué cambió y por qué" | ✅ e2e real |
 | SQLite + migraciones Flyway versionadas (`V1__init.sql`) | ✅ |
 | SSE con identificadores de correlación | ✅ |
-| Tailwind compilado localmente, Cytoscape.js local, modo claro/oscuro persistente, accesible, responsive | ✅ |
+| Tailwind compilado localmente, modo claro/oscuro persistente, accesible, responsive | ✅ |
 | Reglas de arquitectura (ArchUnit) con pruebas centinela | ✅ |
 | Agente caído → error controlado / resultado parcial, sin inventar resultados | ✅ test |
 
@@ -67,7 +67,7 @@ Usuario ─▶ Frontend (HTML/JS/Tailwind) ─▶ app-core (API REST + SSE + Coo
 | SQLite | `quarkus-jdbc-sqlite` 3.0.11 (Quarkiverse) + `hibernate-community-dialects` (gestionado por Quarkus) | |
 | Migraciones | Flyway (programático al arrancar) | |
 | PDF | Apache PDFBox 3.0.8 | |
-| Frontend | Tailwind CSS 3.4.17 (compilado), Cytoscape.js 3.30.4 | sin CDN en ejecución |
+| Frontend | Tailwind CSS 3.4.17 (compilado) | sin CDN en ejecución |
 | Pruebas | JUnit 5, REST Assured, ArchUnit 1.4.1, AssertJ | |
 | Modelo | `gemma4:e2b` (multimodal) vía Ollama 0.40.x | `gemma4:e4b` también sirve (`-Model gemma4:e4b`) |
 

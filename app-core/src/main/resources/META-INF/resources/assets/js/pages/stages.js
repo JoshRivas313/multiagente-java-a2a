@@ -350,7 +350,7 @@ export function createStages(ctx) {
       el('div', { class: 'grid gap-3 lg:grid-cols-2' }, evidence, risk),
       el('div', { class: 'grid gap-3 lg:grid-cols-[1.5fr_1fr]' }, reasons, actions),
       el('section', { class: 'panel', 'aria-label': 'Cómo se obtuvo el resultado' }, el('p', { class: 'kicker mb-1', text: 'Cómo se obtuvo' }), flow),
-      details.length ? el('section', { 'aria-label': 'Detalles técnicos' }, el('p', { class: 'kicker mb-2', text: 'Detalles técnicos' }), el('div', { class: 'result-grid' }, details)) : null,
+      details.length ? el('section', { 'aria-label': 'Más detalle' }, el('p', { class: 'kicker mb-2', text: 'Más detalle' }), el('div', { class: 'result-grid' }, details)) : null,
       el('div', { class: 'flex justify-end' }, el('button', { type: 'button', class: 'btn btn-ghost', onclick: () => { st.selected = 1; ctx.render(); } }, 'Cambiar evidencias y volver a investigar')));
   }
 

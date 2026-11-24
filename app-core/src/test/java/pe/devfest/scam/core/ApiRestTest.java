@@ -157,10 +157,9 @@ class ApiRestTest {
     @Test
     void servesTheFrontendFromQuarkus() {
         given().get("/").then().statusCode(200).contentType(containsString("text/html"))
-                .body(containsString("Rastro")).body(containsString("/assets/app.css")).body(containsString("/vendor/cytoscape.min.js"));
+                .body(containsString("Rastro")).body(containsString("/assets/app.css")).body(not(containsString("cytoscape")));
         given().get("/assets/app.css").then().statusCode(200).body(containsString("--c-bg"));
         given().get("/assets/js/main.js").then().statusCode(200);
-        given().get("/vendor/cytoscape.min.js").then().statusCode(200);
         given().get("/").then().header("Content-Security-Policy", containsString("script-src 'self'"));
     }
 
