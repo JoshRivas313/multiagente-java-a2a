@@ -33,4 +33,9 @@ public class DomainException extends RuntimeException {
     public static DomainException unsupported(String message) {
         return new DomainException(message, 415);
     }
+
+    /** Un servicio del que depende la solicitud (p. ej. el modelo de lenguaje) no respondio o respondio algo inutilizable. */
+    public static DomainException badGateway(String message) {
+        return new DomainException(message, 502);
+    }
 }
