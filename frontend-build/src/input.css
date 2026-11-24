@@ -625,3 +625,16 @@ dialog.drawer[open] { display: flex; flex-direction: column; animation: drawer-i
 .result-det > summary:focus-visible { outline: 3px solid rgb(var(--c-primary)); outline-offset: 2px; border-radius: .9rem; }
 .result-det-body { padding: .7rem .9rem; font-size: 1rem; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .collab-arrow { display: none; } .result-top-fix { display: none; } }
+
+/* Resultado: lo importante (por que / que hacer) debe verse sin desplazarse */
+.step[data-state='error'] { color: rgb(var(--c-bad)); }
+.step[data-state='error'] .step-dot { border-color: rgb(var(--c-bad)); background: rgb(var(--c-bad)); color: #fff; }
+.result-preview { min-height: 8rem; padding: .35rem; }
+.result-preview img { max-height: min(13rem, 27vh); }
+.result-risk { gap: .3rem; padding: .7rem 1rem; }
+.result-risk-value { font-size: clamp(2.2rem, 4vw, 3.3rem); }
+.result-report .panel { padding: .6rem .9rem; }
+.result-report .panel-title { margin-bottom: .4rem; font-size: 1.1rem; }
+.reason { padding: .45rem .7rem; }
+.action-item { padding: .3rem .6rem; }
+.collab-step { padding: .3rem .6rem; }

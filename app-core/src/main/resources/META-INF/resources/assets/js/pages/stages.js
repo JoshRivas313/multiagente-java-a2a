@@ -280,7 +280,8 @@ export function createStages(ctx) {
     const risk = el('section', { class: `panel result-risk ${view.cls}`, role: 'status', 'aria-label': 'Riesgo estimado' },
       el('p', { class: 'big-risk-label', text: 'Riesgo estimado' }),
       el('p', { class: 'result-risk-value', text: view.word }),
-      el('p', { class: 'text-xl font-semibold', text: partial ? `Resultado ${inv.status === 'PARTIAL' ? 'parcial' : 'con errores'}: ${(inv.errors && inv.errors[0]) || 'un agente no completó su tarea'}.` : view.summary }),
+      el('p', { class: 'text-xl font-semibold', text: partial ? (inv.status === 'PARTIAL' ? 'Resultado parcial: un agente no completó su tarea, así que la evaluación puede estar incompleta.' : 'No se pudo completar la investigación. Puedes cambiar la evidencia y volver a intentarlo.') : view.summary }),
+      partial && inv.errors && inv.errors.length ? el('details', { class: 'result-det' }, el('summary', { text: 'Detalle técnico del error' }), el('ul', { class: 'result-det-body list-disc pl-6 font-mono text-sm' }, inv.errors.map((m) => el('li', { text: m })))) : null,
       basis ? el('p', { class: 'text-base text-muted', text: `Basado en ${r.findings.length} hallazgo${r.findings.length === 1 ? '' : 's'}: ${basis}.` }) : null,
       el('p', { class: 'result-audit' }, character('auditor-agent', { state: characterState(vs, 'auditor-agent'), size: 32 }),
         el('span', { text: `${inv.verdict ? AUDIT_LABEL[inv.verdict] || inv.verdict : 'Sin veredicto de auditoría'}${inv.rounds ? ` · ${inv.rounds} ronda${inv.rounds === 1 ? '' : 's'}` : ''}` })),
@@ -294,7 +295,10 @@ export function createStages(ctx) {
       const types = new Set(g.items.map((f) => f.claimType));
       const title = g.key === 'pattern' ? g.title : `${types.size > 1 ? 'Dominio' : CLAIM_TYPES[t.claimType] || t.claimType}: ${g.title}`;
       const srcs = [...new Set((t.sources || []).map((s) => s.name.split(' (')[0]))];
-      return el('li', { class: 'reason reveal', style: `animation-delay:${i * 80}ms`, 'data-status': g.status },
+      const rk = `reason:${g.key}:${g.status}`;
+      const isNew = !st.revealed.has(rk);
+      st.revealed.add(rk);
+      return el('li', { class: `reason ${isNew ? 'reveal' : ''}`, style: isNew ? `animation-delay:${i * 80}ms` : null, 'data-status': g.status },
         el('span', { class: 'reason-icon', 'aria-hidden': 'true' }, icon(TYPE_ICON[t.claimType] || 'search', 'h-6 w-6')),
         el('div', { class: 'min-w-0 flex-1' },
           el('p', { class: 'break-words text-lg font-extrabold leading-tight', text: title }),
@@ -342,7 +346,7 @@ export function createStages(ctx) {
         el('p', { class: 'font-semibold', text: f.claim }), el('ul', { class: 'list-disc pl-5 text-sm' }, f.verifications.map((v) => el('li', {}, el('span', { class: 'font-mono font-semibold', text: v.tool }), v.input ? `(${v.input})` : '', ` → ${v.outcome || v.detail || ''}`)))))) ) : null,
     ].filter(Boolean);
 
-    return el('div', { class: 'space-y-3 result-report' }, head(4, 'Resultado'),
+    return el('div', { class: 'space-y-3 result-report' }, el('h2', { class: 'sr-only', text: 'Resultado de la investigación' }),
       el('div', { class: 'grid gap-3 lg:grid-cols-2' }, evidence, risk),
       el('div', { class: 'grid gap-3 lg:grid-cols-[1.5fr_1fr]' }, reasons, actions),
       el('section', { class: 'panel', 'aria-label': 'Cómo se obtuvo el resultado' }, el('p', { class: 'kicker mb-1', text: 'Cómo se obtuvo' }), flow),

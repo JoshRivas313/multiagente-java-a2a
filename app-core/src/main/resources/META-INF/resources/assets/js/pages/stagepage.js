@@ -4,7 +4,7 @@
 import { api } from '../api.js';
 import { el, clear, toast, stateBox, CASE_STATUS } from '../ui.js';
 import { resetAnimations } from '../visual/diagram.js';
-import { deriveVisualState, latestRunEvents, STAGES } from '../visual/model.js';
+import { deriveVisualState, latestRunEvents, STAGES, failedStage } from '../visual/model.js';
 import { createStages } from './stages.js';
 import { createTechView } from './techpage.js';
 
@@ -146,11 +146,13 @@ export async function renderStagePage(root, caseId) {
   }
 
   function stepState(n, rs) {
+    const bad = rs.finished ? failedStage(rs) : null;       // una ejecucion con error no se muestra como completada
+    if (bad) return n < bad ? 'completed' : n === bad ? 'error' : n === 4 ? 'completed' : 'pending';
     if (n > 1 && n > rs.realStage) return 'pending';
     if (rs.finished || n < rs.followStage) return 'completed';
     return 'active';
   }
-  const STATE_LABEL = { pending: 'pendiente', active: 'en curso', completed: 'completada' };
+  const STATE_LABEL = { pending: 'pendiente', active: 'en curso', completed: 'completada', error: 'con error' };
 
   function renderTopbar(rs, stage) {
     const c = st.report.caseFile;
@@ -161,7 +163,7 @@ export async function renderStagePage(root, caseId) {
       return el('button', { type: 'button', class: 'step', 'data-state': state, 'data-live': String(live), disabled: state === 'pending',
         'aria-current': !st.tech && s.n === stage ? 'step' : null, 'aria-label': `Etapa ${s.n}: ${s.label}, ${STATE_LABEL[state]}`,
         onclick: () => { if (st.tech) toggleTech(); if (st.replay) stopReplay(); st.selected = s.n; render(); } },
-        el('span', { class: 'step-dot', 'aria-hidden': 'true', text: state === 'completed' ? '✓' : String(s.n) }),
+        el('span', { class: 'step-dot', 'aria-hidden': 'true', text: state === 'completed' ? '✓' : state === 'error' ? '!' : String(s.n) }),
         el('span', { text: s.label }));
     });
     clear(topbar).append(
