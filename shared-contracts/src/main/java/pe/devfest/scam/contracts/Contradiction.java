@@ -1,0 +1,6 @@
+package pe.devfest.scam.contracts;
+
+import java.util.List;
+
+public record Contradiction(String id, String subject, List<String> claimIds, String description) {
+}
