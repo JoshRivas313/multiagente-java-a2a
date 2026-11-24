@@ -389,3 +389,36 @@ test('inspector A2A: reconstruye ciclo de vida, herramientas y respuesta solo co
   assert.deepEqual(summarizeTraces(traces), { total: 1, completed: 1, failed: 0, steps: 1, totalMs: 3000 });
   assert.deepEqual(buildTraces([], []), []);              // sin datos no inventa nada
 });
+
+import { buildRuns, diffRuns } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/compare.js';
+
+test('comparar ejecuciones: metricas y diferencias salen de datos reales', () => {
+  const inv = (id, start, end, risk, rounds) => ({ id, status: 'COMPLETED', verdict: 'ACCEPTED', overallRisk: risk, rounds, startedAt: `2026-01-01T00:0${start}:00.000Z`, finishedAt: `2026-01-01T00:0${end}:00.000Z`, errors: [] });
+  const fe = (id, invId, claimId, subject, status, round, agent = 'investigator-agent') => ({ id, investigationId: invId, type: 'FINDING', agent, payload: { claimId, subject, status, risk: 'HIGH', round } });
+  const tc = (id, invId, agent, origin) => ({ id, investigationId: invId, type: 'TOOL_CALL', agent, payload: { n: 1, tool: 'x', origin } });
+  const events = [
+    fe(1, 'A', 'c1', 'dominio.com', 'UNVERIFIABLE', 1), fe(2, 'A', 'c1', 'dominio.com', 'SUSPICIOUS', 2), fe(3, 'A', 'c2', 'URGENCY', 'SUSPICIOUS', 1),
+    tc(4, 'A', 'investigator-agent', 'MODEL'), tc(5, 'A', 'investigator-agent', 'GUARD'),
+    fe(6, 'B', 'd1', 'dominio.com', 'SUSPICIOUS', 1), tc(7, 'B', 'investigator-agent', 'MODEL'),
+  ];
+  const runs = buildRuns([inv('B', 5, 6, 'MEDIUM', 1), inv('A', 1, 3, 'HIGH', 2)], [], events);
+  assert.deepEqual(runs.map((r) => r.id), ['A', 'B']);                  // orden cronologico
+  assert.equal(runs[0].durationMs, 120000);
+  assert.equal(runs[0].steps, 2);
+  assert.equal(runs[0].guard, 1);
+  assert.equal(runs[0].findings.length, 2);                              // el hallazgo vigente es el de la ultima ronda
+  assert.equal(runs[0].findings.find((f) => f.subject === 'dominio.com').status, 'SUSPICIOUS');
+  const d = diffRuns(runs[0], runs[1]);
+  assert.equal(d.sameRisk, false);
+  assert.equal(d.durationDeltaMs, -60000);
+  assert.equal(d.stepsDelta, -1);
+  assert.equal(d.common.length, 1);
+  assert.deepEqual(d.onlyA.map((f) => f.subject), ['URGENCY']);
+  assert.deepEqual(buildRuns([], [], []), []);
+  // la evidencia de cada corrida sale de la delegacion al agente visual; si difiere, no se afirma que sea la misma
+  const dl = (id, invId, name) => ({ id, investigationId: invId, type: 'A2A_DELEGATION', agent: 'visual-agent', message: `Delegacion A2A a visual-agent: extraer texto de "${name}"` });
+  const r2 = buildRuns([inv('A', 1, 3, 'HIGH', 2), inv('B', 5, 6, 'HIGH', 1)], [], [dl(1, 'A', 'uno.png'), dl(2, 'B', 'dos.png')]);
+  assert.equal(r2[0].evidence, 'uno.png');
+  assert.equal(diffRuns(r2[0], r2[1]).sameEvidence, false);
+  assert.equal(buildRuns([inv('A', 1, 3, 'HIGH', 2)], [], [])[0].evidence, null);
+});
