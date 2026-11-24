@@ -1,0 +1,67 @@
+package pe.devfest.scam.core.casefile.repository.impl;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+import pe.devfest.scam.core.casefile.model.CaseFile;
+import pe.devfest.scam.core.casefile.model.CaseStatus;
+import pe.devfest.scam.core.casefile.repository.CaseFileRepository;
+import pe.devfest.scam.core.casefile.repository.entity.CaseFileEntity;
+
+@ApplicationScoped
+public class JpaCaseFileRepository implements CaseFileRepository {
+
+    private final EntityManager em;
+
+    @Inject
+    public JpaCaseFileRepository(EntityManager em) {
+        this.em = em;
+    }
+
+    @Override
+    @Transactional
+    public CaseFile save(CaseFile c) {
+        CaseFileEntity e = em.find(CaseFileEntity.class, c.id());
+        if (e == null) {
+            e = new CaseFileEntity();
+            e.id = c.id();
+        }
+        e.title = c.title();
+        e.description = c.description();
+        e.status = c.status().name();
+        e.statusDetail = c.statusDetail();
+        e.createdAt = c.createdAt().toEpochMilli();
+        e.updatedAt = c.updatedAt().toEpochMilli();
+        em.persist(em.contains(e) ? e : em.merge(e));
+        return c;
+    }
+
+    @Override
+    @Transactional
+    public Optional<CaseFile> findById(String id) {
+        return Optional.ofNullable(em.find(CaseFileEntity.class, id)).map(JpaCaseFileRepository::toModel);
+    }
+
+    @Override
+    @Transactional
+    public List<CaseFile> findRecent(int limit) {
+        return em.createQuery("from CaseFileEntity order by updatedAt desc", CaseFileEntity.class)
+                .setMaxResults(limit).getResultList().stream().map(JpaCaseFileRepository::toModel).toList();
+    }
+
+    static CaseFile toModel(CaseFileEntity e) {
+        return new CaseFile(e.id, e.title, e.description, CaseStatus.valueOf(e.status), e.statusDetail,
+                Instant.ofEpochMilli(e.createdAt), Instant.ofEpochMilli(e.updatedAt));
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(String id) {
+        em.createQuery("delete from CaseFileEntity c where c.id = :id").setParameter("id", id).executeUpdate();
+    }
+}

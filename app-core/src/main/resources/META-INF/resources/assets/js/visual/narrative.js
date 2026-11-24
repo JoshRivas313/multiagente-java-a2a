@@ -43,68 +43,6 @@ export function agentLine(vs, id) {
   return 'Espera los hallazgos del investigador';
 }
 
-/**
- * Texto breve de una comunicacion A2A (arista) con lo que el evento ya trae. La ruta real pasa por el coordinador:
- * 'delegate'/'rework' (coordinador -> agente), 'reply' (agente -> coordinador) y 'request' (Argos -> coordinador).
- */
-export function edgeText(vs, edge) {
-  if (!edge) return '';
-  const agent = edge.from === 'coordinator' ? edge.to : edge.from;
-  const who = IDENTITY[agent] ? IDENTITY[agent].short : 'el agente';
-  if (edge.kind === 'request') {
-    const q = vs.requests.find((x) => x.round === edge.round);
-    return q && q.count ? `${who} solicita verificar ${plural(q.count, 'afirmación', 'afirmaciones')}` : `${who} solicitó una nueva verificación`;
-  }
-  if (edge.kind === 'delegate' || edge.kind === 'rework') {
-    const what = agent === 'visual-agent' ? 'la extracción' : agent === 'investigator-agent' ? (edge.kind === 'rework' ? 'una nueva investigación' : 'una investigación') : agent === 'auditor-agent' ? (edge.round > 1 ? 'una nueva auditoría' : 'una auditoría') : 'una tarea';
-    return `El coordinador asignó ${what} a ${who}`;
-  }
-  if (edge.kind === 'reply') {
-    if (agent === 'visual-agent') return vs.extraction.done && vs.extraction.claims ? `${who} extrajo ${plural(vs.extraction.claims, 'afirmación', 'afirmaciones')}` : `${who} devolvió su resultado`;
-    if (agent === 'investigator-agent') return `${who} devolvió sus hallazgos`;
-    const r = vs.rounds.get(edge.round);
-    return r && r.requestedMore ? `${who} pidió más evidencia` : `${who} devolvió su evaluación`;
-  }
-  return 'Tarea A2A';
-}
-
-/** Motivo de una nueva ronda, con los datos del evento REINVESTIGATION_REQUESTED (la contradiccion se muestra aparte). */
-export function requestReason(vs, round) {
-  const q = vs.requests.find((x) => x.round === round);
-  if (!q) return null;
-  return q.count ? `Argos pidió verificar ${plural(q.count, 'afirmación', 'afirmaciones')} con evidencia insuficiente` : 'Argos necesita más evidencia';
-}
-
-/** Fase del ciclo de auditoria de la ultima ronda: none | inv | rework | aud | request | done. */
-export function auditPhase(vs) {
-  const rounds = [...vs.rounds.values()].sort((a, b) => a.n - b.n);
-  if (!rounds.length) return { phase: 'none', round: 0 };
-  const r = rounds[rounds.length - 1];
-  let phase = 'idle';
-  if (vs.finished) phase = 'done';
-  else if (r.auditor === 'working') phase = 'aud';
-  else if (r.investigator === 'working') phase = r.n > 1 ? 'rework' : 'inv';
-  else if (r.requestedMore && r.auditor === 'done') phase = 'request';
-  else if (r.auditor === 'done') phase = 'done';
-  return { phase, round: r.n };
-}
-
-/** Mensaje principal de la escena: el del agente activo o, si no hay, el cierre de la ultima fase. */
-export function narration(vs) {
-  if (!vs.started) return { id: null, tone: 'idle', text: 'Esperando una investigación' };
-  if (vs.finished) return { id: 'auditor-agent', tone: vs.failed ? 'bad' : 'ok', text: vs.failed ? 'La investigación terminó con errores' : 'La investigación terminó' };
-  const { phase, round } = auditPhase(vs);
-  if (phase === 'request') return { id: 'auditor-agent', tone: 'warn', text: agentLine(vs, 'auditor-agent') };
-  if (phase === 'rework') return { id: 'investigator-agent', tone: 'warn', text: `Se inició una nueva ronda de investigación (ronda ${round})` };
-  const act = vs.activeAgent;
-  if (act) return { id: act, tone: characterState(vs, act) === 'error' ? 'bad' : 'info', text: agentLine(vs, act) };
-  const failed = Object.keys(vs.agents).find((id) => characterState(vs, id) === 'error');
-  if (failed) return { id: failed, tone: 'bad', text: agentLine(vs, failed) };
-  const last = vs.edges[vs.edges.length - 1];
-  const id = last ? (last.from === 'coordinator' ? last.to : last.from) : 'visual-agent';
-  return { id, tone: 'info', text: agentLine(vs, id) };
-}
-
 /** Etiqueta corta del tipo de comunicacion A2A (la frase completa va en la conversacion). */
 export function edgeLabel(edge) {
   if (!edge) return '';

@@ -216,7 +216,7 @@ export function createStages(ctx) {
       el('div', { class: 'flex items-center justify-between gap-2' }, el('h3', { class: 'panel-title !mb-0', text: 'Detalle del agente' }),
         el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', onclick: () => { st.focusAgent = null; st.diagramSig = null; ctx.render(); } }, 'Volver a hallazgos')),
       el('div', { class: 'mt-3' }, agentPanel(vs, focus, { compact: true, tasks: st.replay ? null : st.report.tasks, open: st.stepsOpen, onToggle: (o) => { st.stepsOpen = o; } }))) : null;
-    const showTools = st.showTools !== false;
+    const showTools = st.showTools === true;      // los pasos Java quedan ocultos por defecto: la conversacion es la protagonista
     const lines = buildDialogue(st.events, st.replay ? st.replay.upTo : Infinity).filter((l) => l.stage !== 5 && (showTools || l.kind !== 'tool'));
     const toolsToggle = el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', 'aria-pressed': String(showTools), title: 'Muestra u oculta los pasos de herramientas Java dentro de la conversación',
       onclick: () => { st.showTools = !showTools; ctx.render(); } }, showTools ? 'Ocultar pasos Java' : 'Mostrar pasos Java');
@@ -251,7 +251,7 @@ export function createStages(ctx) {
     return el('div', { class: 'space-y-3' }, head(4, 'Resultado'),
       el('div', { class: `big-risk reveal ${tone}`, role: 'status' }, el('p', { class: 'big-risk-label', text: 'Riesgo estimado' }), el('p', { class: 'big-risk-value', text: word }),
         el('p', { class: 'mt-1 inline-flex items-center gap-2 text-base text-ink' }, character('auditor-agent', { state: characterState(vs, 'auditor-agent'), size: 32 }), el('span', { text: partial ? `Resultado ${inv.status === 'PARTIAL' ? 'parcial' : 'con errores'}: ${(inv.errors && inv.errors[0]) || 'un agente no completó su tarea'}.` : `${inv.verdict ? VERDICT[inv.verdict] : risk.label} · ${inv.rounds} ronda(s)` })),
-        el('p', { class: 'mt-1 text-xs text-muted', text: 'Indicio verificable, no una determinación legal de fraude.' })),
+        el('p', { class: 'mt-1 text-sm text-muted', text: 'Indicio verificable, no una determinación legal de fraude.' })),
       story(vs, inv, groups, word),
       r.recommendations.length ? el('div', { class: 'rounded-xl border border-line p-3' }, el('p', { class: 'kicker', text: 'Qué hacer' }),
         el('ul', { class: 'mt-1 list-disc space-y-1 pl-5 text-base' }, r.recommendations.slice(0, 3).map((m) => el('li', { text: m })))) : null,
@@ -277,7 +277,7 @@ export function createStages(ctx) {
   function story(vs, inv, groups, word) {
     const r = st.report;
     const claims = groupClaims(r.graph.nodes.filter((n) => n.type === 'claim').map((n) => n.label));
-    const row = (id, who, items, inline = false) => el('li', { class: 'story-row', 'data-agent': id }, character(id, { state: 'idle', size: 44 }),
+    const row = (id, who, items, inline = true) => el('li', { class: 'story-row', 'data-agent': id }, character(id, { state: 'idle', size: 44 }),
       el('div', { class: 'min-w-0' }, el('p', { class: 'text-sm font-extrabold tracking-wide', text: who }), inline ? el('p', { class: 'text-base', text: items.join(' · ') }) : el('ul', { class: 'list-disc pl-5 text-base' }, items.map((t) => el('li', { text: t })))));
     const lumen = claims.length ? claims.map((g) => `${g.label}${g.items.length > 1 ? ` (${g.items.length})` : ''}`) : ['Sin elementos extraídos'];
     const nexo = groups.slice(0, 4).map((g) => `${g.title}: ${(STATUS[g.status] || { label: g.status }).label.toLowerCase()}`);
