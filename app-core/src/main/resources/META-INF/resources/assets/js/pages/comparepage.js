@@ -250,17 +250,14 @@ export async function renderCompare(root, caseId) {
     unknown: { cls: 'cmp-note', text: 'No se pudo determinar si ambas ejecuciones usaron la misma evidencia.' },
   };
 
+  /** Sin al menos dos ejecuciones terminadas no hay nada que comparar: la seccion no se muestra (sin contenedores vacios). */
   function experiment2() {
     const done = ui.runsAll.filter((r) => r.status !== 'RUNNING');
+    if (done.length < 2) return null;
     const running = ui.runsAll.some((r) => r.status === 'RUNNING');
     const node = el('section', { class: 'cmp-exp space-y-4', 'aria-label': 'Experimento 02: una ejecución contra otra' },
       expHeader('02', '¿Qué cambia entre ejecuciones?', '¿Qué tan consistentes son los resultados cuando repetimos una investigación?'));
     if (running) node.append(el('p', { class: 'cmp-note', role: 'status', text: 'Hay una ejecución en curso: se incluirá al terminar.' }));
-    if (done.length < 2) {
-      node.append(el('div', { class: 'cmp-empty cmp-empty-inline' }, icon('help', 'h-6 w-6'),
-        el('div', {}, el('p', { class: 'cmp-empty-t', text: 'Todavía no hay suficientes ejecuciones para comparar' }), el('p', { class: 'cmp-empty-d', text: 'Se necesitan al menos dos ejecuciones terminadas del mismo caso.' }))));
-      return node;
-    }
     const a = done.find((r) => r.id === ui.a);
     const b = done.find((r) => r.id === ui.b);
     node.append(el('div', { class: 'flex flex-wrap items-center gap-3' }, picker('Ejecución A', ui.a, (v) => { ui.a = v; draw(); }, done), picker('Ejecución B', ui.b, (v) => { ui.b = v; draw(); }, done)));
@@ -283,7 +280,7 @@ export async function renderCompare(root, caseId) {
     view.append(
       caseHeader(caseId, ui.report.caseFile, 'compare'),
       el('header', { class: 'cmp-header' }, el('h2', { text: 'Comparar' }), el('p', { text: 'Dos experimentos con datos reales de este caso. Sus resultados no se mezclan.' })),
-      evidenceBlock(team), experiment1(team), experiment2());
+      evidenceBlock(team), experiment1(team), ...[experiment2()].filter(Boolean));
   }
 
   await load();

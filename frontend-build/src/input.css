@@ -858,7 +858,6 @@ dialog.drawer[open] { display: flex; flex-direction: column; animation: drawer-i
 .cmp-empty { display: flex; flex-direction: column; align-items: center; gap: .3rem; border: 1.5px dashed rgb(var(--c-line)); border-radius: 1rem; padding: 1.1rem 1rem; text-align: center; color: rgb(var(--c-muted)); }
 .cmp-empty-t { font-size: 1.15rem; font-weight: 800; color: rgb(var(--c-ink)); }
 .cmp-empty-d { font-size: .95rem; }
-.cmp-empty-inline { flex-direction: row; justify-content: flex-start; gap: .9rem; text-align: left; padding: .8rem 1.1rem; }
 .cmp-spin { height: 2rem; width: 2rem; border: 4px solid rgb(var(--c-primary) / .25); border-top-color: rgb(var(--c-primary)); border-radius: 999px; animation: cmp-rot .9s linear infinite; }
 @keyframes cmp-rot { to { transform: rotate(360deg); } }
 
