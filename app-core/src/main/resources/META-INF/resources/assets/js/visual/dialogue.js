@@ -2,11 +2,12 @@
 // Es una plantilla determinista (no usa Gemma): cada frase sale del tipo de evento, el agente y los datos que el evento
 // ya trae (cantidades, estados, tarea delegada, contradiccion). Si un dato falta, la frase se vuelve generica; nunca se inventa.
 import { latestRunEvents, roundOf } from './model.js';
+import { VOICE, pick, plural as plural2 } from './voice.js';
 
 const STATUS_WORD = { CONFIRMED: ['confirmada', 'confirmadas'], SUSPICIOUS: ['sospechosa', 'sospechosas'], REFUTED: ['refutada', 'refutadas'], UNVERIFIABLE: ['sin evidencia suficiente', 'sin evidencia suficiente'] };
 const RISK_WORD = { HIGH: 'alto', MEDIUM: 'medio', LOW: 'bajo' };
 const IMPERATIVE = { verificar: 'verifica', auditar: 'audita', extraer: 'extrae', analizar: 'analiza', investigar: 'investiga' };
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const plural = plural2;
 
 function task(message) {
   const t = (message || '').replace(/^Delegacion A2A a [\w-]+: /, '').replace(/\s*\(ronda \d+\)/, '').trim();
@@ -36,23 +37,23 @@ export function buildDialogue(events, upTo = Infinity) {
     const p = e.payload || {};
     switch (e.type) {
       case 'INVESTIGATION_STARTED':
-        say(e, 'coordinator', 'Abro la investigación.', 'info', 2);
+        say(e, 'coordinator', pick(VOICE.coordinator.start(), e.id), 'info', 2);
         break;
       case 'A2A_DELEGATION':
         if (e.agent === 'auditor-agent') auditSeen = true;
-        if (e.agent === 'visual-agent') say(e, 'coordinator', 'Lumen, lee la evidencia.', 'info', 2);
+        if (e.agent === 'visual-agent') say(e, 'coordinator', pick(VOICE.coordinator.toLumen(), e.id), 'info', 2);
         else if (e.agent === 'investigator-agent') {
           const again = r > 1;
-          say(e, 'coordinator', again ? `Se abre la ronda ${r}. Nexo, ${task(e.message)}.` : `Nexo, ${task(e.message)}.`, again ? 'warn' : 'info');
-        } else if (e.agent === 'auditor-agent') say(e, 'coordinator', r > 1 ? `Argos, ${task(e.message)} de nuevo.` : `Argos, ${task(e.message)}.`);
+          say(e, 'coordinator', pick(again ? VOICE.coordinator.toNexoAgain(r, task(e.message)) : VOICE.coordinator.toNexo(task(e.message)), e.id), again ? 'warn' : 'info');
+        } else if (e.agent === 'auditor-agent') say(e, 'coordinator', pick(r > 1 ? VOICE.coordinator.toArgosAgain(task(e.message)) : VOICE.coordinator.toArgos(task(e.message)), e.id));
         break;
       case 'TASK_UPDATE': {
         const s = p.state;
-        if (s === 'WORKING' && e.agent === 'investigator-agent') say(e, e.agent, r > 1 ? 'Recibido. Verifico de nuevo.' : 'Recibido. Empiezo a verificar.');
-        else if (s === 'WORKING' && e.agent === 'auditor-agent') say(e, e.agent, 'Recibido. Empiezo la auditoría.');
+        if (s === 'WORKING' && e.agent === 'investigator-agent') say(e, e.agent, pick(VOICE.nexo.ack(r > 1), e.id));
+        else if (s === 'WORKING' && e.agent === 'auditor-agent') say(e, e.agent, pick(VOICE.argos.ack(), e.id));
         else if (s === 'COMPLETED' && e.agent === 'investigator-agent') {
-          say(e, e.agent, 'Terminé mi tarea.', 'ok');
-          summaries.push({ line: lines[lines.length - 1], round: r });   // el resumen se completa con los hallazgos recibidos (pueden llegar despues del cierre de la tarea)
+          say(e, e.agent, pick(VOICE.nexo.done(''), e.id), 'ok');
+          summaries.push({ line: lines[lines.length - 1], round: r, seed: e.id });   // el resumen se completa con los hallazgos recibidos (pueden llegar despues del cierre de la tarea)
         } else if (s === 'FAILED') say(e, e.agent, 'No pude completar mi tarea.', 'bad');
         break;
       }
@@ -60,7 +61,7 @@ export function buildDialogue(events, upTo = Infinity) {
         if (e.agent === 'visual-agent') {
           const n = p.claims || 0;
           const urls = (p.urls || []).length;
-          say(e, e.agent, n ? `Extraje ${plural(n, 'afirmación', 'afirmaciones')}${urls ? ` y ${plural(urls, 'enlace', 'enlaces')}` : ''}.` : 'Terminé la extracción.', 'ok');
+          say(e, e.agent, pick(VOICE.lumen.done(n, urls), e.id), 'ok');
         }
         break;
       case 'TOOL_CALL':
@@ -80,32 +81,32 @@ export function buildDialogue(events, upTo = Infinity) {
         if (p.status) { const c = byRound.get(p.round ?? r) || {}; c[p.status] = (c[p.status] || 0) + 1; byRound.set(p.round ?? r, c); }
         break;
       case 'CONTRADICTION':
-        say(e, 'auditor-agent', `Hay una contradicción: ${(e.message || '').replace(/^Contradiccion detectada: /i, '')}`, 'warn');
+        say(e, 'auditor-agent', pick(VOICE.argos.contradiction((e.message || '').replace(/^Contradiccion detectada: /i, '')), e.id), 'warn');
         break;
       case 'AUDIT_COMPLETED':
-        if (p.verdict === 'NEEDS_MORE_EVIDENCE') say(e, 'auditor-agent', 'Falta evidencia. No puedo aprobar todavía.', 'warn');
-        else if (p.verdict === 'ACCEPTED') say(e, 'auditor-agent', `Auditoría aprobada.${RISK_WORD[p.risk] ? ` Riesgo ${RISK_WORD[p.risk]}.` : ''}`, 'ok');
+        if (p.verdict === 'NEEDS_MORE_EVIDENCE') say(e, 'auditor-agent', pick(VOICE.argos.needMore(), e.id), 'warn');
+        else if (p.verdict === 'ACCEPTED') say(e, 'auditor-agent', pick(VOICE.argos.approved(r > 1, RISK_WORD[p.risk] ? ` Riesgo ${RISK_WORD[p.risk]}.` : ''), e.id), 'ok');
         else if (p.verdict) say(e, 'auditor-agent', `Veredicto de la auditoría: ${p.verdict}.`, 'info');
         break;
       case 'REINVESTIGATION_REQUESTED': {
         const n = p.requests ? p.requests.length : 0;
-        say(e, 'auditor-agent', n ? `Solicito verificar ${plural(n, 'afirmación adicional', 'afirmaciones adicionales')}.` : 'Solicito una nueva verificación.', 'warn');
+        say(e, 'auditor-agent', pick(VOICE.argos.request(n), e.id), 'warn');
         break;
       }
       case 'ERROR':
         say(e, 'system', e.message || 'Ocurrió un error.', 'bad');
         break;
       case 'INVESTIGATION_COMPLETED':
-        say(e, 'coordinator', 'Investigación completada.', p.status === 'FAILED' ? 'bad' : 'ok', 5);
+        say(e, 'coordinator', pick(VOICE.coordinator.done(), e.id), p.status === 'FAILED' ? 'bad' : 'ok', 5);
         break;
       default:
         break;
     }
   }
-  for (const { line, round } of summaries) {
+  for (const { line, round, seed } of summaries) {
     const c = byRound.get(round) || {};
     const parts = Object.keys(STATUS_WORD).filter((k) => c[k]).map((k) => `${c[k]} ${STATUS_WORD[k][c[k] === 1 ? 0 : 1]}`);
-    if (parts.length) line.text = `Terminé: ${parts.join(', ')}.`;
+    if (parts.length) line.text = pick(VOICE.nexo.done(parts.join(', ')), seed);
   }
   return lines;
 }

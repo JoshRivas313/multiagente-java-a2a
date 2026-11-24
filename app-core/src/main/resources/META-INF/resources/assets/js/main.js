@@ -4,6 +4,7 @@ import { renderHome } from './pages/home.js';
 import { renderNewCase } from './pages/newcase.js';
 import { renderStagePage } from './pages/stagepage.js';
 import { renderFinding } from './pages/finding.js';
+import { renderAgent } from './pages/agentpage.js';
 
 const app = document.getElementById('main');
 let cleanup = null;
@@ -11,6 +12,7 @@ let cleanup = null;
 const routes = [
   { re: /^#?\/?$/, nav: 'home', render: () => renderHome(app) },
   { re: /^#\/new$/, nav: 'new', render: () => renderNewCase(app) },
+  { re: /^#\/agent\/([\w-]+)$/, nav: null, render: (m) => renderAgent(app, m[1]) },
   { re: /^#\/case\/([\w-]+)$/, nav: null, render: (m) => renderStagePage(app, m[1]) },
   { re: /^#\/case\/([\w-]+)\/finding\/([\w-]+)$/, nav: null, render: (m) => renderFinding(app, m[1], m[2]) },
 ];

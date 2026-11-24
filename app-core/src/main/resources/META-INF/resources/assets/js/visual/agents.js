@@ -2,9 +2,18 @@
 // Un unico personaje SVG parametrizado por agente; el estado se expresa con data-state y lo anima el CSS.
 
 export const IDENTITY = {
-  'visual-agent': { name: 'LUMEN', short: 'Lumen', role: 'Agente visual', tagline: 'Observa', focus: 'Extracción y análisis de evidencias', blurb: 'Lee las evidencias y extrae enlaces, remitentes y afirmaciones.' },
-  'investigator-agent': { name: 'NEXO', short: 'Nexo', role: 'Agente investigador', tagline: 'Investiga', focus: 'Verificación de afirmaciones', blurb: 'Verifica dominios y remitentes mediante herramientas Java y fuentes autorizadas.' },
-  'auditor-agent': { name: 'ARGOS', short: 'Argos', role: 'Agente auditor', tagline: 'Cuestiona', focus: 'Auditoría y evaluación', blurb: 'Revisa hallazgos, detecta contradicciones y solicita nuevas verificaciones.' },
+  'visual-agent': { name: 'LUMEN', short: 'Lumen', role: 'Agente visual', tagline: 'Observa', focus: 'Extracción y análisis de evidencias', blurb: 'Lee las evidencias y extrae enlaces, remitentes y afirmaciones.',
+    traits: ['Rápido', 'Observador', 'Curioso'], quote: 'Veo un enlace… y piden claves. Eso no me gusta.',
+    works: ['Lee imágenes, PDF o texto con Gemma multimodal.', 'Extrae enlaces, remitentes, organizaciones y señales de presión.', 'Java valida lo que extrajo antes de pasarlo al equipo.'],
+    decides: 'Gemma lee la evidencia; Java valida la salida.' },
+  'investigator-agent': { name: 'NEXO', short: 'Nexo', role: 'Agente investigador', tagline: 'Investiga', focus: 'Verificación de afirmaciones', blurb: 'Verifica dominios y remitentes mediante herramientas Java y fuentes autorizadas.',
+    traits: ['Metódico', 'Analítico', 'Prudente'], quote: 'Voy a contrastar el dominio con el registro. Un momento.',
+    works: ['inspect_domain: analiza el dominio de un enlace.', 'check_registry: contrasta con el registro de canales oficiales.', 'query_advisory: consulta alertas de seguridad (boletín CSIRT de demostración).'],
+    decides: 'Gemma elige qué herramienta usar; Java la ejecuta y decide el estado de cada afirmación.' },
+  'auditor-agent': { name: 'ARGOS', short: 'Argos', role: 'Agente auditor', tagline: 'Cuestiona', focus: 'Auditoría y evaluación', blurb: 'Revisa hallazgos, detecta contradicciones y solicita nuevas verificaciones.',
+    traits: ['Escéptico', 'Riguroso', 'Crítico'], quote: 'No me convence que sea oficial. ¿Qué evidencia hay?',
+    works: ['check_contradictions: busca afirmaciones que se contradicen.', 'check_source_coverage: revisa si hay fuentes suficientes.', 'request_verification: pide nuevas verificaciones al coordinador.'],
+    decides: 'Gemma propone qué revisar; Java aplica las reglas y decide el veredicto.' },
 };
 
 export const STATE = {

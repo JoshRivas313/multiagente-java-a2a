@@ -50,7 +50,7 @@ export async function renderHome(root) {
         el('h3', { class: 'text-2xl font-extrabold leading-none', text: idn.name }),
         el('span', { class: 'team-tag', text: idn.tagline }),
         el('p', { class: 'mt-1 text-base', text: idn.blurb }),
-        el('div', { class: 'mt-2' }, chip)));
+        el('div', { class: 'mt-2 flex flex-wrap items-center gap-3' }, chip, el('a', { href: `#/agent/${id}`, class: 'team-link', 'aria-label': `Ver la ficha de ${idn.name}` }, 'Ver ficha →'))));
     slots.set(id, { chip, slot, card });
     return card;
   }));

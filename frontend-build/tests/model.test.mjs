@@ -194,20 +194,29 @@ test('agente fallido o evento incompleto: estado generico sin inventar', () => {
 });
 
 
+import { VOICE, pick } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/voice.js';
 import { buildDialogue } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/dialogue.js';
 
-test('dialogo: frases derivadas de eventos reales, en orden y por etapa', () => {
-  const all = fullRun();
-  const d = buildDialogue(all);
-  const texts = d.map((l) => `${l.who}|${l.stage}|${l.text}`);
-  assert.ok(texts.includes('coordinator|2|Lumen, lee la evidencia.'));
-  assert.ok(texts.includes('visual-agent|2|Extraje 5 afirmaciones y 1 enlace.'));
-  assert.ok(texts.includes('coordinator|3|Nexo, verifica 5 afirmacion(es).'));
-  assert.ok(texts.includes('investigator-agent|3|Terminé: 1 sospechosa.'));
-  assert.ok(texts.some((t) => t.startsWith('auditor-agent|4|Hay una contradicción: algo')));
-  assert.ok(texts.includes('auditor-agent|4|Solicito verificar 1 afirmación adicional.'));
-  assert.ok(texts.includes('coordinator|4|Se abre la ronda 2. Nexo, verifica 1 afirmacion(es).'));
+test('dialogo: frases derivadas de eventos reales (con la voz de cada agente), por etapa', () => {
+  const d = buildDialogue(fullRun());
+  const has = (who, stage, re) => d.some((l) => l.who === who && l.stage === stage && re.test(l.text));
+  assert.ok(has('coordinator', 2, /Lumen/));
+  assert.ok(has('visual-agent', 2, /5 afirmaciones y 1 enlace/));
+  assert.ok(has('coordinator', 3, /Nexo, (te toca: )?verifica 5 afirmacion\(es\)/));
+  assert.ok(has('investigator-agent', 3, /1 sospechosa/));
+  assert.ok(has('auditor-agent', 4, /(contradicción|no cuadra): algo/i));
+  assert.ok(has('auditor-agent', 4, /1 afirmación (adicional|más)/));
+  assert.ok(has('coordinator', 4, /ronda 2.*Nexo, verifica 1 afirmacion\(es\)/i));
   assert.equal(new Set(d.map((l) => l.key)).size, d.length);
+});
+
+test('voz: las variantes son deterministas (mismo evento, misma frase) y hay mas de una', () => {
+  assert.equal(pick(['a', 'b'], 7), pick(['a', 'b'], 7));
+  assert.notEqual(pick(['a', 'b'], 1), pick(['a', 'b'], 2));
+  const a = buildDialogue(fullRun()).map((l) => l.text);
+  const b = buildDialogue(fullRun()).map((l) => l.text);
+  assert.deepEqual(a, b);
+  assert.ok(VOICE.lumen.done(4, 2).length >= 2 && VOICE.argos.approved(true, '').length >= 2);
 });
 
 test('dialogo: no anticipa eventos futuros (reproduccion) y se adapta sin segunda ronda', () => {
