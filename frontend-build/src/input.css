@@ -661,3 +661,12 @@ dialog.drawer[open] { display: flex; flex-direction: column; animation: drawer-i
 .a2a-life-step[data-state='FAILED'] .a2a-life-dot { background: rgb(var(--c-bad)); }
 .a2a-step { display: flex; align-items: flex-start; gap: .5rem; border-radius: .6rem; background: rgb(var(--c-surface2)); padding: .45rem .7rem; }
 @media (max-width: 900px) { .a2a-layout { grid-template-columns: 1fr; } .a2a-list { position: static; } .a2a-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ================= Comparar ejecuciones ================= */
+.compare-insight { border-left: 4px solid rgb(var(--c-primary)); border-radius: .6rem; background: rgb(var(--c-primary) / .07); padding: .7rem 1rem; font-size: 1.1rem; font-weight: 600; }
+.compare-delta { display: flex; flex-direction: column; border: 1px solid rgb(var(--c-line)); border-radius: .8rem; background: rgb(var(--c-surface2)); padding: .5rem .8rem; }
+.compare-bar-row { display: flex; align-items: center; gap: .6rem; }
+.compare-bar-track { height: .9rem; flex: 1; overflow: hidden; border-radius: 999px; background: rgb(var(--c-surface2)); }
+.compare-bar { display: block; height: 100%; border-radius: 999px; background: rgb(var(--c-muted)); }
+.compare-bar[data-run='Comp.'] { background: rgb(var(--c-primary)); }
+.compare-warn { border-left: 4px solid #d97706; border-radius: .6rem; background: rgb(217 119 6 / .1); padding: .5rem 1rem; font-weight: 600; }

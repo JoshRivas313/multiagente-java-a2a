@@ -174,6 +174,7 @@ export async function renderStagePage(root, caseId) {
         el('button', { type: 'button', class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0', 'aria-pressed': String(st.tech), onclick: toggleTech },
           st.tech ? 'Volver a las etapas' : 'Detalles técnicos'),
         el('a', { href: `#/case/${caseId}/a2a`, class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0' }, 'Inspector A2A'),
+        el('a', { href: `#/case/${caseId}/compare`, class: 'btn btn-ghost !px-3 !py-1.5 !min-h-0' }, 'Comparar'),
         ));
   }
 
