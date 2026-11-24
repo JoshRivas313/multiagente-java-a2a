@@ -670,3 +670,8 @@ dialog.drawer[open] { display: flex; flex-direction: column; animation: drawer-i
 .compare-bar { display: block; height: 100%; border-radius: 999px; background: rgb(var(--c-muted)); }
 .compare-bar[data-run='Comp.'] { background: rgb(var(--c-primary)); }
 .compare-warn { border-left: 4px solid #d97706; border-radius: .6rem; background: rgb(217 119 6 / .1); padding: .5rem 1rem; font-weight: 600; }
+
+.solo-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+.solo-metric { border: 1px solid rgb(var(--c-line)); border-radius: .7rem; background: rgb(var(--c-surface2)); padding: .35rem .6rem; }
+.solo-card[data-kind='solo'] { border-color: rgb(var(--c-primary) / .5); }
+@media (max-width: 900px) { .solo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -4,19 +4,21 @@ import { api } from '../api.js';
 import { el, clear, stateBox, statusChip, riskChip, VERDICT } from '../ui.js';
 import { displayName } from '../visual/agents.js';
 import { fmtMs } from '../visual/components.js';
-import { buildRuns, diffRuns } from '../visual/compare.js';
+import { buildRuns, diffRuns, teamContrast } from '../visual/compare.js';
 
 const AGENTS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
 const signed = (n, fmt = String) => (n == null ? '—' : n === 0 ? 'igual' : `${n > 0 ? '+' : '−'}${fmt(Math.abs(n))}`);
 
 export async function renderCompare(root, caseId) {
-  const ui = { runs: [], title: '', a: null, b: null, error: null };
+  const ui = { runs: [], title: '', a: null, b: null, error: null, report: null, solo: null, soloBusy: false, soloError: null, soloStart: 0, soloTimer: null };
   const byId = (id) => ui.runs.find((r) => r.id === id);
   const view = el('div', { class: 'compare-page space-y-4' }, el('div', { class: 'skeleton h-40 w-full', role: 'status', 'aria-label': 'Cargando' }));
   root.append(view);
 
   try {
-    const [report, events] = await Promise.all([api.caseReport(caseId), api.history(caseId)]);
+    const [report, events, solo] = await Promise.all([api.caseReport(caseId), api.history(caseId), api.soloAnalysis(caseId).catch(() => null)]);
+    ui.report = report;
+    ui.solo = solo;
     ui.title = report.caseFile.title;
     ui.runs = buildRuns(report.investigations, report.tasks, events).filter((r) => r.status !== 'RUNNING');
     if (ui.runs.length >= 2) { ui.a = ui.runs[ui.runs.length - 2].id; ui.b = ui.runs[ui.runs.length - 1].id; }
@@ -96,10 +98,73 @@ export async function renderCompare(root, caseId) {
       warn ? el('p', { class: 'compare-warn', role: 'note', text: warn }) : el('p', { class: 'text-sm text-muted', text: 'Ambas ejecuciones analizaron la misma evidencia: las diferencias vienen del modelo.' }));
   }
 
+  async function runSolo() {
+    ui.soloBusy = true; ui.soloError = null; ui.soloStart = Date.now();
+    ui.soloTimer = setInterval(() => { const t = document.getElementById('solo-elapsed'); if (t) t.textContent = `${Math.round((Date.now() - ui.soloStart) / 1000)} s`; }, 1000);
+    draw();
+    try { ui.solo = await api.runSoloAnalysis(caseId); } catch (e) { ui.soloError = e.message; }
+    clearInterval(ui.soloTimer);
+    ui.soloBusy = false;
+    draw();
+  }
+
+  function metric(label, value) {
+    return el('div', { class: 'solo-metric' }, el('dt', { class: 'text-xs font-semibold uppercase tracking-wide text-muted', text: label }), el('dd', { class: 'font-mono text-lg font-bold', text: String(value) }));
+  }
+
+  function soloPanel() {
+    const team = teamContrast(ui.runs, ui.report.findings);
+    const running = ui.report.caseFile.status === 'INVESTIGATING';
+    const solo = ui.solo;
+    const hasEvidence = (ui.report.evidences || []).length > 0;
+    const teamCard = el('article', { class: 'panel space-y-2 solo-card', 'data-kind': 'team' },
+      el('p', { class: 'text-xs font-bold uppercase tracking-wide text-muted', text: 'Equipo de agentes · última ejecución' }),
+      team ? el('div', { class: 'space-y-2' },
+        el('div', { class: 'flex flex-wrap items-center gap-2' }, riskChip(team.risk), el('span', { class: 'text-sm font-semibold', text: VERDICT[team.verdict] || 'Sin veredicto' })),
+        el('dl', { class: 'solo-metrics' }, metric('Fuentes consultadas', team.sources), metric('Pasos Java', team.steps), metric('Hallazgos verificados', team.findings), metric('Tiempo', fmtMs(team.durationMs))),
+        el('p', { class: 'text-sm text-muted', text: `Evidencia: ${team.evidence || 'no registrada'}. Lumen extrae, Nexo verifica con herramientas Java y Argos audita.` }))
+        : el('p', { class: 'text-sm text-muted', text: 'Este caso todavía no tiene una ejecución terminada del equipo.' }));
+    let soloBody;
+    if (ui.soloBusy) {
+      soloBody = el('p', { class: 'text-base font-semibold', role: 'status' }, 'Gemma está analizando… ', el('span', { id: 'solo-elapsed', class: 'font-mono', text: '0 s' }),
+        el('span', { class: 'block text-sm font-normal text-muted', text: 'Una sola llamada en CPU: puede tardar entre 20 y 60 s.' }));
+    } else if (solo) {
+      soloBody = el('div', { class: 'space-y-2' },
+        el('div', { class: 'flex flex-wrap items-center gap-2' }, riskChip(solo.risk), el('span', { class: 'chip chip-muted', text: 'Sin auditoría' })),
+        el('p', { class: 'text-base font-semibold', text: solo.summary }),
+        solo.reasons.length ? el('ul', { class: 'list-disc space-y-0.5 pl-5 text-sm' }, solo.reasons.map((r) => el('li', { text: r }))) : null,
+        el('dl', { class: 'solo-metrics' }, metric('Fuentes consultadas', 0), metric('Pasos Java', 0), metric('Hallazgos verificados', 0), metric('Tiempo', fmtMs(solo.durationMs))),
+        el('p', { class: 'text-sm text-muted', text: `${solo.method} Modelo: ${solo.model}. Evidencia: ${solo.evidenceName}.` }));
+    } else {
+      soloBody = el('p', { class: 'text-sm text-muted', text: 'Todavía no se ha ejecutado. Pasa la misma evidencia por una sola llamada a Gemma, sin herramientas, fuentes ni auditoría.' });
+    }
+    const soloCard = el('article', { class: 'panel space-y-2 solo-card', 'data-kind': 'solo' },
+      el('p', { class: 'text-xs font-bold uppercase tracking-wide text-muted', text: 'Una IA sola' }), soloBody,
+      ui.soloError ? el('p', { class: 'text-sm font-semibold text-bad', role: 'alert', text: ui.soloError }) : null,
+      el('button', { type: 'button', class: 'btn btn-primary !min-h-0 !px-4 !py-2', disabled: (ui.soloBusy || running || !hasEvidence) || null, onclick: runSolo },
+        solo ? 'Volver a analizar' : 'Analizar con una IA sola'),
+      running ? el('p', { class: 'text-xs text-muted', text: 'Hay una investigación en curso: espera a que termine para no falsear los tiempos.' }) : null,
+      !hasEvidence ? el('p', { class: 'text-xs text-muted', text: 'El caso no tiene evidencia que analizar.' }) : null);
+    const notes = [];
+    if (team && solo && !ui.soloBusy) {
+      notes.push(team.risk === solo.risk
+        ? `Ambos llegan al mismo riesgo (${team.risk}), pero solo el equipo lo respalda con ${team.sources} fuente(s) y ${team.steps} verificaciones Java.`
+        : `Los métodos difieren: el equipo concluye ${team.risk} y la IA sola ${solo.risk}.`);
+      if (team.evidence && solo.evidenceName && team.evidence !== solo.evidenceName) {
+        notes.push(`Ojo: el equipo analizó "${team.evidence}" y la IA sola "${solo.evidenceName}"; no es la misma evidencia.`);
+      }
+    }
+    return el('section', { class: 'space-y-3', 'aria-label': 'Equipo de agentes frente a una IA sola' },
+      el('h3', { class: 'text-xl font-black', text: 'Equipo de agentes vs una IA sola' }),
+      el('p', { class: 'max-w-3xl text-muted', text: 'La misma evidencia con dos métodos. La diferencia no es qué tan bien suena la respuesta, sino qué puede comprobarse: fuentes consultadas, verificaciones y auditoría.' }),
+      el('div', { class: 'grid gap-3 md:grid-cols-2' }, teamCard, soloCard),
+      ...notes.map((n) => el('p', { class: n.startsWith('Ojo') ? 'compare-warn' : 'compare-insight', role: 'status', text: n })));
+  }
+
   function draw() {
     clear(view);
     if (ui.error) { view.append(stateBox('error', 'No se pudo cargar la comparación', ui.error, el('a', { href: '#/', class: 'btn btn-ghost mt-4' }, 'Volver al inicio'))); return; }
-    view.append(head());
+    view.append(head(), soloPanel());
     if (ui.runs.length < 2) {
       view.append(stateBox('empty', 'Se necesitan al menos dos ejecuciones terminadas',
         ui.runs.length ? 'Vuelve a investigar el caso (cambiando la evidencia o repitiendo) y aquí verás cuánto cambió.' : 'Este caso aún no tiene ejecuciones terminadas.',
@@ -113,5 +178,5 @@ export async function renderCompare(root, caseId) {
     view.append(insight(a, b, d), el('div', { class: 'grid gap-3 md:grid-cols-2' }, runCard(a, 'Referencia'), runCard(b, 'Comparada')), diffTable(a, b, d), bars(a, b), findings(d));
   }
 
-  return null;
+  return () => clearInterval(ui.soloTimer);
 }

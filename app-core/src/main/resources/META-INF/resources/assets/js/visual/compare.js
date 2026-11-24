@@ -70,3 +70,17 @@ export function diffRuns(a, b) {
     onlyB: [...kb.keys()].filter((k) => !ka.has(k)).map((k) => kb.get(k)),
   };
 }
+
+/**
+ * Datos del equipo para contrastarlos con "una IA sola" (ultima ejecucion terminada). Todo medido: fuentes distintas consultadas
+ * por los hallazgos, pasos Java, veredicto de la auditoria. Devuelve null si no hay ejecucion terminada.
+ */
+export function teamContrast(runs, findings) {
+  const done = (runs || []).filter((r) => r.status !== 'RUNNING' && r.risk);
+  const run = done.length ? done[done.length - 1] : null;
+  if (!run) return null;
+  const mine = (findings || []).filter((f) => f.investigationId === run.id);
+  const sources = new Set(mine.flatMap((f) => (f.sources || []).map((s) => s.sourceId)));
+  return { run, risk: run.risk, verdict: run.verdict, durationMs: run.durationMs, evidence: run.evidence, findings: mine.length,
+    sources: sources.size, steps: run.steps, guard: run.guard, rounds: run.rounds };
+}

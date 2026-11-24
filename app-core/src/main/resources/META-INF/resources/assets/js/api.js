@@ -42,6 +42,9 @@ export const api = {
   demoItems: (id) => request(`/api/cases/${encodeURIComponent(id)}/evidences/demo`),
   attachDemo: (id, key) => request(`/api/cases/${encodeURIComponent(id)}/evidences/demo/${encodeURIComponent(key)}`, { method: 'POST' }),
   startInvestigation: (id) => request(`/api/cases/${encodeURIComponent(id)}/investigations`, { method: 'POST' }),
+  // "Una IA sola": POST ejecuta una llamada a Gemma (tarda); GET devuelve el ultimo resultado de esta sesion del servidor o null.
+  soloAnalysis: (id) => request(`/api/cases/${encodeURIComponent(id)}/solo-analysis`),
+  runSoloAnalysis: (id) => request(`/api/cases/${encodeURIComponent(id)}/solo-analysis`, { method: 'POST' }),
   history: (id) => request(`/api/cases/${encodeURIComponent(id)}/events/history`),
   eventsUrl: (id) => `/api/cases/${encodeURIComponent(id)}/events`,
 };

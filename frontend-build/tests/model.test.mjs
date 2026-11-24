@@ -422,3 +422,18 @@ test('comparar ejecuciones: metricas y diferencias salen de datos reales', () =>
   assert.equal(diffRuns(r2[0], r2[1]).sameEvidence, false);
   assert.equal(buildRuns([inv('A', 1, 3, 'HIGH', 2)], [], [])[0].evidence, null);
 });
+
+import { teamContrast } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/compare.js';
+
+test('contraste con una IA sola: el equipo se resume con fuentes y pasos reales de su ultima ejecucion', () => {
+  const runs = [{ id: 'A', status: 'COMPLETED', risk: 'HIGH', verdict: 'ACCEPTED', durationMs: 5000, evidence: 'a.png', steps: 7, guard: 2, rounds: 2 },
+    { id: 'B', status: 'COMPLETED', risk: 'MEDIUM', verdict: 'ACCEPTED', durationMs: 9000, evidence: 'b.png', steps: 11, guard: 3, rounds: 1 }];
+  const findings = [{ investigationId: 'B', sources: [{ sourceId: 'REG' }, { sourceId: 'LEX' }] }, { investigationId: 'B', sources: [{ sourceId: 'REG' }] }, { investigationId: 'A', sources: [{ sourceId: 'OTHER' }] }];
+  const t = teamContrast(runs, findings);
+  assert.equal(t.risk, 'MEDIUM');
+  assert.equal(t.findings, 2);
+  assert.equal(t.sources, 2);                      // REG y LEX, sin repetir ni contar otras ejecuciones
+  assert.equal(t.steps, 11);
+  assert.equal(teamContrast([], []), null);        // sin ejecucion terminada no se inventa nada
+  assert.equal(teamContrast([{ id: 'C', status: 'RUNNING', risk: null }], []), null);
+});
