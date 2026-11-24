@@ -1,6 +1,7 @@
 // Componentes compartidos entre las etapas y "Detalles tecnicos": una sola implementacion por pieza.
 import { el, icon, agentBadge, fmtTime } from '../ui.js';
-import { IDENTITY, character } from './agents.js';
+import { IDENTITY, character, displayName } from './agents.js';
+import { shortName } from './prefs.js';
 import { agentLine } from './narrative.js';
 import { characterState as stateOf } from './agents.js';
 
@@ -76,7 +77,7 @@ export function agentPanel(vs, id, { tasks = null, detailed = false, compact = f
   const mine = tasks ? tasks.filter((t) => t.agent === id) : [];
   const last = mine[mine.length - 1];
   const result = a.status === 'failed' ? 'La tarea falló.' : a.status === 'done' ? (last && last.summary) || 'Tarea completada.' : working ? 'En curso: aún no hay conclusión.' : 'Todavía no recibió tareas.';
-  const head = el('div', { class: 'flex flex-wrap items-center gap-2' }, el('p', { class: 'text-lg font-extrabold', text: idn.name }), el('span', { class: 'text-sm text-muted', text: idn.role }),
+  const head = el('div', { class: 'flex flex-wrap items-center gap-2' }, el('p', { class: 'text-lg font-extrabold', text: displayName(id) }), el('span', { class: 'text-sm text-muted', text: idn.role }),
     a.round ? el('span', { class: 'chip chip-muted', text: `Ronda ${a.round}` }) : null, a.a2aState ? el('span', { class: 'chip chip-info', text: `A2A ${a.a2aState}` }) : null);
   const waiting = working ? 'Esperando la primera acción…' : 'Sin herramientas registradas en esta tarea.';
   let tools;
@@ -137,7 +138,8 @@ export function a2aMessages(events) {
 
 export { IDENTITY };
 
-const WHO = { 'visual-agent': 'LUMEN', 'investigator-agent': 'NEXO', 'auditor-agent': 'ARGOS', coordinator: 'COORDINADOR', system: 'SISTEMA' };
+const FIXED = { coordinator: 'COORDINADOR', system: 'SISTEMA' };
+const WHO = (who) => (IDENTITY[who] ? displayName(who) : FIXED[who] || who);
 
 function avatar(who, active) {
   if (IDENTITY[who]) return character(who, { state: active ? 'working' : 'idle', size: 44 });
@@ -161,7 +163,7 @@ export function chatFeed(lines, vs, st, { typingFor = [] } = {}) {
     if (l.kind === 'tool') {
       feed.append(el('li', { class: `chat-tool ${isNew ? 'reveal' : ''}`, 'data-agent': l.who, 'data-tone': l.tone },
         el('span', { class: 'chat-dot', 'aria-hidden': 'true' }),
-        el('span', { class: 'tool-who', text: (IDENTITY[l.who] || { short: l.who }).short }),
+        el('span', { class: 'tool-who', text: IDENTITY[l.who] ? shortName(l.who) : l.who }),
         el('span', { class: 'min-w-0 flex-1 break-words' }, el('span', { class: 'font-mono font-semibold', text: l.label }), ` → ${l.text}`),
         el('span', { class: 'chat-meta' }, l.count > 1 ? el('span', { class: 'chip chip-muted !py-0', text: `×${l.count}` }) : null,
           el('span', { class: `chip !py-0 ${l.origin === 'MODEL' ? 'chip-info' : 'chip-muted'}`, text: origin(l.origin) }),
@@ -170,7 +172,7 @@ export function chatFeed(lines, vs, st, { typingFor = [] } = {}) {
     }
     feed.append(el('li', { class: `chat-line ${isNew ? 'reveal' : ''}`, 'data-who': l.who, 'data-agent': IDENTITY[l.who] ? l.who : null, 'data-tone': l.tone },
       el('span', { class: 'chat-dot', 'aria-hidden': 'true' }), avatar(l.who, false),
-      el('div', { class: 'bubble' }, el('span', { class: 'bubble-who', text: WHO[l.who] || l.who }), el('p', { class: 'bubble-text', text: l.text })),
+      el('div', { class: 'bubble' }, el('span', { class: 'bubble-who', text: WHO(l.who) }), el('p', { class: 'bubble-text', text: l.text })),
       el('div', { class: 'chat-meta' }, l.round > 1 ? el('span', { class: 'chip chip-info !py-0', text: `Ronda ${l.round}` }) : null,
         l.at ? el('time', { class: 'font-mono text-sm text-muted', datetime: l.at, text: fmtTime(l.at) }) : null)));
   });
@@ -178,7 +180,7 @@ export function chatFeed(lines, vs, st, { typingFor = [] } = {}) {
   if (typing) {
     feed.append(el('li', { class: 'chat-line chat-typing', 'data-agent': typing, 'data-who': typing },
       el('span', { class: 'chat-dot', 'aria-hidden': 'true' }), avatar(typing, true),
-      el('div', { class: 'bubble' }, el('span', { class: 'bubble-who', text: WHO[typing] }),
+      el('div', { class: 'bubble' }, el('span', { class: 'bubble-who', text: WHO(typing) }),
         el('p', { class: 'bubble-text' }, el('span', { class: 'typing-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')), ` ${agentLine(vs, typing)}`))));
   }
   if (!lines.length && !typing) feed.append(el('li', { class: 'p-2 text-sm text-muted', text: 'Todavía no hay mensajes entre los agentes.' }));

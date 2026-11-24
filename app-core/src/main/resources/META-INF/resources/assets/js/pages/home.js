@@ -2,7 +2,7 @@
 // Las animaciones del hero son decorativas y no representan tareas A2A ejecutadas; el flujo real se ve en la etapa 3.
 import { api } from '../api.js';
 import { el, clear, icon, stateBox, skeleton, toast, confirmDialog, CASE_STATUS, fmtDateTime } from '../ui.js';
-import { IDENTITY, character } from '../visual/agents.js';
+import { IDENTITY, character, displayName } from '../visual/agents.js';
 
 const TEAM = Object.keys(IDENTITY);
 const VISIBLE_CASES = 5;
@@ -16,7 +16,7 @@ export async function renderHome(root) {
   // ---- hero: mensaje a la izquierda, equipo a la derecha
   const heroAgent = (id) => {
     const idn = IDENTITY[id];
-    return el('div', { class: 'hero-agent', 'data-agent': id }, character(id, { state: 'idle', size: 150 }), el('span', { class: 'hero-pill', text: idn.name }));
+    return el('div', { class: 'hero-agent', 'data-agent': id }, character(id, { state: 'idle', size: 150 }), el('span', { class: 'hero-pill', text: displayName(id) }));
   };
   const arcs = (() => {
     const NS = 'http://www.w3.org/2000/svg';
@@ -47,10 +47,10 @@ export async function renderHome(root) {
     const slot = el('span', { class: 'shrink-0' }, character(id, { state: 'idle', size: 104 }));
     const card = el('li', { class: 'team-card', 'data-agent': id }, slot,
       el('div', { class: 'min-w-0' },
-        el('h3', { class: 'text-2xl font-extrabold leading-none', text: idn.name }),
+        el('h3', { class: 'text-2xl font-extrabold leading-none', text: displayName(id) }),
         el('span', { class: 'team-tag', text: idn.tagline }),
         el('p', { class: 'mt-1 text-base', text: idn.blurb }),
-        el('div', { class: 'mt-2 flex flex-wrap items-center gap-3' }, chip, el('a', { href: `#/agent/${id}`, class: 'team-link', 'aria-label': `Ver la ficha de ${idn.name}` }, 'Ver ficha →'))));
+        el('div', { class: 'mt-2 flex flex-wrap items-center gap-3' }, chip, el('a', { href: `#/agent/${id}`, class: 'team-link', 'aria-label': `Ver la ficha de ${displayName(id)}` }, 'Ver ficha →'))));
     slots.set(id, { chip, slot, card });
     return card;
   }));

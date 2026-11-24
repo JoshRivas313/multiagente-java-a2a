@@ -5,7 +5,8 @@ import { el, clear, icon, toast, confirmDialog, stateBox, statusChip, riskChip, 
 import { renderDiagram } from '../visual/diagram.js';
 import { agentPanel, chatFeed, liveNow } from '../visual/components.js';
 import { buildDialogue } from '../visual/dialogue.js';
-import { character, characterState, STATE, IDENTITY } from '../visual/agents.js';
+import { character, characterState, STATE, IDENTITY, displayName } from '../visual/agents.js';
+import { shortName } from '../visual/prefs.js';
 import { agentLine, keyFindings, liveFindings, highestRisk } from '../visual/narrative.js';
 import { openEvidenceViewer, typeLabel } from './evidenceviewer.js';
 import { groupClaims, groupFindings, severity } from '../visual/model.js';
@@ -58,7 +59,7 @@ export function createStages(ctx) {
     // cabecera: Lumen (personaje existente) acompana, la evidencia es la protagonista
     const lumenSlot = el('span', { class: 'shrink-0' });
     const subtitle = el('p', { class: 'stage-sub' });
-    const header = el('div', { class: 'stage-head' }, el('div', { class: 'flex flex-col items-center gap-1' }, lumenSlot, el('span', { class: 'chip chip-info !py-0', text: 'LUMEN' })),
+    const header = el('div', { class: 'stage-head' }, el('div', { class: 'flex flex-col items-center gap-1' }, lumenSlot, el('span', { class: 'chip chip-info !py-0', text: displayName('visual-agent') })),
       el('span', { class: 'stage-head-sep', 'aria-hidden': 'true' }),
       el('div', {}, el('h2', { class: 'stage-title', text: 'Evidencia del caso' }), subtitle));
 
@@ -171,7 +172,7 @@ export function createStages(ctx) {
     const right = el('div', { class: 'space-y-3' },
       el('div', { class: 'flex items-start gap-3' }, character('visual-agent', { state: lst, size: 84 }),
         el('div', { class: 'chat-line min-w-0 flex-1', 'data-agent': 'visual-agent' }, el('div', { class: 'bubble' },
-          el('span', { class: 'bubble-who', text: 'LUMEN' }),
+          el('span', { class: 'bubble-who', text: displayName('visual-agent') }),
           el('p', { class: 'bubble-text', 'aria-live': 'polite' }, lst === 'working' ? el('span', { class: 'typing-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')) : null,
             lst === 'working' ? ' Estoy leyendo la evidencia…' : lst === 'receiving' ? 'Recibí la tarea.' : lst === 'error' ? 'No pude completar la extracción.' : done ? (dialogue(2).filter((l) => l.who === 'visual-agent').map((l) => l.text).pop() || 'Terminé la extracción.') : 'Espero una evidencia.')))),
       body);
@@ -211,11 +212,11 @@ export function createStages(ctx) {
           el('span', { class: 'min-w-0 flex-1 break-words font-semibold', text: CLAIM_TYPES[f.title] || f.title }),
           f.sources.length ? el('span', { class: 'lf-src', title: f.sources.join(' · '), text: f.sources[0] + (f.sources.length > 1 ? ` +${f.sources.length - 1}` : '') }) : null,
           f.round > 1 ? el('span', { class: 'chip chip-info !py-0', text: `R${f.round}` }) : null);
-      })) : el('p', { class: 'mt-2 text-base text-muted', text: 'Los hallazgos aparecerán a medida que Nexo los verifique.' }));
+      })) : el('p', { class: 'mt-2 text-base text-muted', text: `Los hallazgos aparecerán a medida que ${shortName('investigator-agent')} los verifique.` }));
     const detailPanel = focus ? el('section', { class: 'panel', 'aria-live': 'polite' },
       el('div', { class: 'flex items-center justify-between gap-2' }, el('h3', { class: 'panel-title !mb-0', text: 'Detalle del agente' }),
         el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', onclick: () => { st.focusAgent = null; st.diagramSig = null; ctx.render(); } }, 'Volver a hallazgos')),
-      el('a', { href: `#/agent/${focus}`, class: 'team-link mt-2 inline-block' }, `Ver ficha de ${IDENTITY[focus].name} →`),
+      el('a', { href: `#/agent/${focus}`, class: 'team-link mt-2 inline-block' }, `Ver ficha de ${displayName(focus)} →`),
       el('div', { class: 'mt-3' }, agentPanel(vs, focus, { compact: true, tasks: st.replay ? null : st.report.tasks, open: st.stepsOpen, onToggle: (o) => { st.stepsOpen = o; } }))) : null;
     const showTools = st.showTools === true;      // los pasos Java quedan ocultos por defecto: la conversacion es la protagonista
     const lines = buildDialogue(st.events, st.replay ? st.replay.upTo : Infinity).filter((l) => l.stage !== 5 && (showTools || l.kind !== 'tool'));
@@ -305,7 +306,7 @@ export function createStages(ctx) {
     const nexo = groups.slice(0, 4).map((g) => `${g.title}: ${(STATUS[g.status] || { label: g.status }).label.toLowerCase()}`).join(' · ') || 'sin hallazgos';
     const argos = `${inv.verdict ? VERDICT[inv.verdict] : 'Sin veredicto de auditoría'} en ${inv.rounds} ronda${inv.rounds === 1 ? '' : 's'}: riesgo ${word.toLowerCase()}.`;
     return el('section', { class: 'panel', 'aria-label': '¿Qué pasó?' }, el('h3', { class: 'panel-title', text: '¿Qué pasó?' }),
-      el('ul', { class: 'grid gap-3 lg:grid-cols-3' }, row('visual-agent', 'LUMEN vio', lumen), row('investigator-agent', 'NEXO comprobó', nexo), row('auditor-agent', 'ARGOS concluyó', argos)));
+      el('ul', { class: 'grid gap-3 lg:grid-cols-3' }, row('visual-agent', `${displayName('visual-agent')} vio`, lumen), row('investigator-agent', `${displayName('investigator-agent')} comprobó`, nexo), row('auditor-agent', `${displayName('auditor-agent')} concluyó`, argos)));
   }
 
   return {

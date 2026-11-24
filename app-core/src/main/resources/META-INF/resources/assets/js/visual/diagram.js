@@ -1,7 +1,7 @@
 // Escena A2A: tres personajes + coordinador. Todo el estado viene de deriveVisualState (eventos reales). La ruta A2A real es
 // coordinador <-> agente: no se dibujan conexiones directas entre agentes.
 import { el, icon } from '../ui.js';
-import { IDENTITY, STATE, character, characterState } from './agents.js';
+import { IDENTITY, STATE, character, characterState, displayName } from './agents.js';
 import { lifecycle } from './components.js';
 import { agentLine, edgeLabel, resultLine } from './narrative.js';
 
@@ -28,7 +28,7 @@ function agentNode(id, s, opts, lastEdge) {
     onclick: () => opts.onFocus && opts.onFocus(id) },
     character(id, { state, size: 76 }),
     el('span', { class: 'agent-text' },
-      el('span', { class: 'agent-name', text: idn.name }),
+      el('span', { class: 'agent-name', text: displayName(id) }),
       el('span', { class: 'agent-role', text: idn.focus }),
       el('span', { class: 'flex flex-wrap items-center gap-2' }, stateChip(state)),
       lifecycle(s.agents[id]),
