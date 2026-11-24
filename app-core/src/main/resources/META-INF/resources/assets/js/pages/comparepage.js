@@ -34,11 +34,18 @@ export async function renderCompare(root, caseId) {
   }
 
   function head() {
-    return el('header', { class: 'flex flex-wrap items-end justify-between gap-3' },
+    return el('header', {},
+      el('a', { href: `#/case/${caseId}`, class: 'text-sm font-semibold text-muted hover:text-ink' }, `← ${ui.title}`),
+      el('h2', { class: 'text-3xl font-black tracking-tight', text: 'Comparar' }),
+      el('p', { class: 'max-w-3xl text-muted', text: 'Dos contrastes con datos reales de este caso: el equipo de agentes frente a una IA sola, y una ejecución frente a otra.' }));
+  }
+
+  /** Encabezado de la segunda seccion, con los selectores de ejecucion. */
+  function runsHeader() {
+    return el('div', { class: 'flex flex-wrap items-end justify-between gap-3' },
       el('div', {},
-        el('a', { href: `#/case/${caseId}`, class: 'text-sm font-semibold text-muted hover:text-ink' }, `← ${ui.title}`),
-        el('h2', { class: 'text-3xl font-black tracking-tight', text: 'Comparar ejecuciones' }),
-        el('p', { class: 'max-w-3xl text-muted', text: 'Dos ejecuciones del mismo caso, lado a lado, con las métricas reales de cada una. Sirve para ver cuánto varía un modelo local y qué cambia cuando cambia la evidencia.' })),
+        el('h3', { class: 'text-xl font-black', text: 'Una ejecución contra otra' }),
+        el('p', { class: 'max-w-3xl text-muted', text: 'Cuánto varía un modelo local al repetir la investigación, y qué cambia cuando cambia la evidencia.' })),
       ui.runs.length >= 2 ? el('div', { class: 'flex flex-wrap items-center gap-3' },
         picker('Referencia', ui.a, (v) => { ui.a = v; draw(); }), picker('Comparada', ui.b, (v) => { ui.b = v; draw(); })) : null);
   }
@@ -133,6 +140,7 @@ export async function renderCompare(root, caseId) {
         el('div', { class: 'flex flex-wrap items-center gap-2' }, riskChip(solo.risk), el('span', { class: 'chip chip-muted', text: 'Sin auditoría' })),
         el('p', { class: 'text-base font-semibold', text: solo.summary }),
         solo.reasons.length ? el('ul', { class: 'list-disc space-y-0.5 pl-5 text-sm' }, solo.reasons.map((r) => el('li', { text: r }))) : null,
+        solo.actions.length ? el('div', {}, el('p', { class: 'text-xs font-bold uppercase tracking-wide text-muted', text: 'Qué recomienda' }), el('ul', { class: 'list-disc space-y-0.5 pl-5 text-sm' }, solo.actions.map((r) => el('li', { text: r })))) : null,
         el('dl', { class: 'solo-metrics' }, metric('Fuentes consultadas', 0), metric('Pasos Java', 0), metric('Hallazgos verificados', 0), metric('Tiempo', fmtMs(solo.durationMs))),
         el('p', { class: 'text-sm text-muted', text: `${solo.method} Modelo: ${solo.model}. Evidencia: ${solo.evidenceName}.` }));
     } else {
@@ -154,7 +162,7 @@ export async function renderCompare(root, caseId) {
         notes.push(`Ojo: el equipo analizó "${team.evidence}" y la IA sola "${solo.evidenceName}"; no es la misma evidencia.`);
       }
     }
-    return el('section', { class: 'space-y-3', 'aria-label': 'Equipo de agentes frente a una IA sola' },
+    return el('section', { class: 'compare-section space-y-3', 'aria-label': 'Equipo de agentes frente a una IA sola' },
       el('h3', { class: 'text-xl font-black', text: 'Equipo de agentes vs una IA sola' }),
       el('p', { class: 'max-w-3xl text-muted', text: 'La misma evidencia con dos métodos. La diferencia no es qué tan bien suena la respuesta, sino qué puede comprobarse: fuentes consultadas, verificaciones y auditoría.' }),
       el('div', { class: 'grid gap-3 md:grid-cols-2' }, teamCard, soloCard),
@@ -165,17 +173,19 @@ export async function renderCompare(root, caseId) {
     clear(view);
     if (ui.error) { view.append(stateBox('error', 'No se pudo cargar la comparación', ui.error, el('a', { href: '#/', class: 'btn btn-ghost mt-4' }, 'Volver al inicio'))); return; }
     view.append(head(), soloPanel());
+    const second = el('section', { class: 'compare-section space-y-3', 'aria-label': 'Una ejecución contra otra' }, runsHeader());
+    view.append(second);
     if (ui.runs.length < 2) {
-      view.append(stateBox('empty', 'Se necesitan al menos dos ejecuciones terminadas',
+      second.append(stateBox('empty', 'Se necesitan al menos dos ejecuciones terminadas',
         ui.runs.length ? 'Vuelve a investigar el caso (cambiando la evidencia o repitiendo) y aquí verás cuánto cambió.' : 'Este caso aún no tiene ejecuciones terminadas.',
         el('a', { href: `#/case/${caseId}`, class: 'btn btn-ghost mt-4' }, 'Volver a la investigación')));
       return;
     }
     const a = byId(ui.a);
     const b = byId(ui.b);
-    if (a.id === b.id) { view.append(stateBox('empty', 'Elige dos ejecuciones distintas', 'La referencia y la comparada son la misma.')); return; }
+    if (a.id === b.id) { second.append(stateBox('empty', 'Elige dos ejecuciones distintas', 'La referencia y la comparada son la misma.')); return; }
     const d = diffRuns(a, b);
-    view.append(insight(a, b, d), el('div', { class: 'grid gap-3 md:grid-cols-2' }, runCard(a, 'Referencia'), runCard(b, 'Comparada')), diffTable(a, b, d), bars(a, b), findings(d));
+    second.append(insight(a, b, d), el('div', { class: 'grid gap-3 md:grid-cols-2' }, runCard(a, 'Referencia'), runCard(b, 'Comparada')), diffTable(a, b, d), bars(a, b), findings(d));
   }
 
   return () => clearInterval(ui.soloTimer);
