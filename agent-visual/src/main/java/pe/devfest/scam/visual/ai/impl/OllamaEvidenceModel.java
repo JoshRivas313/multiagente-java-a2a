@@ -12,10 +12,11 @@ import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ResponseFormat;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import pe.devfest.scam.visual.config.FastModel;
 import pe.devfest.scam.visual.service.EvidenceModelPort;
 import pe.devfest.scam.visual.service.ExtractionException;
 
-/** Adaptador de Gemma (via Ollama) usando Quarkus LangChain4j. */
+/** Adaptador de Gemma (via Ollama, think=false) para la extraccion estructurada de evidencias. */
 @ApplicationScoped
 public class OllamaEvidenceModel implements EvidenceModelPort {
 
@@ -23,7 +24,7 @@ public class OllamaEvidenceModel implements EvidenceModelPort {
     private final String modelId;
 
     @Inject
-    public OllamaEvidenceModel(ChatModel chatModel,
+    public OllamaEvidenceModel(@FastModel ChatModel chatModel,
             @ConfigProperty(name = "quarkus.langchain4j.ollama.chat-model.model-id") String modelId) {
         this.chatModel = chatModel;
         this.modelId = modelId;

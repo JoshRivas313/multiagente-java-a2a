@@ -82,7 +82,7 @@ class ReactLoopTest {
         }, clock, null);
         assertThat(executions[0]).as("la herramienta real solo se ejecuta una vez").isEqualTo(1);
         assertThat(out.stopReason()).isEqualTo("repeated_actions");
-        assertThat(out.steps()).hasSize(3);
+        assertThat(out.steps()).as("1 ejecutado + 1 repetido, y se corta").hasSize(2);
         assertThat(out.steps().get(1).success()).isFalse();
         assertThat(out.steps().get(1).observation()).contains("repetida");
     }

@@ -19,6 +19,9 @@ public final class ReactLoop {
 
     public static final String FINISH = "finish";
 
+    /** Acciones repetidas toleradas antes de cortar el ciclo. */
+    static final int MAX_REPEATS = 1;
+
     /** Decision del modelo: un objetivo operativo breve, la accion (nombre de herramienta o finish) y su objetivo. */
     public record Decision(String objective, String action, String target, String summary) {
         public boolean isFinish() {
@@ -67,7 +70,9 @@ public final class ReactLoop {
                 step = new ReactStep(n, agent, d.objective(), d.action(), d.target(),
                         "Accion repetida: ya se ejecuto con el mismo objetivo; no se vuelve a ejecutar.", false, 0, ReactStep.ORIGIN_MODEL, clock.instant());
                 record(history, step, listener);
-                if (repeats >= 2) {
+                // Un modelo que repite una accion ya hecha esta atascado: cada intento extra cuesta una llamada completa (~4 s en CPU).
+                // Se corta al primer repetido y Java completa lo obligatorio que falte (pasos GUARD).
+                if (repeats >= MAX_REPEATS) {
                     return new Outcome(history, false, null, "repeated_actions");
                 }
                 continue;
