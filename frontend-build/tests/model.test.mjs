@@ -350,3 +350,16 @@ test('detalle detallado añade solo datos reales del evento (modelo, pasos Java,
   assert.ok(det.some((l) => l.who === 'investigator-agent' && /\(2 pasos Java\)/.test(l.text)));
   assert.ok(!buildDialogue(fullRun()).some((l) => /Modelo:/.test(l.text)));
 });
+
+import { failedStage } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/model.js';
+
+test('una ejecucion con error no se cuenta como completada: se identifica la etapa donde se detuvo', () => {
+  assert.equal(failedStage(deriveVisualState(fullRun())), null);                          // ejecucion normal
+  id = 0;
+  const visualFail = [ev('INVESTIGATION_STARTED', 'coordinator'), ev('A2A_DELEGATION', 'visual-agent', { correlationId: 'i#extract-e1', message: 'Delegacion A2A a visual-agent: x' }),
+    ev('ERROR', 'coordinator', { message: 'Error interno' }), ev('INVESTIGATION_COMPLETED', 'coordinator', { payload: { status: 'FAILED' } })];
+  assert.equal(failedStage(deriveVisualState(visualFail)), 2);
+  const invFail = [ev('INVESTIGATION_STARTED', 'coordinator'), ev('A2A_DELEGATION', 'investigator-agent', { correlationId: 'i#r1-investigate', message: 'Delegacion A2A a investigator-agent: y' }),
+    ev('TASK_UPDATE', 'investigator-agent', { correlationId: 'i#r1-investigate', payload: { state: 'FAILED' } })];
+  assert.equal(failedStage(deriveVisualState(invFail)), 3);
+});

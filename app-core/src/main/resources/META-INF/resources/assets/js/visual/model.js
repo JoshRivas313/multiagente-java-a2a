@@ -224,3 +224,16 @@ export function groupFindings(findings) {
     return { ...g, status: top.status, risk: top.risk, explanation: top.explanation, top };
   }).sort((a, b) => severity(b.top) - severity(a.top));
 }
+
+/**
+ * Etapa de la demostracion donde se detuvo una ejecucion con error (o null si no hubo). Sale de los estados reales de los
+ * agentes: un agente fallido, o el primero que no llego a completar su tarea cuando la investigacion termino en FAILED.
+ */
+export function failedStage(vs) {
+  const a = vs.agents;
+  const failed = Object.keys(a).find((id) => a[id].status === 'failed');
+  if (!failed && !vs.failed) return null;
+  if (failed === 'visual-agent') return 2;
+  if (failed) return 3;
+  return a['visual-agent'].status !== 'done' ? 2 : 3;
+}
