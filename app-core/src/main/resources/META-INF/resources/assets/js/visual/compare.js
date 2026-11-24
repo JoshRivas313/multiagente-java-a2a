@@ -1,6 +1,6 @@
 // Comparar ejecuciones: metricas reales de cada corrida de un mismo caso (tiempos, pasos Java, hallazgos, veredicto).
 // Funcion pura sobre report.investigations + report.tasks + eventos. No inventa: si no hay datos, devuelve vacio/null.
-import { buildTraces } from './a2a.js';
+import { buildTraces, controlOutcome } from './a2a.js';
 
 const AGENTS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
 const ms = (iso) => (iso ? new Date(iso).getTime() : null);
@@ -27,9 +27,14 @@ export function buildRuns(investigations, tasks, events) {
       const prev = latest.get(e.payload.claimId);
       if (!prev || (e.payload.round ?? 0) >= (prev.payload.round ?? 0)) latest.set(e.payload.claimId, e);
     }
+    // Decisiones: quien propuso cada paso (MODEL = Gemma, GUARD = Java) y cuantas repeticiones evito Java. Solo lo registrado.
+    const calls = own.filter((e) => e.type === 'TOOL_CALL' && e.payload);
+    const modelSteps = calls.filter((e) => e.payload.origin === 'MODEL').length;
+    const blocked = calls.filter((e) => controlOutcome({ origin: e.payload.origin, success: e.payload.success !== false, observation: e.payload.observation || '' }).key === 'blocked-repeat').length;
     // Nombre de la evidencia: sale del mensaje de delegacion al agente visual (no se inventa; null si no consta).
     const del = own.find((e) => e.type === 'A2A_DELEGATION' && e.agent === 'visual-agent');
     const evidence = del && /"([^"]+)"\s*$/.test(del.message || '') ? del.message.match(/"([^"]+)"\s*$/)[1] : null;
+    const evidenceId = del && del.payload && del.payload.evidenceId ? del.payload.evidenceId : null;
     const findings = [...latest.values()].map((e) => ({ subject: e.payload.subject || '', status: e.payload.status, risk: e.payload.risk, round: e.payload.round ?? null }));
     return {
       index: i + 1,
@@ -41,6 +46,11 @@ export function buildRuns(investigations, tasks, events) {
       durationMs: inv.startedAt && inv.finishedAt ? ms(inv.finishedAt) - ms(inv.startedAt) : null,
       startedAt: inv.startedAt,
       evidence,
+      evidenceId,
+      modelSteps,
+      blocked,
+      assessment: inv.assessment || null,
+      limitations: inv.limitations || [],
       agents,
       steps: AGENTS.reduce((n, id) => n + agents[id].steps, 0),
       guard: AGENTS.reduce((n, id) => n + agents[id].guard, 0),
@@ -48,6 +58,21 @@ export function buildRuns(investigations, tasks, events) {
       errors: inv.errors || [],
     };
   });
+}
+
+/**
+ * Que tan comparables son dos ejecuciones segun su evidencia: 'same' (mismo id), 'same-name' (mismo nombre pero cargadas por separado,
+ * no se puede confirmar que sean identicas), 'different' o 'unknown'. La configuracion del modelo no se registra por ejecucion.
+ */
+export function evidenceMatch(a, b) {
+  const known = (x) => x.evidence || x.evidenceId;
+  if (!known(a) || !known(b)) return 'unknown';
+  if (a.evidenceId && b.evidenceId) {
+    if (a.evidenceId === b.evidenceId) return 'same';
+    return a.evidence && a.evidence === b.evidence ? 'same-name' : 'different';
+  }
+  if (a.evidence && b.evidence) return a.evidence === b.evidence ? 'same-name' : 'different';
+  return 'unknown';
 }
 
 const key = (f) => `${(f.subject || '').trim().toLowerCase()}|${f.status}`;
@@ -59,6 +84,9 @@ export function diffRuns(a, b) {
   const both = [...ka.keys()].filter((k) => kb.has(k));
   return {
     sameEvidence: a.evidence != null && a.evidence === b.evidence,
+    evidence: evidenceMatch(a, b),
+    modelStepsDelta: b.modelSteps - a.modelSteps,
+    blockedDelta: b.blocked - a.blocked,
     sameRisk: a.risk === b.risk,
     sameVerdict: a.verdict === b.verdict,
     durationDeltaMs: a.durationMs != null && b.durationMs != null ? b.durationMs - a.durationMs : null,
@@ -83,4 +111,54 @@ export function teamContrast(runs, findings) {
   const sources = new Set(mine.flatMap((f) => (f.sources || []).map((s) => s.sourceId)));
   return { run, risk: run.risk, verdict: run.verdict, durationMs: run.durationMs, evidence: run.evidence, findings: mine.length,
     sources: sources.size, steps: run.steps, guard: run.guard, rounds: run.rounds };
+}
+
+// ---------------------------------------------------------------------------------------------- Experimento 01: equipo vs una IA sola
+/**
+ * Estado del lado del equipo: 'none' (sin ejecutar), 'running', 'completed', 'partial' o 'error', con las metricas de su ultima
+ * ejecucion terminada. `runs` incluye las que siguen en curso; `findings` es report.findings.
+ */
+export function teamState(runs, findings, caseStatus) {
+  const all = (runs || []).slice().sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt));
+  if (caseStatus === 'INVESTIGATING' || all.some((r) => r.status === 'RUNNING')) return { state: 'running', run: null };
+  const run = all.length ? all[all.length - 1] : null;
+  if (!run) return { state: 'none', run: null };
+  const mine = (findings || []).filter((f) => f.investigationId === run.id);
+  const sources = new Set(mine.flatMap((f) => (f.sources || []).map((s) => s.sourceId)));
+  const state = run.status === 'FAILED' ? 'error' : run.status === 'PARTIAL' ? 'partial' : 'completed';
+  return { state, run, risk: run.risk, verdict: run.verdict, durationMs: run.durationMs, evidence: run.evidence, findings: mine.length,
+    sources: sources.size, steps: run.steps, rounds: run.rounds, assessment: run.assessment, limitations: run.limitations, errors: run.errors };
+}
+
+/** Estado del lado de Gemma sola. 'insufficient' = no hay evidencia; 'blocked' = hay una investigacion en curso (falsearia los tiempos). */
+export function soloState({ busy, solo, error, hasEvidence, caseRunning }) {
+  if (busy) return 'running';
+  if (solo) return 'completed';
+  if (error) return 'error';
+  if (!hasEvidence) return 'insufficient';
+  if (caseRunning) return 'blocked';
+  return 'none';
+}
+
+/**
+ * Diferencias entre los dos enfoques, sin declarar ganador. Solo hay filas con datos reales de ambos lados; lo que Gemma sola no
+ * produce por diseno (fuentes, herramientas, auditoria) se informa como 0 / no disponible, no como un resultado calculado.
+ */
+export function compareApproaches(team, solo) {
+  if (!team || !solo || !(team.state === 'completed' || team.state === 'partial')) return null;
+  const fasterKnown = team.durationMs != null && solo.durationMs != null && team.durationMs !== solo.durationMs;
+  const sameInput = !team.evidence || !solo.evidenceName ? 'unknown' : team.evidence === solo.evidenceName ? 'same' : 'different';
+  return {
+    sameInput,
+    riskMatch: team.risk === solo.risk,
+    faster: fasterKnown ? (team.durationMs < solo.durationMs ? 'team' : 'solo') : null,
+    rows: [
+      { key: 'risk', team: team.risk, solo: solo.risk, differs: team.risk !== solo.risk },
+      { key: 'duration', team: team.durationMs, solo: solo.durationMs, differs: fasterKnown },
+      { key: 'sources', team: team.sources, solo: 0, differs: team.sources !== 0 },
+      { key: 'tools', team: team.steps, solo: 0, differs: team.steps !== 0 },
+      { key: 'findings', team: team.findings, solo: null, differs: true },
+      { key: 'audit', team: team.verdict, solo: null, differs: true },
+    ],
+  };
 }

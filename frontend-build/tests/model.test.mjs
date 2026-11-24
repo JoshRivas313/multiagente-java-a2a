@@ -499,3 +499,59 @@ test('inspector A2A: la reproduccion usa solo eventos reales, en orden, y no da 
   assert.equal(replayDelay(steps[1], steps[2], false), 450);         // casi simultaneos -> minimo
   assert.equal(replayDelay(steps[0], steps[1], true), 700);          // reduced motion: ritmo fijo
 });
+
+import { evidenceMatch, teamState, soloState, compareApproaches } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/compare.js';
+
+test('laboratorio: comparabilidad de la evidencia entre ejecuciones (id, nombre, desconocido)', () => {
+  assert.equal(evidenceMatch({ evidence: 'a.png', evidenceId: '1' }, { evidence: 'a.png', evidenceId: '1' }), 'same');
+  assert.equal(evidenceMatch({ evidence: 'a.png', evidenceId: '1' }, { evidence: 'a.png', evidenceId: '2' }), 'same-name');   // cargadas por separado: no se confirma
+  assert.equal(evidenceMatch({ evidence: 'a.png', evidenceId: '1' }, { evidence: 'b.png', evidenceId: '2' }), 'different');
+  assert.equal(evidenceMatch({ evidence: 'a.png' }, { evidence: 'a.png' }), 'same-name');
+  assert.equal(evidenceMatch({ evidence: null, evidenceId: null }, { evidence: 'a.png' }), 'unknown');
+});
+
+test('laboratorio: decisiones del modelo e intervenciones de Java salen de los pasos registrados', () => {
+  const inv = { id: 'A', status: 'COMPLETED', verdict: 'ACCEPTED', overallRisk: 'HIGH', rounds: 1, startedAt: '2026-01-01T00:00:00.000Z', finishedAt: '2026-01-01T00:01:00.000Z', assessment: 'x', limitations: ['l1'] };
+  const tc = (id, agent, origin, success, observation) => ({ id, investigationId: 'A', type: 'TOOL_CALL', agent, payload: { origin, success, observation } });
+  const del = { id: 9, investigationId: 'A', type: 'A2A_DELEGATION', agent: 'visual-agent', message: 'Delegacion A2A a visual-agent: extraer "a.png"', payload: { evidenceId: 'E1' } };
+  const [r] = buildRuns([inv], [], [del, tc(1, 'investigator-agent', 'MODEL', true, 'ok'), tc(2, 'investigator-agent', 'MODEL', false, 'Accion repetida: ya se ejecuto'), tc(3, 'investigator-agent', 'GUARD', true, 'ok')]);
+  assert.equal(r.modelSteps, 2);
+  assert.equal(r.guard, 1);
+  assert.equal(r.blocked, 1);                       // la repeticion propuesta por Gemma y evitada por Java
+  assert.equal(r.evidenceId, 'E1');
+  assert.deepEqual(r.limitations, ['l1']);
+});
+
+test('laboratorio: estados del equipo y de Gemma sola (sin ejecutar, en curso, completado, error, datos insuficientes)', () => {
+  const run = (status, id = 'A', at = '2026-01-01T00:00:00.000Z') => ({ id, status, risk: 'HIGH', verdict: 'ACCEPTED', durationMs: 5000, evidence: 'a.png', steps: 3, rounds: 1, startedAt: at, assessment: 'x', limitations: [], errors: [] });
+  const finds = [{ investigationId: 'A', sources: [{ sourceId: 'REG' }, { sourceId: 'REG' }, { sourceId: 'LEX' }] }];
+  assert.equal(teamState([], [], 'OPEN').state, 'none');
+  assert.equal(teamState([run('COMPLETED')], finds, 'INVESTIGATING').state, 'running');
+  assert.equal(teamState([run('RUNNING')], [], 'COMPLETED').state, 'running');
+  assert.equal(teamState([run('FAILED')], [], 'FAILED').state, 'error');
+  const ok = teamState([run('COMPLETED', 'A', '2026-01-01T00:00:00.000Z'), run('PARTIAL', 'B', '2026-01-02T00:00:00.000Z')], finds, 'PARTIAL');
+  assert.equal(ok.state, 'partial');
+  assert.equal(ok.run.id, 'B');                      // la ultima por fecha
+  assert.equal(teamState([run('COMPLETED')], finds, 'COMPLETED').sources, 2);   // fuentes distintas, sin repetir
+  assert.equal(soloState({ busy: true, solo: null, error: null, hasEvidence: true, caseRunning: false }), 'running');
+  assert.equal(soloState({ busy: false, solo: {}, error: null, hasEvidence: true, caseRunning: true }), 'completed');
+  assert.equal(soloState({ busy: false, solo: null, error: 'x', hasEvidence: true, caseRunning: false }), 'error');
+  assert.equal(soloState({ busy: false, solo: null, error: null, hasEvidence: false, caseRunning: false }), 'insufficient');
+  assert.equal(soloState({ busy: false, solo: null, error: null, hasEvidence: true, caseRunning: true }), 'blocked');
+  assert.equal(soloState({ busy: false, solo: null, error: null, hasEvidence: true, caseRunning: false }), 'none');
+});
+
+test('laboratorio: la comparacion de enfoques no declara ganador y conserva el resultado indeterminado', () => {
+  const team = { state: 'completed', risk: 'UNKNOWN', durationMs: 150000, evidence: 'a.png', sources: 3, steps: 28, findings: 5, verdict: 'ACCEPTED' };
+  assert.equal(compareApproaches(null, { risk: 'LOW' }), null);
+  assert.equal(compareApproaches({ state: 'running' }, { risk: 'LOW' }), null);
+  const d = compareApproaches(team, { risk: 'LOW', durationMs: 9000, evidenceName: 'a.png' });
+  assert.equal(d.riskMatch, false);                  // se conserva cada conclusion, incluida la indeterminada
+  assert.equal(d.faster, 'solo');                    // se informa quien fue mas rapido, sin llamarlo "mejor"
+  assert.equal(d.sameInput, 'same');
+  assert.equal(d.rows.find((r) => r.key === 'sources').solo, 0);
+  assert.equal(d.rows.find((r) => r.key === 'findings').solo, null);   // Gemma sola no produce hallazgos estructurados: no se inventa un numero
+  assert.equal(Object.keys(d).includes('winner'), false);
+  assert.equal(compareApproaches(team, { risk: 'UNKNOWN', durationMs: 150000, evidenceName: 'b.png' }).sameInput, 'different');
+  assert.equal(compareApproaches({ ...team, risk: 'HIGH' }, { risk: 'HIGH', durationMs: 150000, evidenceName: 'a.png' }).faster, null);
+});
