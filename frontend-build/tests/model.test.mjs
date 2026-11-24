@@ -437,3 +437,65 @@ test('contraste con una IA sola: el equipo se resume con fuentes y pasos reales 
   assert.equal(teamContrast([], []), null);        // sin ejecucion terminada no se inventa nada
   assert.equal(teamContrast([{ id: 'C', status: 'RUNNING', risk: null }], []), null);
 });
+
+import { stateInfo, isTerminal, controlOutcome, groupSteps, describeParams, purposeOf, replaySteps, replayView, replayDelay } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/a2a.js';
+
+test('inspector A2A: los estados desconocidos o de fallo se muestran tal cual, sin asumir COMPLETED', () => {
+  assert.equal(stateInfo('FAILED').tone, 'bad');
+  assert.equal(stateInfo('CANCELLED').tone, 'warn');           // ortografia britanica normalizada
+  assert.equal(stateInfo('ALGO_NUEVO').gloss, 'algo_nuevo');   // desconocido: no se inventa un significado
+  assert.equal(isTerminal('FAILED'), true);
+  assert.equal(isTerminal('WORKING'), false);
+});
+
+test('inspector A2A: el origen (quien propone) y el control Java (que paso) son conceptos distintos', () => {
+  const repeated = { origin: 'MODEL', success: false, observation: 'Accion repetida: ya se ejecuto con el mismo objetivo; no se vuelve a ejecutar.' };
+  const c = controlOutcome(repeated);
+  assert.equal(c.key, 'blocked-repeat');                       // Java la evito...
+  assert.equal(repeated.origin, 'MODEL');                      // ...y el origen sigue siendo MODEL (no se reetiqueta como GUARD)
+  assert.equal(controlOutcome({ origin: 'MODEL', success: true, observation: 'ok' }).key, 'executed');
+  assert.equal(controlOutcome({ origin: 'GUARD', success: true, observation: 'ok' }).key, 'java-completed');
+  assert.equal(controlOutcome({ origin: 'GUARD', success: false, observation: 'x' }).key, 'java-failed');
+  assert.equal(controlOutcome({ origin: 'MODEL', success: false, observation: 'timeout' }).key, 'rejected');
+});
+
+test('inspector A2A: las acciones repetidas se agrupan sin perder ninguna ejecucion ni cambiar el orden', () => {
+  const s = (n, tool, target, success = true, origin = 'MODEL', observation = 'ok') => ({ n, tool, target, success, origin, observation });
+  const steps = [s(1, 'inspect_domain', '1'), s(2, 'check_registry', '1'), s(3, 'check_registry', '1', false, 'MODEL', 'Accion repetida: ya se ejecuto'), s(4, 'check_registry', '2', true, 'GUARD')];
+  const g = groupSteps(steps);
+  assert.deepEqual(g.map((x) => `${x.tool}(${x.target}):${x.steps.length}`), ['inspect_domain(1):1', 'check_registry(1):2', 'check_registry(2):1']);
+  assert.deepEqual(g[1].outcomes, { executed: 1, 'blocked-repeat': 1 });
+  assert.equal(g.reduce((n, x) => n + x.steps.length, 0), steps.length);
+});
+
+test('inspector A2A: parametros y proposito salen solo de lo registrado', () => {
+  const rows = describeParams({ claims: ['a', 'b', 'c', 'd'], requestedSources: [], round: 2, extra: { x: 1 } });
+  assert.deepEqual(rows.map((r) => [r.label, r.value]), [['Afirmaciones a verificar', '4 (a, b, c…)'], ['Fuentes solicitadas', 'ninguna'], ['Ronda', '2'], ['extra', '1 campos']]);
+  assert.deepEqual(describeParams(null), []);
+  assert.equal(purposeOf({ delegation: { message: 'Delegacion A2A a investigator-agent: verificar 5 afirmacion(es) (ronda 1)' } }), 'Verificar 5 afirmacion(es) (ronda 1)');
+  assert.equal(purposeOf({ delegation: null }), null);
+});
+
+test('inspector A2A: la reproduccion usa solo eventos reales, en orden, y no da por hecho lo que viene despues', () => {
+  const ev = (id, type, at, payload = {}) => ({ id, type, at: `2026-01-01T00:00:${at}.000Z`, payload, message: type });
+  const trace = { events: [ev(1, 'TASK_CREATED', '00'), ev(2, 'A2A_DELEGATION', '00'), ev(3, 'TASK_UPDATE', '01', { state: 'SUBMITTED' }), ev(4, 'TASK_UPDATE', '01', { state: 'WORKING' }),
+    ev(5, 'TOOL_CALL', '05', { tool: 'x' }), ev(6, 'FINDING', '09'), ev(7, 'TASK_UPDATE', '10', { state: 'COMPLETED' })] };
+  const steps = replaySteps(trace);
+  assert.deepEqual(steps.map((s) => s.phase), ['delegate', 'state', 'state', 'tool', 'finding', 'state']);   // TASK_CREATED no se anima
+  assert.equal(replayView(steps, 0).phase, 'ready');
+  assert.equal(replayView(steps, 1).phase, 'delegating');
+  assert.equal(replayView(steps, 1).state, null);                    // aun no hay estado: no se presume SUBMITTED
+  assert.equal(replayView(steps, 2).phase, 'received');
+  const mid = replayView(steps, 4);
+  assert.equal(mid.phase, 'working');
+  assert.equal(mid.tools, 1);
+  assert.equal(mid.findings, 0);
+  assert.equal(mid.returned, false);                                 // no representa el retorno como completado antes de tiempo
+  const end = replayView(steps, 6);
+  assert.equal(end.returned, true);
+  assert.equal(end.phase, 'returning');
+  assert.equal(end.done, true);
+  assert.equal(replayDelay(steps[3], steps[4]), 1000);               // 4 s reales -> 1 s (proporcional y acotado)
+  assert.equal(replayDelay(steps[1], steps[2], false), 450);         // casi simultaneos -> minimo
+  assert.equal(replayDelay(steps[0], steps[1], true), 700);          // reduced motion: ritmo fijo
+});
