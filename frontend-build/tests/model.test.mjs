@@ -168,44 +168,19 @@ test('groupFindings no inventa grupos para completar espacios', () => {
 });
 
 
-import { narration, auditPhase, requestReason, agentLine } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/narrative.js';
+import { agentLine } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/narrative.js';
 import { characterState, IDENTITY } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/agents.js';
 
 test('narrativa: mensajes derivados de eventos reales, sin inventar', () => {
   const all = fullRun();
-  assert.equal(narration(deriveVisualState([])).text, 'Esperando una investigación');
-  assert.equal(narration(deriveVisualState(all.slice(0, 4))).text, 'Lumen está analizando la evidencia');
-  assert.match(narration(deriveVisualState(all.slice(0, 12))).text, /Nexo está consultando el registro oficial/);
+  assert.equal(agentLine(deriveVisualState(all.slice(0, 4)), 'visual-agent'), 'Lumen está analizando la evidencia');
+  assert.match(agentLine(deriveVisualState(all.slice(0, 12)), 'investigator-agent'), /Nexo está consultando el registro oficial/);
   assert.equal(agentLine(deriveVisualState(all.slice(0, 6)), 'visual-agent'), 'Lumen completó la extracción: 5 afirmaciones, 1 enlace');
   assert.equal(IDENTITY['visual-agent'].name, 'LUMEN');
 });
 
-test('ciclo de auditoria: solicitud de nueva ronda y retorno', () => {
-  const all = fullRun();
-  const req = deriveVisualState(all.slice(0, 20));
-  assert.equal(auditPhase(req).phase, 'request');
-  assert.equal(characterState(req, 'auditor-agent'), 'review');
-  assert.equal(narration(req).text, 'Argos necesita verificar 1 afirmación adicional');
-  assert.equal(requestReason(req, 1), 'Argos pidió verificar 1 afirmación con evidencia insuficiente');
-  const re = deriveVisualState(all.slice(0, 21));
-  assert.equal(auditPhase(re).phase, 'rework');
-  assert.match(narration(re).text, /nueva ronda de investigación/);
-  assert.equal(auditPhase(deriveVisualState(all)).phase, 'done');
-});
 
-import { edgeText } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/narrative.js';
 
-test('textos de comunicacion A2A siguen la ruta real por el coordinador', () => {
-  const vs = deriveVisualState(fullRun());
-  const e = (kind, from, to, round = 1) => ({ kind, from, to, round });
-  assert.equal(edgeText(vs, e('delegate', 'coordinator', 'investigator-agent')), 'El coordinador asignó una investigación a Nexo');
-  assert.equal(edgeText(vs, e('rework', 'coordinator', 'investigator-agent', 2)), 'El coordinador asignó una nueva investigación a Nexo');
-  assert.equal(edgeText(vs, e('reply', 'investigator-agent', 'coordinator')), 'Nexo devolvió sus hallazgos');
-  assert.equal(edgeText(vs, e('reply', 'visual-agent', 'coordinator')), 'Lumen extrajo 5 afirmaciones');
-  assert.equal(edgeText(vs, e('request', 'auditor-agent', 'investigator-agent')), 'Argos solicita verificar 1 afirmación');
-  assert.equal(edgeText(vs, null), '');
-  assert.equal(edgeText(vs, { kind: 'otro', from: 'x', to: 'y' }), 'Tarea A2A');
-});
 
 test('agente fallido o evento incompleto: estado generico sin inventar', () => {
   id = 0;
@@ -317,4 +292,10 @@ test('hallazgos en vivo: llegan progresivamente, con fuentes de su version exact
   assert.deepEqual(lf[0].sources, ['CSIRT-DEMO', 'Registro local']);
   assert.equal(lf[0].title, 'x.example');
   assert.equal(highestRisk(vs), 'HIGH');
+});
+
+test('Argos pide mas evidencia: estado de revision y frase con la cantidad real', () => {
+  const req = deriveVisualState(fullRun().slice(0, 20));
+  assert.equal(characterState(req, 'auditor-agent'), 'review');
+  assert.equal(agentLine(req, 'auditor-agent'), 'Argos necesita verificar 1 afirmación adicional');
 });

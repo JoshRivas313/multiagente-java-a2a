@@ -1,0 +1,10 @@
+target/
+data/
+logs/
+node_modules/
+*.db
+*.db-shm
+*.db-wal
+.idea/
+*.iml
+.vscode/

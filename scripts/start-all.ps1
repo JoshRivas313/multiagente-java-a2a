@@ -1,0 +1,55 @@
+<#
+  Arranca todo el sistema en local (Windows / PowerShell):
+    1. Ollama en CPU en el puerto 11435 (si no esta ya levantado)
+    2. agent-visual (8081), agent-investigator (8082), agent-auditor (8083)
+    3. app-core (8080) -> http://127.0.0.1:8080
+
+  Requisitos: haber ejecutado antes  mvn -DskipTests package   y tener el modelo  gemma4:e2b  en Ollama.
+  Uso:  powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 [-Model gemma4:e2b] [-SkipOllama]
+#>
+param(
+  [string]$Model = 'gemma4:e2b',
+  [int]$OllamaPort = 11435,
+  [switch]$SkipOllama
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$logs = Join-Path $root 'logs'
+New-Item -ItemType Directory -Force $logs | Out-Null
+
+function Test-Url($url) { try { Invoke-RestMethod -Uri $url -TimeoutSec 2 | Out-Null; return $true } catch { return $false } }
+
+if (-not $SkipOllama) {
+  if (-not (Test-Url "http://127.0.0.1:$OllamaPort/api/version")) {
+    Write-Host "Iniciando Ollama (CPU) en el puerto $OllamaPort ..."
+    # En algunos equipos el backend CUDA de Ollama falla; se fuerza CPU para una demo reproducible.
+    $env:CUDA_VISIBLE_DEVICES = '-1'; $env:OLLAMA_LLM_LIBRARY = 'cpu'; $env:OLLAMA_NUM_GPU = '0'
+    $env:OLLAMA_HOST = "127.0.0.1:$OllamaPort"; $env:OLLAMA_CONTEXT_LENGTH = '8192'; $env:OLLAMA_KEEP_ALIVE = '30m'
+    Start-Process -FilePath (Get-Command ollama).Source -ArgumentList 'serve' -WindowStyle Hidden `
+      -RedirectStandardOutput (Join-Path $logs 'ollama.out.log') -RedirectStandardError (Join-Path $logs 'ollama.err.log')
+    for ($i = 0; $i -lt 30 -and -not (Test-Url "http://127.0.0.1:$OllamaPort/api/version"); $i++) { Start-Sleep 1 }
+  }
+  Write-Host "Ollama listo en :$OllamaPort"
+}
+
+$env:OLLAMA_BASE_URL = "http://127.0.0.1:$OllamaPort"
+$env:OLLAMA_MODEL = $Model
+
+$services = @(
+  @{ Name = 'agent-visual';       Port = 8081; Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
+  @{ Name = 'agent-investigator'; Port = 8082; Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' },
+  @{ Name = 'agent-auditor';      Port = 8083; Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
+  @{ Name = 'app-core';           Port = 8080; Health = 'http://127.0.0.1:8080/api/agents' }
+)
+foreach ($s in $services) {
+  if (Test-Url $s.Health) { Write-Host "$($s.Name) ya esta en ejecucion"; continue }
+  $jar = Join-Path $root "$($s.Name)\target\quarkus-app\quarkus-run.jar"
+  if (-not (Test-Path $jar)) { throw "Falta $jar. Ejecuta primero: mvn -DskipTests package" }
+  Write-Host "Iniciando $($s.Name) ..."
+  Start-Process -FilePath 'java' -ArgumentList @('-jar', $jar) -WorkingDirectory $root -WindowStyle Hidden `
+    -RedirectStandardOutput (Join-Path $logs "$($s.Name).out.log") -RedirectStandardError (Join-Path $logs "$($s.Name).err.log")
+  for ($i = 0; $i -lt 60 -and -not (Test-Url $s.Health); $i++) { Start-Sleep 1 }
+  if (-not (Test-Url $s.Health)) { throw "$($s.Name) no respondio. Revisa logs\$($s.Name).err.log" }
+}
+Write-Host ''
+Write-Host 'Todo listo -> http://127.0.0.1:8080' -ForegroundColor Green
