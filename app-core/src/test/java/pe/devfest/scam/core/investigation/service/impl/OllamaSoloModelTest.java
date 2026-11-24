@@ -30,6 +30,13 @@ class OllamaSoloModelTest {
     }
 
     @Test
+    void splitsAParagraphIntoSentencesWhenTheModelAnswersTextInsteadOfAList() throws Exception {
+        var answer = OllamaSoloModel.parse(mapper, ollama("{\"risk\":\"MEDIUM\",\"summary\":\"x\",\"reasons\":\"Primera razón. Segunda razón! ¿Tercera? Cuarta. Quinta.\",\"actions\":\"No hagas clic. Verifica.\"}"), "g");
+        assertThat(answer.reasons()).containsExactly("Primera razón.", "Segunda razón!", "¿Tercera?", "Cuarta.");
+        assertThat(answer.actions()).containsExactly("No hagas clic.", "Verifica.");
+    }
+
+    @Test
     void rejectsAnythingThatIsNotAUsableEvaluation() throws Exception {
         for (String bad : new String[] {"{}", ollama("no es json"), ollama("{\"risk\":\"MAYBE\",\"summary\":\"x\"}"), ollama("{\"risk\":\"LOW\",\"summary\":\"\"}")}) {
             assertThatThrownBy(() -> OllamaSoloModel.parse(mapper, bad, "g")).isInstanceOf(DomainException.class);
