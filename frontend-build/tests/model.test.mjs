@@ -588,3 +588,50 @@ test('llamadas internas de Core: se distinguen de las delegaciones A2A en el mod
   const old = buildTraces([mk('t3', 'visual-agent', 'old')], [e('A2A_DELEGATION', 'visual-agent', { correlationId: 'old', message: 'Delegacion A2A a visual-agent: x', payload: {} })], 'i');
   assert.equal(old[0].transport, 'A2A');
 });
+
+import { configLabel } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/compare.js';
+
+test('niveles de comparacion: cada ejecucion se etiqueta con la configuracion real con la que corrio', () => {
+  const inv = (id, start) => ({ id, status: 'COMPLETED', verdict: 'ACCEPTED', overallRisk: 'HIGH', rounds: 1, startedAt: `2026-01-01T00:0${start}:00.000Z`, finishedAt: `2026-01-01T00:0${start}:30.000Z`, errors: [] });
+  const started = (id, invId, payload) => ({ id, investigationId: invId, type: 'INVESTIGATION_STARTED', agent: 'coordinator', payload });
+  const audited = (id, invId, auditor) => ({ id, investigationId: invId, type: 'AUDIT_COMPLETED', agent: 'auditor-agent', payload: { round: 1, verdict: 'ACCEPTED', risk: 'HIGH', ...(auditor ? { auditor } : {}) } });
+  const runs = buildRuns([inv('A', 1), inv('B', 2), inv('C', 3), inv('D', 4)], [], [
+    started(1, 'A', { audit: false, sources: 'TODAS' }),
+    started(2, 'B', { audit: true, sources: 'TODAS' }), audited(3, 'B', 'argos 1.0.0 · audit-policy/2026.11'),
+    started(4, 'C', { audit: true, sources: 'BASICAS' }),
+    started(5, 'D', {}),                                              // ejecucion anterior a la evolucion: no registraba configuracion
+  ]);
+  assert.deepEqual(runs.map(configLabel), ['Investigador (sin auditor)', 'Investigador + Argos (A2A) · fuentes todas', 'Investigador + Argos (A2A) · fuentes básicas', 'Arquitectura original (agentes A2A)']);
+  assert.equal(runs[1].auditor, 'argos 1.0.0 · audit-policy/2026.11');     // la identidad la informa el auditor, no se asume
+  assert.equal(runs[0].auditor, null);
+  assert.equal(diffRuns(runs[0], runs[1]).sameConfig, false);
+  assert.equal(diffRuns(runs[1], runs[1]).sameConfig, true);
+});
+
+test('reauditoria: audita el expediente y la evidencia de la ejecucion anterior (no aparece con 0 hallazgos ni sin evidencia)', () => {
+  const inv = (id, start) => ({ id, status: 'COMPLETED', verdict: id === 'A' ? null : 'ACCEPTED', overallRisk: 'HIGH', rounds: 1, startedAt: `2026-01-01T00:0${start}:00.000Z`, finishedAt: `2026-01-01T00:0${start}:30.000Z`, errors: [] });
+  const finding = (id, invId, claimId, subject) => ({ id, investigationId: invId, type: 'FINDING', agent: 'investigator-agent', payload: { claimId, subject, status: 'SUSPICIOUS', risk: 'HIGH', round: 1 } });
+  const events = [
+    // ejecucion A: la extraccion fue una llamada INTERNA (LOCAL_CALL), no una delegacion A2A
+    { id: 1, investigationId: 'A', type: 'LOCAL_CALL', agent: 'visual-agent', message: 'Llamada interna a visual-agent: extraer texto de "mensaje.txt"', payload: { evidenceId: 'E1', transport: 'LOCAL' } },
+    finding(2, 'A', 'c1', 'dominio.com'), finding(3, 'A', 'c2', 'URGENCY'),
+    // ejecucion B: solo audito el expediente existente
+    { id: 4, investigationId: 'B', type: 'A2A_DELEGATION', agent: 'auditor-agent', message: 'Delegacion A2A a auditor-agent: auditar 2 hallazgo(s)', payload: {} },
+    { id: 5, investigationId: 'B', type: 'AUDIT_COMPLETED', agent: 'auditor-agent', payload: { round: 1, verdict: 'ACCEPTED', risk: 'HIGH' } },
+  ];
+  const [a, b] = buildRuns([inv('A', 1), inv('B', 2)], [], events);
+  assert.equal(a.evidence, 'mensaje.txt');                 // la evidencia se lee tambien de las llamadas internas
+  assert.equal(a.reaudit, false);
+  assert.equal(b.reaudit, true);
+  assert.equal(b.evidence, 'mensaje.txt');                 // heredada de la ejecucion anterior
+  assert.equal(b.evidenceInherited, true);
+  assert.equal(b.findings.length, 2);                      // el expediente que audito, no 0
+  assert.equal(b.findingsInherited, true);
+  assert.equal(b.findingsRunId, 'A');
+  assert.equal(diffRuns(a, b).evidence, 'same');
+  assert.equal(diffRuns(a, b).common.length, 2);
+  // las fuentes del equipo salen de los hallazgos del expediente auditado
+  const t = teamState(buildRuns([inv('A', 1), inv('B', 2)], [], events), [{ investigationId: 'A', sources: [{ sourceId: 'REG' }] }], 'COMPLETED');
+  assert.equal(t.findings, 1);
+  assert.equal(t.sources, 1);
+});

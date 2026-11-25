@@ -6,7 +6,7 @@ import { api } from '../api.js';
 import { el, clear, icon, riskChip, statusChip, VERDICT, fmtDateTime, fmtBytes } from '../ui.js';
 import { displayName, character } from '../visual/agents.js';
 import { fmtMs } from '../visual/components.js';
-import { buildRuns, diffRuns, teamState, soloState, compareApproaches } from '../visual/compare.js';
+import { buildRuns, diffRuns, teamState, soloState, compareApproaches, configLabel } from '../visual/compare.js';
 import { caseHeader } from './casenav.js';
 
 const AGENTS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
@@ -25,7 +25,7 @@ const auditText = (verdict, rounds) => `${VERDICT[verdict] || verdict || 'Sin ve
 export async function renderCompare(root, caseId) {
   const ui = {
     report: null, runsAll: [], solo: null, soloBusy: false, soloError: null, soloStart: 0, soloTimer: null, pollTimer: null,
-    a: null, b: null, error: null,
+    a: null, b: null, error: null, teamError: null, teamStarting: false,
   };
   const view = el('div', { class: 'cmp-page space-y-6' }, el('div', { class: 'skeleton h-40 w-full', role: 'status', 'aria-label': 'Cargando' }));
   root.append(view);
@@ -49,6 +49,16 @@ export async function renderCompare(root, caseId) {
     draw();
     clearTimeout(ui.pollTimer);
     if (ui.report && (ui.report.caseFile.status === 'INVESTIGATING' || ui.runsAll.some((r) => r.status === 'RUNNING'))) ui.pollTimer = setTimeout(load, POLL_MS);
+  }
+
+  /** Lanza una ejecucion del equipo con una configuracion concreta (sobre la evidencia que ya esta en el caso). */
+  async function runTeam(options) {
+    ui.teamError = null;
+    ui.teamStarting = true;
+    draw();
+    try { await api.startInvestigation(caseId, options); } catch (e) { ui.teamError = e.message; }
+    ui.teamStarting = false;
+    await load();
   }
 
   async function runSolo() {
@@ -122,10 +132,20 @@ export async function renderCompare(root, caseId) {
     const has = s === 'completed' || s === 'partial';
     return panel({
       kind: 'team', title: 'Equipo Rastro', sub: AGENTS.map((id) => displayName(id)).join(' · '), visuals, status: TEAM_STATUS[s], evaluation,
-      time: has ? fmtMs(team.durationMs) : '—', audit: has ? auditText(team.verdict, team.rounds) : '—',
+      time: has ? fmtMs(team.durationMs) : '—', audit: has ? (team.config && team.config.audit === false ? 'Sin auditor' : auditText(team.verdict, team.rounds)) : '—',
       counters: [['Fuentes consultadas', has ? team.sources : '—'], ['Pasos Java', has ? team.steps : '—'], ['Hallazgos verificados', has ? team.findings : '—']],
-      caption: 'Actividad registrada; no mide la calidad del resultado.', caps: ['Agentes especializados', 'Herramientas Java', 'Auditoría'],
-      footer: null });
+      caption: has && team.run ? `${configLabel(team.run)}. Actividad registrada; no mide la calidad del resultado.` : 'Actividad registrada; no mide la calidad del resultado.', caps: ['Investigador con Gemma', 'Herramientas Java', team.config && team.config.audit === false ? 'Sin auditor' : 'Auditor Argos (A2A)'],
+      footer: teamFooter(s) });
+  }
+
+  /** Acciones del equipo: los niveles 2 y 3 de la comparacion se ejecutan sobre la misma evidencia. */
+  function teamFooter(s) {
+    const blocked = s === 'running' || ui.teamStarting || (ui.report.evidences || []).length === 0;
+    return el('div', { class: 'space-y-1.5' },
+      ui.teamError ? el('p', { class: 'text-sm font-semibold text-bad', role: 'alert', text: ui.teamError }) : null,
+      el('div', { class: 'flex flex-wrap gap-2' },
+        el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-4 !py-2', disabled: blocked || null, title: 'Solo el investigador con herramientas Java; sin auditoría externa', onclick: () => runTeam({ auditoria: false }) }, 'Ejecutar sin auditor'),
+        el('button', { type: 'button', class: 'btn btn-primary !min-h-0 !px-4 !py-2', disabled: blocked || null, title: 'El investigador y la auditoría de Argos por A2A', onclick: () => runTeam({ auditoria: true }) }, 'Ejecutar con Argos (A2A)')));
   }
 
   function soloPanel(ss) {
@@ -205,9 +225,10 @@ export async function renderCompare(root, caseId) {
     return el('article', { class: 'cmp-panel cmp-run', 'aria-label': `${tag}: ejecución ${r.index}` },
       el('div', { class: 'cmp-panel-head' }, el('div', { class: 'min-w-0 flex-1' }, el('p', { class: 'cmp-kicker', text: `${tag} · Ejecución ${r.index}` }), el('p', { class: 'text-sm text-muted', text: fmtDateTime(r.startedAt) })), el('span', { class: `chip ${st.cls}`, text: st.label })),
       el('div', { class: 'cmp-risk' }, riskChip(r.risk), el('span', { class: 'text-sm font-semibold', text: auditText(r.verdict, r.rounds) })),
+      el('p', { class: 'text-sm font-semibold', text: configLabel(r) }),
       el('dl', { class: 'cmp-key' }, metric('Duración', fmtMs(r.durationMs), { big: true }), metric('Hallazgos vigentes', r.findings.length)),
       el('dl', { class: 'cmp-counters' }, metric('Herramientas ejecutadas', r.steps), metric('Pasos propuestos por Gemma', r.modelSteps), metric('Intervenciones de Java (GUARD)', r.guard)),
-      el('p', { class: 'text-sm text-muted', text: `Evidencia: ${r.evidence || 'no registrada'}` }));
+      el('p', { class: 'text-sm text-muted', text: `Evidencia: ${r.evidence || 'no registrada'}${r.reaudit ? ' · reauditoría: audita el expediente de la ejecución anterior' : ''}` }));
   }
 
   function runsTable(a, b, d) {
@@ -217,6 +238,8 @@ export async function renderCompare(root, caseId) {
       el('caption', { class: 'sr-only', text: 'Diferencias entre las dos ejecuciones' }),
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Aspecto' }), el('th', { scope: 'col', text: `A · Ejecución ${a.index}` }), el('th', { scope: 'col', text: `B · Ejecución ${b.index}` }), el('th', { scope: 'col', text: 'Cambio' }))),
       el('tbody', {},
+        row('Configuración', configLabel(a), configLabel(b), d.sameConfig ? 'igual' : 'distinta', !d.sameConfig),
+        row('Auditor externo (A2A)', a.auditor || (a.config.audit === false ? 'No' : '—'), b.auditor || (b.config.audit === false ? 'No' : '—'), a.auditor === b.auditor ? 'igual' : 'cambió', a.auditor !== b.auditor),
         row('Evaluación', riskChip(a.risk), riskChip(b.risk), d.sameRisk ? 'igual' : 'cambió', !d.sameRisk),
         row('Auditoría', auditText(a.verdict, a.rounds), auditText(b.verdict, b.rounds), auditSame ? 'igual' : 'cambió', !auditSame),
         row('Latencia', fmtMs(a.durationMs), fmtMs(b.durationMs), delta(d.durationDeltaMs, fmtMs), d.durationDeltaMs != null && d.durationDeltaMs !== 0),
@@ -244,7 +267,7 @@ export async function renderCompare(root, caseId) {
   }
 
   const COMPARABLE = {
-    same: { cls: 'cmp-insight', text: 'Misma evidencia: las diferencias reflejan la variabilidad de ejecución del modelo. La configuración no se registra por ejecución, así que no se puede confirmar que fuera idéntica.' },
+    same: { cls: 'cmp-insight', text: 'Misma evidencia: las diferencias reflejan la variabilidad de ejecución del modelo. Se registra si hubo auditor y el perfil de fuentes, pero no la temperatura ni la versión del modelo, así que no se puede confirmar que la configuración fuera idéntica.' },
     'same-name': { cls: 'cmp-insight', text: 'Mismo nombre de archivo, pero cargados por separado: no se puede confirmar que la evidencia sea idéntica.' },
     different: { cls: 'cmp-warn', text: 'Evidencias distintas: sirve para ver cómo cambia el caso, pero la diferencia no puede atribuirse solo a la variabilidad del modelo.' },
     unknown: { cls: 'cmp-note', text: 'No se pudo determinar si ambas ejecuciones usaron la misma evidencia.' },

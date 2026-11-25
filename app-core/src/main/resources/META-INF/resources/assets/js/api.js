@@ -41,7 +41,14 @@ export const api = {
   addText: (id, text) => request(`/api/cases/${encodeURIComponent(id)}/evidences/text`, json('POST', { text })),
   demoItems: (id) => request(`/api/cases/${encodeURIComponent(id)}/evidences/demo`),
   attachDemo: (id, key) => request(`/api/cases/${encodeURIComponent(id)}/evidences/demo/${encodeURIComponent(key)}`, { method: 'POST' }),
-  startInvestigation: (id) => request(`/api/cases/${encodeURIComponent(id)}/investigations`, { method: 'POST' }),
+  // options.auditoria (false = solo el investigador) y options.fuentes ('todas' | 'basicas'); sin opciones usa los valores por defecto del servidor.
+  startInvestigation: (id, options = {}) => {
+    const q = new URLSearchParams();
+    if (options.auditoria != null) q.set('auditoria', String(options.auditoria));
+    if (options.fuentes) q.set('fuentes', options.fuentes);
+    const qs = q.toString();
+    return request(`/api/cases/${encodeURIComponent(id)}/investigations${qs ? `?${qs}` : ''}`, { method: 'POST' });
+  },
   // "Una IA sola": POST ejecuta una llamada a Gemma (tarda); GET devuelve el ultimo resultado de esta sesion del servidor o null.
   soloAnalysis: (id) => request(`/api/cases/${encodeURIComponent(id)}/solo-analysis`),
   runSoloAnalysis: (id) => request(`/api/cases/${encodeURIComponent(id)}/solo-analysis`, { method: 'POST' }),

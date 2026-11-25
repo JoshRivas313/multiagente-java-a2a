@@ -8,7 +8,7 @@ const ms = (iso) => (iso ? new Date(iso).getTime() : null);
 /** @returns una entrada por ejecucion, en orden cronologico. */
 export function buildRuns(investigations, tasks, events) {
   const evs = (events || []).filter((e) => e && e.type !== 'HEARTBEAT');
-  return (investigations || []).slice().sort((a, b) => ms(a.startedAt) - ms(b.startedAt)).map((inv, i) => {
+  const runs = (investigations || []).slice().sort((a, b) => ms(a.startedAt) - ms(b.startedAt)).map((inv, i) => {
     const traces = buildTraces(tasks, evs, inv.id);
     const own = evs.filter((e) => e.investigationId === inv.id);
     const agents = Object.fromEntries(AGENTS.map((id) => {
@@ -32,9 +32,15 @@ export function buildRuns(investigations, tasks, events) {
     const modelSteps = calls.filter((e) => e.payload.origin === 'MODEL').length;
     const blocked = calls.filter((e) => controlOutcome({ origin: e.payload.origin, success: e.payload.success !== false, observation: e.payload.observation || '' }).key === 'blocked-repeat').length;
     // Nombre de la evidencia: sale del mensaje de delegacion al agente visual (no se inventa; null si no consta).
-    const del = own.find((e) => e.type === 'A2A_DELEGATION' && e.agent === 'visual-agent');
+    const del = own.find((e) => (e.type === 'A2A_DELEGATION' || e.type === 'LOCAL_CALL') && e.agent === 'visual-agent');
     const evidence = del && /"([^"]+)"\s*$/.test(del.message || '') ? del.message.match(/"([^"]+)"\s*$/)[1] : null;
     const evidenceId = del && del.payload && del.payload.evidenceId ? del.payload.evidenceId : null;
+    // Configuracion con la que corrio (la registra el coordinador al iniciar). Las ejecuciones anteriores no la tienen: eran la arquitectura original.
+    const startedEvt = own.find((e) => e.type === 'INVESTIGATION_STARTED');
+    const sp = (startedEvt && startedEvt.payload) || {};
+    const config = { audit: sp.audit ?? null, sources: sp.sources ?? null };
+    const auditEvts = own.filter((e) => e.type === 'AUDIT_COMPLETED' && e.payload && e.payload.auditor);
+    const auditor = auditEvts.length ? auditEvts[auditEvts.length - 1].payload.auditor : null;
     const findings = [...latest.values()].map((e) => ({ subject: e.payload.subject || '', status: e.payload.status, risk: e.payload.risk, round: e.payload.round ?? null }));
     return {
       index: i + 1,
@@ -47,6 +53,10 @@ export function buildRuns(investigations, tasks, events) {
       startedAt: inv.startedAt,
       evidence,
       evidenceId,
+      config,
+      auditor,
+      reaudit: !own.some((e) => e.type === 'FINDING') && own.some((e) => e.type === 'AUDIT_COMPLETED'),
+      findingsRunId: inv.id,
       modelSteps,
       blocked,
       assessment: inv.assessment || null,
@@ -58,6 +68,15 @@ export function buildRuns(investigations, tasks, events) {
       errors: inv.errors || [],
     };
   });
+  // Una reauditoria (sin llamadas de extraccion ni hallazgos propios) audita el expediente y la evidencia de la ejecucion anterior: se hereda
+  // para no mostrarla como si hubiera perdido los hallazgos o no supiera que evidencia uso.
+  let prev = null;
+  for (const r of runs) {
+    if (prev && !r.evidence && !r.evidenceId) { r.evidence = prev.evidence; r.evidenceId = prev.evidenceId; r.evidenceInherited = true; }
+    if (prev && r.reaudit && r.findings.length === 0) { r.findings = prev.findings; r.findingsRunId = prev.findingsRunId; r.findingsInherited = true; }
+    prev = r;
+  }
+  return runs;
 }
 
 /**
@@ -75,6 +94,14 @@ export function evidenceMatch(a, b) {
   return 'unknown';
 }
 
+/** Etiqueta legible de la configuracion de una ejecucion. */
+export function configLabel(run) {
+  const c = run.config || {};
+  if (c.audit === false) return 'Investigador (sin auditor)';
+  if (c.audit === true) return `Investigador + Argos (A2A) · fuentes ${c.sources === 'BASICAS' ? 'básicas' : 'todas'}`;
+  return 'Arquitectura original (agentes A2A)';
+}
+
 const key = (f) => `${(f.subject || '').trim().toLowerCase()}|${f.status}`;
 
 /** Diferencias entre dos ejecuciones (a = referencia, b = comparada). Todo calculado, nada interpretado. */
@@ -89,6 +116,7 @@ export function diffRuns(a, b) {
     blockedDelta: b.blocked - a.blocked,
     sameRisk: a.risk === b.risk,
     sameVerdict: a.verdict === b.verdict,
+    sameConfig: configLabel(a) === configLabel(b),
     durationDeltaMs: a.durationMs != null && b.durationMs != null ? b.durationMs - a.durationMs : null,
     stepsDelta: b.steps - a.steps,
     guardDelta: b.guard - a.guard,
@@ -107,7 +135,7 @@ export function teamContrast(runs, findings) {
   const done = (runs || []).filter((r) => r.status !== 'RUNNING' && r.risk);
   const run = done.length ? done[done.length - 1] : null;
   if (!run) return null;
-  const mine = (findings || []).filter((f) => f.investigationId === run.id);
+  const mine = (findings || []).filter((f) => f.investigationId === (run.findingsRunId || run.id));
   const sources = new Set(mine.flatMap((f) => (f.sources || []).map((s) => s.sourceId)));
   return { run, risk: run.risk, verdict: run.verdict, durationMs: run.durationMs, evidence: run.evidence, findings: mine.length,
     sources: sources.size, steps: run.steps, guard: run.guard, rounds: run.rounds };
@@ -123,11 +151,11 @@ export function teamState(runs, findings, caseStatus) {
   if (caseStatus === 'INVESTIGATING' || all.some((r) => r.status === 'RUNNING')) return { state: 'running', run: null };
   const run = all.length ? all[all.length - 1] : null;
   if (!run) return { state: 'none', run: null };
-  const mine = (findings || []).filter((f) => f.investigationId === run.id);
+  const mine = (findings || []).filter((f) => f.investigationId === (run.findingsRunId || run.id));
   const sources = new Set(mine.flatMap((f) => (f.sources || []).map((s) => s.sourceId)));
   const state = run.status === 'FAILED' ? 'error' : run.status === 'PARTIAL' ? 'partial' : 'completed';
   return { state, run, risk: run.risk, verdict: run.verdict, durationMs: run.durationMs, evidence: run.evidence, findings: mine.length,
-    sources: sources.size, steps: run.steps, rounds: run.rounds, assessment: run.assessment, limitations: run.limitations, errors: run.errors };
+    sources: sources.size, steps: run.steps, rounds: run.rounds, assessment: run.assessment, limitations: run.limitations, errors: run.errors, config: run.config, auditor: run.auditor };
 }
 
 /** Estado del lado de Gemma sola. 'insufficient' = no hay evidencia; 'blocked' = hay una investigacion en curso (falsearia los tiempos). */
