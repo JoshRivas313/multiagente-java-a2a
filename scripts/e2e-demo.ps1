@@ -30,7 +30,7 @@ function Wait-Run($caseId, $expectedInvestigations) {
 Write-Host '== 1. Descubrimiento A2A (Agent Cards)'
 $agents = Api GET '/api/agents'
 $agents | ForEach-Object { Write-Host ("   {0,-22} {1} {2}" -f $_.name, $(if ($_.available) { 'disponible' } else { 'NO DISPONIBLE' }), $_.url) }
-Check ((@($agents | Where-Object available).Count -eq 3) -and (@($agents | Where-Object { $_.transport -eq 'LOCAL' }).Count -eq 2) -and (($agents | Where-Object { $_.id -eq 'auditor-agent' }).transport -eq 'A2A')) 'Argos publica su Agent Card (A2A) y la extraccion y la investigacion estan disponibles como capacidades internas'
+Check ((@($agents | Where-Object available).Count -eq 3) -and (@($agents | Where-Object { $_.transport -eq 'A2A' }).Count -eq 3)) 'los 3 agentes publican su Agent Card y se alcanzan por A2A'
 
 Write-Host '== 2. Caso inicial: SMS bancario'
 $case = Api POST '/api/cases' @{ title = 'E2E: SMS bancario sospechoso'; description = 'Prueba automatica de extremo a extremo' }
@@ -42,7 +42,7 @@ Wait-Run $caseId 1
 $r1 = Api GET "/api/cases/$caseId/report"
 Write-Host ("   {0:n0} s -> estado {1}, veredicto {2}, riesgo {3}, rondas {4}" -f ((Get-Date) - $t0).TotalSeconds, $r1.latest.status, $r1.latest.verdict, $r1.latest.overallRisk, $r1.latest.rounds)
 Check ($r1.latest.status -eq 'COMPLETED') 'investigacion 1 completada'
-Check ($r1.evidences[0].extractionStatus -eq 'EXTRACTED') 'Gemma extrajo la evidencia (capacidad interna de Core)'
+Check ($r1.evidences[0].extractionStatus -eq 'EXTRACTED') 'Gemma extrajo la evidencia (agente visual por A2A)'
 $url1 = $r1.findings | Where-Object { $_.claimType -eq 'URL' } | Select-Object -First 1
 Check ($null -ne $url1) 'se identifico el enlace del SMS'
 Check ($r1.latest.rounds -ge 2) 'el auditor rechazo la primera conclusion y el coordinador reinvestigo'

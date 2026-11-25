@@ -4,18 +4,19 @@
 
 | Módulo | Responsabilidad | Depende de |
 |---|---|---|
-| `shared-contracts` | Records JSON de los mensajes de Core (`VisualRequest/Response`, `InvestigationRequest/Response`, `AuditRequest/Response`, `FindingDto`…), `Json`, `ReactLoop`. **Sin framework.** | Jackson |
-| `agent-auditor` | **Argos**: servicio Quarkus con servidor A2A. Reglas de auditoría → contradicciones y solicitudes de verificación. Tiene sus propios tipos de contrato. | — (ya no depende de `shared-contracts`) |
-| `app-core` | API REST, SSE, coordinador, cliente A2A, **extracción (Lumen) e investigación (Nexo) integradas**, SQLite, frontend estático. | contratos |
+| `shared-contracts` | Records JSON de los mensajes entre Core, Lumen y Nexo (`VisualRequest/Response`, `InvestigationRequest/Response`, `FindingDto`…), `Json`, `ReactLoop`. **Sin framework.** | Jackson |
+| `agent-visual` | **Lumen**: servicio Quarkus con servidor A2A. Gemma multimodal extrae afirmaciones; Java las valida (`ExtractionSanitizer`). | `shared-contracts` |
+| `agent-investigator` | **Nexo**: servicio Quarkus con servidor A2A. Bucle ReAct: Gemma elige la herramienta Java, Java verifica con `FindingPolicy`. | `shared-contracts` |
+| `agent-auditor` | **Argos**: servicio Quarkus con servidor A2A. Reglas de auditoría → contradicciones y solicitudes de verificación. Tiene sus propios tipos de contrato. | — (no depende de `shared-contracts`) |
+| `app-core` | API REST, SSE, coordinador, **cliente A2A de los tres agentes**, SQLite, frontend estático. | contratos |
 | `frontend-build` | Tailwind compilado (`npm run build`). | — |
 
-Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](contracts/audit/v1/README.md),
-que prueban los dos lados (`AuditContractTest`) y un tercer auditor en Python (`demo/auditor-alternativo`). Argos publica su Agent
-Card (`/.well-known/agent-card.json`) y atiende JSON‑RPC con streaming.
+Cada agente es **un proceso aparte** (Lumen :8081, Nexo :8082, Argos :8083) que publica su Agent Card
+(`/.well-known/agent-card.json`) y atiende JSON‑RPC con streaming. Core los descubre y los invoca por A2A; no contiene su lógica.
 
-Las funcionalidades `extraction` y `verification` de Core conservan las garantías que tenían como servicios
-(`FeatureArchitectureTest`): modelos de dominio puros, modelos y fuentes solo por puertos, **ninguna clase de verificación usa
-clientes HTTP** (nunca se navega a un enlace sospechoso) y el tiempo sale de un `Clock` inyectado.
+Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](contracts/audit/v1/README.md),
+que prueban los dos lados (`AuditContractTest`) y un tercer auditor en Python (`demo/auditor-alternativo`). Lumen y Nexo sí
+comparten `shared-contracts` con Core: son independientes como procesos, no como contrato.
 
 ## Flujo (secuencia real)
 
@@ -25,17 +26,18 @@ sequenceDiagram
     actor U as Usuario
     participant F as Frontend (JS)
     participant C as Rastro Core (coordinador)
-    participant X as extraction / verification (internos)
-    participant A as Argos (A2A, otro proceso)
+    participant L as Lumen (A2A)
+    participant N as Nexo (A2A)
+    participant A as Argos (A2A)
     U->>F: sube evidencia / "Iniciar investigación"
     F->>C: POST /api/cases/{id}/investigations?auditoria=&fuentes= (202)
     F-->>C: GET /events (SSE)
-    C->>X: LOCAL_CALL extracción (Gemma multimodal)
-    X-->>C: afirmaciones, enlaces, remitentes
-    C-->>F: SSE: TASK_CREATED, LOCAL_CALL, TASK_UPDATE (transporte LOCAL), PARTIAL_RESULT
+    C->>L: A2A message/stream (evidencia; Gemma multimodal extrae)
+    L-->>C: Task SUBMITTED → WORKING → COMPLETED + afirmaciones, enlaces, remitentes
+    C-->>F: SSE: TASK_CREATED, A2A_DELEGATION, TASK_UPDATE, PARTIAL_RESULT
     loop ronda 1..3
-        C->>X: LOCAL_CALL investigación (Gemma elige herramientas Java; Java verifica)
-        X-->>C: hallazgos (estado, riesgo, fuentes, verificaciones)
+        C->>N: A2A message/stream (afirmaciones; Gemma elige herramientas Java; Java verifica)
+        N-->>C: pasos ReAct en vivo + hallazgos (estado, riesgo, fuentes, verificaciones)
         C-->>F: SSE: TOOL_CALL…, FINDING…
         opt auditoria=true
             C->>A: A2A message/stream (hallazgos vigentes + afirmaciones)
@@ -52,12 +54,12 @@ sequenceDiagram
     F->>C: GET /api/cases/{id}/report
 ```
 
-**Transporte real de cada llamada.** El coordinador pregunta al gateway cómo se alcanza cada agente (`AgentGateway.transportOf`):
-`LOCAL` para la extracción y la investigación (evento `LOCAL_CALL`, «Tarea interna de…») y `A2A` para la auditoría (evento
-`A2A_DELEGATION`, ids de tarea y contexto A2A). El Inspector A2A solo muestra lo que cruzó el protocolo. Las ejecuciones
-anteriores a esta evolución no registran el transporte y se tratan como A2A.
+**Transporte de cada llamada.** Las tres delegaciones son A2A reales (evento `A2A_DELEGATION`, ids de tarea y de contexto A2A) y
+el Inspector A2A muestra las tres. El campo `transport` de los eventos y de `/api/agents` se conserva: la variante integrada
+(rama `evolucion/monolito-a2a`) registraba `LOCAL_CALL` para las llamadas internas, y las ejecuciones de esa rama se siguen
+mostrando correctamente. Las anteriores a esa evolución no registran el transporte y se tratan como A2A.
 
-**Opciones de ejecución.** `auditoria=false` ejecuta solo el investigador (resultado `COMPLETED` que declara «sin auditoría
+**Opciones de ejecución.** `auditoria=false` ejecuta solo Lumen y Nexo (resultado `COMPLETED` que declara «sin auditoría
 independiente»); `fuentes=todas|basicas` decide si el boletín de alertas se consulta desde la ronda 1 o solo si el auditor lo pide.
 
 El coordinador es **lógica Java determinista** (`InvestigationCoordinatorImpl`): decide delegaciones, límites de rondas,
@@ -69,7 +71,7 @@ Estados finales: `COMPLETED`; `PARTIAL` (algún agente falló pero hay hallazgos
 ## Capas por funcionalidad (puertos y adaptadores)
 
 ```
-casefile/  evidence/  extraction/  verification/  investigation/  report/   (funcionalidades)   common/  config/
+casefile/  evidence/  investigation/  report/   (funcionalidades)   common/  config/
    ├── controller/        endpoints Jakarta REST  (*Controller)
    ├── dto/               entrada/salida HTTP
    ├── model/             dominio puro (sin frameworks)
@@ -84,16 +86,16 @@ casefile/  evidence/  extraction/  verification/  investigation/  report/   (fun
 
 Solo se crean las capas que una funcionalidad necesita (p. ej. `casefile` no tiene `a2a`; `report` no tiene `repository`).
 
-Las funcionalidades `extraction` (Lumen) y `verification` (Nexo) aplican la misma estructura: `model` (reglas puras), `service` (caso de uso + puertos `EvidenceModelPort`,
-`SummaryModelPort`, `OfficialRegistryPort`, `AdvisoryFeedPort`), `service/impl`, `ai/impl` (adaptadores LangChain4j → Gemma), `tools` (herramientas Java). `investigation` solo depende de sus puertos.
-**Argos** (`agent-auditor`) conserva la estructura pequeña por agente: `model`, `service`, `service/impl`, `ai/impl`, `tools`, `a2a` (Agent Card + `AgentExecutor`), `contract` (sus tipos del contrato `audit/v1`), `config`.
+Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una estructura pequeña: `model` (reglas puras), `service`
+(caso de uso + puertos: `EvidenceModelPort`, `SummaryModelPort`, `OfficialRegistryPort`, `AdvisoryFeedPort`…), `service/impl`, `ai/impl`
+(adaptadores LangChain4j → Gemma), `tools` (herramientas Java), `a2a` (Agent Card + `AgentExecutor`) y `config`; Argos añade `contract`
+(sus tipos del contrato `audit/v1`). `investigation` en Core solo depende del puerto `AgentGateway`.
 
 ### Puertos y adaptadores principales
 
 | Puerto (interfaz) | Adaptador | Notas |
 |---|---|---|
-| `AgentGateway` (app-core) | `HybridAgentGateway` | extracción e investigación en proceso (transporte `LOCAL`); la auditoría la delega al puerto remoto |
-| `RemoteAgentGateway` (app-core) | `A2aAgentGateway` | descubre a Argos por Agent Card, cliente JSON‑RPC con streaming, traduce estados de tarea |
+| `AgentGateway` (app-core) | `A2aAgentGateway` | descubre a los tres agentes por Agent Card, cliente JSON‑RPC con streaming, traduce estados de tarea |
 | `EventPublisher` / `EventStream` | `EventPublisherImpl` | persiste cada evento y lo difunde por SSE (`BroadcastProcessor`) |
 | `*Repository` | `Jpa*Repository` | SQLite vía Hibernate ORM; el dominio no conoce las entidades |
 | `EvidenceFileStore` | `FileSystemEvidenceFileStore` | solo acepta nombres generados por el servidor |
@@ -110,7 +112,7 @@ Las funcionalidades `extraction` (Lumen) y `verification` (Nexo) aplican la mism
 | 2 | `service` solo tiene interfaces (excepto `service/impl`) | `service_containsOnlyInterfaces` |
 | 3 | Implementaciones de casos de uso y puertos en `impl` (o `a2a`) | `implementationsOfPortsLiveInImplPackages` |
 | 4 | Controladores sin repositorios, JPA ni modelos de IA | `controllers_doNotTouchPersistenceOrAi` |
-| 5 | Los agentes acceden a modelos y fuentes solo por interfaces | `AgentArchitectureTest` (×3) |
+| 5 | Los agentes acceden a modelos y fuentes solo por interfaces; ninguna clase de verificación usa clientes HTTP (nunca se navega a un enlace sospechoso) | `AgentArchitectureTest` (×3) |
 | 6 | A2A no contamina dominio/servicios | `a2aIsConfinedToItsAdapter` |
 | 7 | Entidades JPA solo en `repository/entity` | `jpaEntitiesOnlyInRepositoryEntity` |
 | 8 | Endpoints `*Controller` | `restEndpointsFollowControllerConvention` |
@@ -144,7 +146,7 @@ erDiagram
 ## ReAct y observabilidad
 
 ```
-Coordinador ──A2A message/stream──▶ Investigador
+Coordinador ──A2A message/stream──▶ Nexo
                                       ├─ ReActPlannerPort (Gemma): {objetivo, accion, claim}
                                       ├─ ReactLoop → InvestigationToolbox → DomainInspectionTool / OfficialRegistryTool / AdvisoryFeedTool
                                       └─ cada ReactStep ──A2A TaskStatusUpdate(WORKING, kind=react-step)──▶ Coordinador
@@ -186,7 +188,9 @@ evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos �
    inventaba tipos); las deriva de campos validados (URLs presentes en el texto, remitentes con forma válida) y de reglas.
 6. **Solicitud de nuevas verificaciones.** El auditor las devuelve en su resultado y el coordinador las delega por A2A al investigador.
    Es el mismo patrón "auditor → coordinador → investigador" y evita ciclos A2A entre agentes.
-7. **Segunda fuente bajo demanda.** El boletín de alertas solo se consulta cuando el auditor lo pide (o en rondas ≥2); eso hace
-   reproducible el rechazo del auditor de la demo sin simularlo: la regla es "una conclusión de riesgo sobre una sola categoría de
-   fuente no se acepta".
+7. **Segunda fuente bajo demanda.** Con `fuentes=basicas` el boletín de alertas solo se consulta cuando el auditor lo pide (o en
+   rondas ≥2); eso hace reproducible el rechazo del auditor de la demo sin simularlo: la regla es "una conclusión de riesgo sobre
+   una sola categoría de fuente no se acepta". El perfil por defecto (`todas`) lo consulta desde la ronda 1; la medición mostró que
+   ambos perfiles llegan al mismo riesgo final y que `basicas` cuesta más inferencias, pero es el que hace visible la colaboración
+   Nexo ↔ Argos (contradicciones detectadas y resueltas en la ronda 2).
 8. **`think: false`.** La extensión Ollama de Quarkus no lo expone, pero `langchain4j-ollama` (ya en el classpath) sí: planificador y narrativas usan `OllamaChatModel` con `think(false)` (calificador `@FastModel`). El agente visual aún usa la extensión.

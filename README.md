@@ -1,39 +1,40 @@
-# Rastro — investigación de estafas digitales con un investigador Gemma y un auditor A2A independiente
+# Rastro — un equipo de tres agentes A2A (Lumen, Nexo y Argos) con Java y Gemma para investigar estafas digitales
 
 Sistema en **Java 21 + Quarkus** para la demo técnica del DevFest Piura. Una persona sube una captura, un PDF o el texto de un
-mensaje sospechoso; **Rastro Core** extrae las afirmaciones con **Gemma** (local, vía Ollama), un **investigador** con herramientas
-Java las verifica contra fuentes autorizadas con reglas deterministas, y **Argos**, un **agente auditor desplegado por separado**,
-revisa el expediente por el **protocolo A2A real**. Una interfaz web permite observar y verificar cada paso.
+mensaje sospechoso y un **equipo de tres agentes independientes** lo analiza: **Lumen** extrae las afirmaciones con **Gemma** (local,
+vía Ollama), **Nexo** las verifica contra fuentes autorizadas con herramientas Java y reglas deterministas, y **Argos** audita el
+expediente. Cada agente es **un servicio aparte con su Agent Card**; **Rastro Core** los coordina por el **protocolo A2A real**. Una
+interfaz web permite observar y verificar cada paso.
 
 > No es un chatbot ni una simulación: todo lo que ves (eventos, hallazgos, contradicciones, cambios entre investigaciones)
-> lo produce el flujo ejecutado y queda persistido en SQLite. Solo la auditoría cruza una frontera A2A; lo demás son llamadas
-> internas y así se muestran (`LOCAL_CALL` frente a `A2A_DELEGATION`).
+> lo produce el flujo ejecutado y queda persistido en SQLite.
 
 ```
-Usuario ─▶ Rastro Core :8080 (API REST + SSE + UI + SQLite)
-              ├─ extraction    Gemma multimodal → afirmaciones            (interno, antes "Lumen")
-              ├─ verification  Gemma elige herramientas Java + reglas      (interno, antes "Nexo")
-              ├─ investigation coordinador, eventos, rondas
-              └─ A2A (JSON-RPC + SSE, Agent Card) ───────────▶ Argos :8083 (otro proceso, contrato propio)
-                                                               reglas de auditoría + Gemma (redacta)
+Usuario ─▶ Rastro Core :8080 (API REST + SSE + UI + SQLite; coordinador y cliente A2A)
+              │  A2A (JSON-RPC + SSE, Agent Card)
+              ├──▶ Lumen :8081  extracción: Gemma multimodal → afirmaciones        (agent-visual)
+              ├──▶ Nexo  :8082  investigación: Gemma elige herramientas Java       (agent-investigator)
+              └──▶ Argos :8083  auditoría: reglas deterministas + Gemma (redacta)  (agent-auditor, contrato propio)
               Ollama (gemma4:e2b) :11435
 ```
 
-**Cómo se llegó aquí.** La versión original tenía tres agentes A2A y cuatro servicios (etiqueta `arquitectura-3-agentes`, rama
-`estable/3-agentes`). La medición ([`evaluacion/`](evaluacion/README.md)) mostró que el 93 % del tiempo es inferencia de Gemma, que
-las herramientas Java tardan milisegundos y que Lumen y Nexo no necesitaban ser servicios: se integraron en Core. Argos se conserva
-como agente independiente con su propio contrato ([`contracts/audit/v1`](contracts/audit/v1/README.md)).
+**Historia y decisiones.** La medición ([`evaluacion/`](evaluacion/README.md)) comparó este equipo de tres servicios con una
+variante que integraba Lumen y Nexo en Core (rama `evolucion/monolito-a2a`): con las mismas evidencias dio los mismos resultados y
+la misma latencia (el 93 % del tiempo es inferencia de Gemma; las herramientas Java tardan milisegundos). Esta rama conserva el
+equipo de agentes independientes y suma lo aprendido: contrato propio de Argos ([`contracts/audit/v1`](contracts/audit/v1/README.md)),
+opciones de ejecución (`auditoria`, `fuentes`), tope de tokens de Gemma, comparación de tres niveles y el arnés de evaluación.
+La arquitectura original está en `main` y en la etiqueta `arquitectura-3-agentes`.
 
 ## ReAct + A2A (dos mecanismos distintos)
 
-* **A2A = comunicación entre agentes independientes.** El coordinador delega la auditoría a Argos con mensajes A2A reales. La extracción y la investigación son capacidades internas de Core y no se presentan como delegaciones.
+* **A2A = comunicación entre agentes independientes.** El coordinador delega la extracción a Lumen, la investigación a Nexo y la auditoría a Argos con mensajes A2A reales; cada tarea tiene su id, su Agent Card y su ciclo de vida.
 * **ReAct = acciones internas de un agente** (Decidir → Ejecutar herramienta Java → Observar → Continuar o finalizar). Lo usan el **investigador** (`inspect_domain`, `check_registry`, `query_advisory`) y el **auditor** (`check_contradictions`, `check_source_coverage`, `request_verification`); el **visual** mantiene una extracción estructurada en una sola llamada.
-* El motor es `ReactLoop` (sin framework; en `shared-contracts` para Core y una copia propia en `agent-auditor`): máximo de pasos (`agent.react.max-steps`: 10 investigador, 6 auditor), corta acciones repetidas y no puede ciclar. Los argumentos de las herramientas son **números de afirmación**, nunca texto libre del modelo (una evidencia hostil no puede dirigir una herramienta). El boletín de alertas (`query_advisory`) se consulta desde la ronda 1 con `investigation.sources=todas` (por defecto); con `basicas` solo cuando el auditor lo pide (compuerta de corroboración, el comportamiento de la arquitectura original).
+* El motor es `ReactLoop` (sin framework; en `shared-contracts` para Nexo y una copia propia en `agent-auditor`): máximo de pasos (`agent.react.max-steps`: 10 investigador, 6 auditor), corta acciones repetidas y no puede ciclar. Los argumentos de las herramientas son **números de afirmación**, nunca texto libre del modelo (una evidencia hostil no puede dirigir una herramienta). El boletín de alertas (`query_advisory`) se consulta desde la ronda 1 con `investigation.sources=todas` (por defecto); con `basicas` solo cuando el auditor lo pide (compuerta de corroboración, el comportamiento de la arquitectura original).
 * Cada paso (objetivo operativo, herramienta, observación, duración, origen `MODEL`/`GUARD`) se publica **en vivo como estado intermedio de la tarea A2A**, el coordinador lo persiste como evento `TOOL_CALL` y la interfaz lo muestra por SSE (etapa 3 y Inspector A2A). No se expone razonamiento privado del modelo.
 
 ## Interfaz: Inicio, investigación por etapas y, por caso, Inspector A2A y Comparar
 
-* **Inicio:** presentación breve del equipo (capacidades internas y el agente A2A) con su disponibilidad, botón principal «Iniciar investigación» e investigaciones recientes. Cada caso muestra su riesgo cuando ya terminó. Puertos, endpoints y Agent Cards están en el Inspector A2A.
+* **Inicio:** presentación breve del equipo (los tres agentes A2A) con su disponibilidad, botón principal «Iniciar investigación» e investigaciones recientes. Cada caso muestra su riesgo cuando ya terminó. Puertos, endpoints y Agent Cards están en el Inspector A2A.
 * **Investigación por etapas (única vista del caso):** Evidencia → Extracción → Investigación y auditoría → Resultado, con estados pendiente / en curso / completada y la etapa seleccionada resaltada. Etapa 1: una sola evidencia por investigación (formulario solo mientras no hay ninguna). Etapa 2: evidencia ampliada y elementos extraídos agrupados por categoría (enlaces y solicitudes de credenciales resaltados). Etapa 3 (colaboración A2A completa, incluida la auditoría de Argos y las nuevas rondas): los tres agentes + coordinador, la conversación con separador de ronda y «Hallazgos clave» con la contradicción principal; al seleccionar un agente se ven sus herramientas Java y pasos ReAct (Gemma decidió / Java completó).
 * **Conversación entre agentes:** en las etapas 2 y 3 los agentes «hablan» (burbujas con avatar, indicador «escribiendo…» mientras trabajan). Las frases son plantillas deterministas (`visual/dialogue.js`) construidas con los eventos reales; no usan Gemma ni inventan datos. La etapa 5 añade «¿Qué pasó?» con un resumen por agente.
 * **Una sola evidencia por investigación (regla de negocio):** el backend rechaza con 409 una segunda evidencia en el mismo caso; para cambiarla se elimina la actual y se sube otra. (`evidence.max-per-case` / `EVIDENCE_MAX_PER_CASE` lo sube solo para los experimentos de evaluación con varias evidencias relacionadas.) El formulario de carga solo aparece mientras el caso no tiene evidencia.
@@ -149,7 +150,7 @@ powershell -File scripts\e2e-demo.ps1             # e2e REAL con Gemma + A2A (re
 |---|---|
 | `shared-contracts` | serialización de contratos A2A (fechas, enums, desconocidos) |
 | `agent-auditor` | contradicciones, evidencia insuficiente, límite de rondas, **servidor A2A real**, arquitectura, **contrato `audit/v1`** y `ReactLoop` propio |
-| `app-core` | `ArchitectureRulesTest` (11 reglas + centinelas) y `FeatureArchitectureTest` (garantías de `extraction` y `verification`), validación Java de la extracción, políticas de hallazgos y herramientas (antes en los agentes), gateway híbrido, opciones de ejecución, contrato `audit/v1`, validación de archivos y path traversal, SQLite real, REST Assured, SSE, coordinador (rechazo del auditor → reinvestigación, reintentos, agente caído, parciales), gateway A2A contra agentes inexistentes |
+| `app-core` | `ArchitectureRulesTest` (11 reglas + centinelas), opciones de ejecución, contrato `audit/v1`, validación de archivos y path traversal, SQLite real, REST Assured, SSE, coordinador (rechazo del auditor → reinvestigación, reintentos, agente caído, parciales), gateway A2A contra agentes inexistentes |
 
 Honestidad sobre las pruebas: en `app-core` el coordinador se prueba con un **doble de prueba** del puerto `AgentGateway`
 (`ScriptedAgentGateway`, solo en `src/test`) para poder forzar fallos y rondas sin Gemma. **La integración real con
@@ -201,8 +202,10 @@ rondas máximas 3, reintentos 2) y límites (`scam.limits.*`: 8 MB por archivo, 
 devfest-multiagent/
 ├── pom.xml                 BOM y versiones
 ├── shared-contracts/       records JSON de Core (sin framework) y ReactLoop
+├── agent-visual/           Lumen: extracción con Gemma multimodal + servidor A2A (:8081)
+├── agent-investigator/     Nexo: investigación ReAct con herramientas Java + servidor A2A (:8082)
 ├── agent-auditor/          Argos: reglas de auditoría + servidor A2A (:8083), con sus propios tipos de contrato
-├── app-core/               API REST, SSE, coordinador, extracción e investigación integradas, SQLite, frontend (:8080)
+├── app-core/               API REST, SSE, coordinador, cliente A2A, SQLite, frontend (:8080)
 ├── contracts/audit/v1/     contrato JSON entre Core y Argos (los prueban ambos lados)
 ├── demo/                   evidencias de ejemplo y el auditor alternativo en Python (prueba de sustitución)
 ├── evaluacion/             medición: línea base, comparación de tres niveles, independencia de Argos
@@ -221,7 +224,7 @@ Ver [`evaluacion/README.md`](evaluacion/README.md). Resumen de las fases, con su
 | Fase | Qué se hizo | Documento |
 |---|---|---|
 | A | Línea base de la arquitectura original (etiqueta `arquitectura-3-agentes`) | `evaluacion/linea-base.md` |
-| B | Lumen y Nexo integrados en Core; Core reproduce los resultados originales | `evaluacion/fase-b.md` |
+| B | Variante con Lumen y Nexo integrados en Core (rama `evolucion/monolito-a2a`): mismos resultados y misma latencia que la original | `evaluacion/fase-b.md` |
 | C | Argos con contrato propio y pruebas de contrato en ambos lados | `contracts/audit/v1/README.md` |
 | D | Caída, reconexión y sustitución de Argos por un auditor en Python sin recompilar Core | `evaluacion/fase-d.md` |
 | E | Gemma sola, investigador e investigador + Argos con las mismas evidencias | `evaluacion/comparacion-fase-e.md` |
