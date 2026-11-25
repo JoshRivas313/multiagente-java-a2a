@@ -158,6 +158,36 @@ export function teamState(runs, findings, caseStatus) {
     sources: sources.size, steps: run.steps, rounds: run.rounds, assessment: run.assessment, limitations: run.limitations, errors: run.errors, config: run.config, auditor: run.auditor };
 }
 
+const SOURCE_LABEL = { ADVISORY_FEED: 'Boletín de alertas', OFFICIAL_REGISTRY: 'Registro oficial', LEXICAL_ANALYSIS: 'Análisis léxico', LOCAL_HEURISTICS: 'Reglas locales' };
+const SOURCE_PRIORITY = ['ADVISORY_FEED', 'OFFICIAL_REGISTRY', 'LEXICAL_ANALYSIS'];
+const STATUS_RANK = { REFUTED: 0, SUSPICIOUS: 1, CONFIRMED: 2 };
+const CHECKABLE = new Set(['URL', 'OFFICIAL_ASSERTION', 'SENDER', 'ORGANIZATION']);
+
+/**
+ * Lo que el equipo comprobó con fuentes, separado de lo que no pudo verificar. Solo datos registrados en los hallazgos de la ejecucion:
+ * `checked` (estado distinto de UNVERIFIABLE, con la fuente que mas pesa y la explicacion del hallazgo), `unverified` (sujetos sin fuente que los
+ * cubra) y `signals` (patrones del texto evaluados por reglas locales, que no son una verificacion externa). Ordenado: refutado, sospechoso, confirmado.
+ */
+export function verifiedFacts(findings, run) {
+  const out = { checked: [], unverified: [], signals: 0 };
+  if (!run) return out;
+  const mine = (findings || []).filter((f) => f.investigationId === (run.findingsRunId || run.id));
+  const seen = new Set();
+  for (const f of mine) {
+    if (!CHECKABLE.has(f.claimType)) { out.signals += 1; continue; }
+    const k = `${f.claimType}|${(f.subject || '').toLowerCase()}|${f.status}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (f.status === 'UNVERIFIABLE') { out.unverified.push({ subject: f.subject || '—', text: f.explanation || '' }); continue; }
+    const srcs = f.sources || [];
+    const best = SOURCE_PRIORITY.map((id) => srcs.find((s) => s.sourceId === id)).find(Boolean) || srcs[0] || null;
+    out.checked.push({ subject: f.subject || '—', status: f.status, risk: f.risk, claimType: f.claimType, text: f.explanation || '',
+      source: best ? (SOURCE_LABEL[best.sourceId] || best.sourceId) : null, sourceDetail: best && best.detail ? best.detail : null });
+  }
+  out.checked.sort((a, b) => (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9));
+  return out;
+}
+
 /** Estado del lado de Gemma sola. 'insufficient' = no hay evidencia; 'blocked' = hay una investigacion en curso (falsearia los tiempos). */
 export function soloState({ busy, solo, error, hasEvidence, caseRunning }) {
   if (busy) return 'running';

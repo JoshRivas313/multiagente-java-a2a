@@ -3,10 +3,10 @@
 //  02 - Una ejecucion contra otra (que tan consistente es repetir la investigacion).
 // No declara ganadores ni calcula puntajes: muestra lo medido, lo que cada enfoque puede verificar y sus limites.
 import { api } from '../api.js';
-import { el, clear, icon, riskChip, statusChip, VERDICT, fmtDateTime, fmtBytes } from '../ui.js';
+import { el, clear, icon, riskChip, statusChip, VERDICT, CLAIM_TYPES, fmtDateTime, fmtBytes } from '../ui.js';
 import { displayName, character } from '../visual/agents.js';
 import { fmtMs } from '../visual/components.js';
-import { buildRuns, diffRuns, teamState, soloState, compareApproaches, configLabel } from '../visual/compare.js';
+import { buildRuns, diffRuns, teamState, soloState, compareApproaches, configLabel, verifiedFacts } from '../visual/compare.js';
 import { caseHeader } from './casenav.js';
 
 const AGENTS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
@@ -127,8 +127,17 @@ export async function renderCompare(root, caseId) {
     else if (s === 'running') evaluation = el('div', { class: 'cmp-empty', role: 'status' }, el('span', { class: 'cmp-spin', 'aria-hidden': 'true' }), el('p', { class: 'cmp-empty-t', text: 'Investigación en curso' }), el('p', { class: 'cmp-empty-d', text: 'Esta vista se actualiza sola al terminar.' }));
     else if (s === 'error') evaluation = el('div', { class: 'space-y-2' }, el('p', { class: 'text-lg font-bold text-bad', role: 'alert', text: 'La investigación terminó con error.' }),
       team.errors && team.errors.length ? el('details', { class: 'text-sm' }, el('summary', { class: 'cursor-pointer font-semibold', text: 'Detalle técnico' }), el('p', { class: 'mt-1 break-words font-mono', text: team.errors[0] })) : null);
-    else evaluation = el('div', { class: 'space-y-2' }, el('div', { class: 'cmp-risk' }, riskChip(team.risk), s === 'partial' ? el('span', { class: 'chip chip-warn', text: 'parcial' }) : null),
-      team.assessment ? el('p', { class: 'cmp-just', text: team.assessment }) : null);
+    else {
+      // Lo primero que se ve es lo que el equipo comprobó (sujeto, estado y fuente); el texto redactado por el modelo queda como detalle.
+      const facts = verifiedFacts(ui.report.findings, team.run);
+      evaluation = el('div', { class: 'space-y-2' }, el('div', { class: 'cmp-risk' }, riskChip(team.risk), s === 'partial' ? el('span', { class: 'chip chip-warn', text: 'parcial' }) : null),
+        facts.checked.length
+          ? el('ul', { class: 'space-y-1', 'aria-label': 'Lo que el equipo comprobó' }, facts.checked.slice(0, 3).map((f) => el('li', { class: 'flex flex-wrap items-center gap-2 text-sm' },
+            statusChip(f.status), el('span', { class: 'text-muted', text: `${CLAIM_TYPES[f.claimType] || f.claimType}:` }), el('span', { class: 'break-words font-semibold', text: f.subject }), f.source ? el('span', { class: 'text-muted', text: `· ${f.source}` }) : null)))
+          : null,
+        facts.checked.length > 3 ? el('p', { class: 'text-sm text-muted', text: `y ${facts.checked.length - 3} más en «Qué comprobó cada enfoque»` }) : null,
+        team.assessment ? el('details', { class: 'text-sm' }, el('summary', { class: 'cursor-pointer font-semibold', text: 'Valoración redactada por el modelo' }), el('p', { class: 'cmp-just mt-1', text: team.assessment })) : null);
+    }
     const has = s === 'completed' || s === 'partial';
     return panel({
       kind: 'team', title: 'Equipo Rastro', sub: AGENTS.map((id) => displayName(id)).join(' · '), visuals, status: TEAM_STATUS[s], evaluation,
@@ -175,6 +184,38 @@ export async function renderCompare(root, caseId) {
       footer });
   }
 
+  /**
+   * Que comprobó cada enfoque. El equipo: hallazgos con la fuente concreta que los respalda. Gemma sola: lo que afirma, que no se contrastó
+   * con ninguna fuente. Sin ganador: que se cite una fuente no prueba mayor acierto (las fuentes son datos locales de demostracion).
+   */
+  function checkedBlock(team, ss) {
+    if (!(team.state === 'completed' || team.state === 'partial')) return null;
+    const facts = verifiedFacts(ui.report.findings, team.run);
+    const solo = ui.solo;
+    const teamSide = el('article', { class: 'cmp-panel', 'data-kind': 'team', 'aria-label': 'Lo que comprobó el equipo' },
+      el('h4', { class: 'cmp-sub-title', text: `Equipo Rastro · comprobó (${facts.checked.length})` }),
+      facts.checked.length
+        ? el('ul', { class: 'space-y-3' }, facts.checked.map((f) => el('li', { class: 'space-y-1' },
+          el('div', { class: 'flex flex-wrap items-center gap-2 text-sm' }, statusChip(f.status), el('span', { class: 'text-muted', text: `${CLAIM_TYPES[f.claimType] || f.claimType}:` }), el('span', { class: 'break-words font-semibold', text: f.subject })),
+          f.source ? el('p', { class: 'text-sm text-muted', text: `Fuente: ${f.source}${f.sourceDetail ? ` — ${f.sourceDetail}` : ''}` }) : null,
+          f.text ? el('p', { class: 'text-sm', text: f.text }) : null)))
+        : el('p', { class: 'text-sm text-muted', text: 'Ningún enlace, remitente ni organización pudo contrastarse con una fuente.' }),
+      facts.unverified.length ? el('div', { class: 'space-y-1' }, el('p', { class: 'text-sm font-bold', text: `No pudo verificar (${facts.unverified.length})` }),
+        el('ul', { class: 'list-disc pl-5 text-sm' }, facts.unverified.map((u) => el('li', { class: 'break-words', text: u.subject })))) : null,
+      facts.signals ? el('p', { class: 'text-sm text-muted', text: `Además, ${facts.signals} señal${facts.signals === 1 ? '' : 'es'} del texto evaluada${facts.signals === 1 ? '' : 's'} por reglas locales (no es una verificación externa).` }) : null);
+    const soloSide = el('article', { class: 'cmp-panel', 'data-kind': 'solo', 'aria-label': 'Lo que afirma Gemma sola' },
+      el('h4', { class: 'cmp-sub-title', text: 'Gemma sola · afirma sin comprobar' }),
+      ss === 'completed'
+        ? el('div', { class: 'space-y-2' },
+          el('ul', { class: 'list-disc pl-5 text-sm' }, [solo.summary, ...(solo.reasons || [])].filter(Boolean).map((r) => el('li', { class: 'break-words', text: r }))),
+          el('p', { class: 'text-sm text-muted', text: 'Ninguna de estas afirmaciones se contrastó con una fuente. Pueden ser correctas, pero no se pueden verificar.' }))
+        : el('p', { class: 'text-sm text-muted', text: 'Ejecuta «Analizar con una IA sola» para ver qué afirma el modelo con la misma evidencia.' }));
+    return el('section', { class: 'space-y-3', 'aria-label': 'Qué comprobó cada enfoque' },
+      el('h4', { class: 'cmp-sub-title', text: 'Qué comprobó cada enfoque' }),
+      el('div', { class: 'cmp-panels' }, teamSide, soloSide),
+      el('p', { class: 'cmp-note', text: 'Que el equipo cite una fuente no prueba que acierte más: las fuentes son datos locales de demostración. Lo que permite es comprobar cada afirmación, y saber cuáles no pudo verificar.' }));
+  }
+
   function approachesTable(team, solo) {
     const c = compareApproaches(team, solo);
     if (!c) return null;
@@ -210,6 +251,7 @@ export async function renderCompare(root, caseId) {
       expHeader('01', 'Equipo de agentes vs. una IA sola', '¿Qué cambia cuando varios agentes colaboran para investigar una misma evidencia?'),
       el('p', { class: 'cmp-condition', role: 'note' }, el('strong', { text: 'Condiciones: ' }), 'Gemma sola analiza la evidencia sin herramientas externas ni auditoría. Rastro utiliza agentes especializados y verificaciones Java.'),
       el('div', { class: 'cmp-panels' }, teamPanel(team), soloPanel(ss)),
+      checkedBlock(team, ss),
       ss === 'completed' ? approachesTable(team, ui.solo) : null);
   }
 

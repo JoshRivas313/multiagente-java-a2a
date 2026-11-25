@@ -635,3 +635,32 @@ test('reauditoria: audita el expediente y la evidencia de la ejecucion anterior 
   assert.equal(t.findings, 1);
   assert.equal(t.sources, 1);
 });
+
+import { verifiedFacts } from '../../app-core/src/main/resources/META-INF/resources/assets/js/visual/compare.js';
+
+test('verifiedFacts: separa lo comprobado con fuente, lo no verificable y las senales por reglas locales', () => {
+  const src = (sourceId, detail) => ({ sourceId, name: sourceId, detail });
+  const f = (claimType, subject, status, sources, extra = {}) => ({ investigationId: 'A', claimType, subject, status, risk: 'HIGH', explanation: `exp ${subject}`, sources, ...extra });
+  const findings = [
+    f('URL', 'dominio.com', 'REFUTED', [src('LEXICAL_ANALYSIS', ''), src('OFFICIAL_REGISTRY', 'No figura'), src('ADVISORY_FEED', 'Alerta ADV-1 encontrada')]),
+    f('URL', 'dominio.com', 'REFUTED', []),                                   // duplicado (otra evidencia): no se cuenta dos veces
+    f('SENDER', '+51 999', 'SUSPICIOUS', [src('OFFICIAL_REGISTRY', 'No es remitente oficial')]),
+    f('ORGANIZATION', 'Banco Andino', 'UNVERIFIABLE', []),
+    f('URGENCY', 'URGENCY', 'SUSPICIOUS', [src('LOCAL_HEURISTICS', '')]),
+    { ...f('URL', 'otra-ejecucion.com', 'REFUTED', []), investigationId: 'B' },    // de otra ejecucion: se ignora
+  ];
+  const r = verifiedFacts(findings, { id: 'A' });
+  assert.deepEqual(r.checked.map((x) => `${x.subject}:${x.status}`), ['dominio.com:REFUTED', '+51 999:SUSPICIOUS']);
+  assert.equal(r.checked[0].source, 'Boletín de alertas');                         // la fuente que mas pesa
+  assert.equal(r.checked[0].sourceDetail, 'Alerta ADV-1 encontrada');
+  assert.equal(r.checked[0].text, 'exp dominio.com');
+  assert.deepEqual(r.unverified.map((x) => x.subject), ['Banco Andino']);
+  assert.equal(r.signals, 1);                                                       // un patron del texto no es una verificacion externa
+});
+
+test('verifiedFacts: una reauditoria usa los hallazgos de la ejecucion anterior; sin ejecucion no inventa nada', () => {
+  const findings = [{ investigationId: 'A', claimType: 'URL', subject: 'x.com', status: 'CONFIRMED', sources: [] }];
+  assert.equal(verifiedFacts(findings, { id: 'B', findingsRunId: 'A' }).checked.length, 1);
+  assert.deepEqual(verifiedFacts(findings, null), { checked: [], unverified: [], signals: 0 });
+  assert.deepEqual(verifiedFacts(null, { id: 'A' }), { checked: [], unverified: [], signals: 0 });
+});
