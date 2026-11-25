@@ -1,0 +1,149 @@
+{
+  "generado": "2026-11-25T01:32:42.782188+00:00",
+  "caso": "R5",
+  "params": "fuentes=basicas",
+  "core_al_empezar": {
+    "pid_y_inicio": "26356|2026-11-24T20:12:15.0084833-05:00",
+    "sha256_jar": "dbbbce01cf357267"
+  },
+  "core_al_terminar": {
+    "pid_y_inicio": "26356|2026-11-24T20:12:15.0084833-05:00",
+    "sha256_jar": "dbbbce01cf357267"
+  },
+  "core_sin_reiniciar_ni_recompilar": true,
+  "agent_cards": {
+    "argos": {
+      "version": "1.0.0",
+      "skills": [
+        "audit-findings"
+      ],
+      "protocolo": "0.3.0",
+      "segundos_en_estar_listo": 4.0
+    },
+    "alternativo": {
+      "nombre": "Auditor alternativo (Python)",
+      "version": "0.1.0",
+      "skills": [
+        "audit-findings"
+      ],
+      "protocolo": "0.3.0",
+      "segundos_en_estar_listo": 0.5
+    }
+  },
+  "escenarios": [
+    {
+      "escenario": "1 normal (Argos)",
+      "estado": "COMPLETED",
+      "veredicto": "ACCEPTED",
+      "rondas": 2,
+      "riesgo": "MEDIUM",
+      "duracion_total_s": 75.8,
+      "auditor_informado": "argos 1.0.0 · audit-policy/2026.11",
+      "auditorias_completadas": 2,
+      "eventos_de_error": 0,
+      "primer_error": null,
+      "agente_auditor_segun_core": {
+        "disponible": true,
+        "nombre": "Agente auditor",
+        "url": "http://127.0.0.1:8083"
+      },
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "evaluacion": "El resultado de la revisión indica que, aunque el canal de comunicación parece oficial, hay elementos que generan cierta preocupación. Se observa una solicitud urgente y un enlace que requiere más atención. Por lo tanto, el nivel de riesgo se mantiene en medio.",
+      "notas": "Argos A2A en linea."
+    },
+    {
+      "escenario": "2 caida (sin Argos)",
+      "estado": "PARTIAL",
+      "veredicto": null,
+      "rondas": 1,
+      "riesgo": "MEDIUM",
+      "duracion_total_s": 30.6,
+      "auditor_informado": null,
+      "auditorias_completadas": 0,
+      "eventos_de_error": 4,
+      "primer_error": "El agente auditor-agent no esta disponible (intento 1 de 3).",
+      "agente_auditor_segun_core": {
+        "disponible": false,
+        "nombre": "auditor-agent",
+        "url": "http://127.0.0.1:8083"
+      },
+      "limitaciones": [
+        "Sin auditoria independiente de las conclusiones."
+      ],
+      "evaluacion": "Resultado parcial: los hallazgos no fueron auditados porque el agente auditor no estuvo disponible.",
+      "notas": "Argos detenido: Core reintenta y declara el resultado parcial."
+    },
+    {
+      "escenario": "3 reconexion (Argos de nuevo)",
+      "estado": "COMPLETED",
+      "veredicto": "ACCEPTED",
+      "rondas": 2,
+      "riesgo": "MEDIUM",
+      "duracion_total_s": 71.4,
+      "auditor_informado": "argos 1.0.0 · audit-policy/2026.11",
+      "auditorias_completadas": 2,
+      "eventos_de_error": 0,
+      "primer_error": null,
+      "agente_auditor_segun_core": {
+        "disponible": true,
+        "nombre": "Agente auditor",
+        "url": "http://127.0.0.1:8083"
+      },
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "evaluacion": "El resultado de la revisión indica que, aunque el canal de comunicación parece oficial, hay elementos que generan cierta preocupación. Se observa una solicitud urgente y un enlace que requiere más atención. Por lo tanto, el nivel de riesgo se mantiene en medio.",
+      "notas": "Argos tardo 4.0 s en publicar su Agent Card; Core no se reinicio."
+    },
+    {
+      "escenario": "4 sustitucion (auditor alternativo en Python)",
+      "estado": "COMPLETED",
+      "veredicto": "ACCEPTED",
+      "rondas": 1,
+      "riesgo": "MEDIUM",
+      "duracion_total_s": 26.5,
+      "auditor_informado": "auditor-alternativo 0.1.0 (python) · politica simple/1",
+      "auditorias_completadas": 1,
+      "eventos_de_error": 0,
+      "primer_error": null,
+      "agente_auditor_segun_core": {
+        "disponible": true,
+        "nombre": "Auditor alternativo (Python)",
+        "url": "http://127.0.0.1:8083"
+      },
+      "limitaciones": [
+        "Auditor alternativo sin modelo de lenguaje: no detecta contradicciones entre evidencias.",
+        "Las fuentes son locales y controladas para la demostracion."
+      ],
+      "evaluacion": "Auditoria simple: 3 hallazgo(s), riesgo global MEDIUM, veredicto ACCEPTED.",
+      "notas": "Otro lenguaje, sin codigo compartido, mismo puerto y mismo contrato; Core sin recompilar."
+    },
+    {
+      "escenario": "5 regreso (Argos)",
+      "estado": "COMPLETED",
+      "veredicto": "ACCEPTED",
+      "rondas": 2,
+      "riesgo": "MEDIUM",
+      "duracion_total_s": 71.2,
+      "auditor_informado": "argos 1.0.0 · audit-policy/2026.11",
+      "auditorias_completadas": 2,
+      "eventos_de_error": 0,
+      "primer_error": null,
+      "agente_auditor_segun_core": {
+        "disponible": true,
+        "nombre": "Agente auditor",
+        "url": "http://127.0.0.1:8083"
+      },
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "evaluacion": "El resultado de la revisión indica que, aunque el canal de comunicación parece oficial, hay elementos que generan cierta preocupación. Se observa una solicitud urgente y un enlace que requiere más atención. Por lo tanto, el nivel de riesgo general se mantiene en medio.",
+      "notas": "Se restituye Argos."
+    }
+  ]
+}
