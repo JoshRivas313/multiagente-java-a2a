@@ -10,8 +10,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.ClaimToInvestigate;
 import pe.devfest.scam.contracts.ClaimType;
@@ -24,14 +24,14 @@ import pe.devfest.scam.investigator.support.FakeReActPlanner;
 import pe.devfest.scam.investigator.support.FakeSummaryModel;
 
 /** ReAct del investigador: el "modelo" (guion) decide, las herramientas Java reales ejecutan y observan. */
-@QuarkusTest
+@SpringBootTest(properties = "agent.public-url=http://127.0.0.1:18082")
 class ReactInvestigationTest {
 
     private static final String URL = "https://bancoandino-validar.com/acceso";
 
-    @Inject ClaimInvestigationUseCase useCase;
-    @Inject FakeReActPlanner planner;
-    @Inject FakeSummaryModel summaryModel;
+    @Autowired ClaimInvestigationUseCase useCase;
+    @Autowired FakeReActPlanner planner;
+    @Autowired FakeSummaryModel summaryModel;
 
     @BeforeEach
     @AfterEach

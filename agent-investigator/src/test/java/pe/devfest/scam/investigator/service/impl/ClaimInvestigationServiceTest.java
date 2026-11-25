@@ -9,8 +9,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.ClaimToInvestigate;
 import pe.devfest.scam.contracts.ClaimType;
@@ -23,11 +23,11 @@ import pe.devfest.scam.investigator.service.ClaimInvestigationUseCase;
 import pe.devfest.scam.investigator.support.FakeSummaryModel;
 
 /** Investigacion con las herramientas reales y las fuentes locales controladas (registro + boletin). */
-@QuarkusTest
+@SpringBootTest(properties = "agent.public-url=http://127.0.0.1:18082")
 class ClaimInvestigationServiceTest {
 
-    @Inject ClaimInvestigationUseCase useCase;
-    @Inject FakeSummaryModel summaryModel;
+    @Autowired ClaimInvestigationUseCase useCase;
+    @Autowired FakeSummaryModel summaryModel;
 
     @BeforeEach
     void reset() {

@@ -6,13 +6,13 @@ import java.util.List;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import jakarta.enterprise.context.ApplicationScoped;
 import pe.devfest.scam.contracts.Json;
 import pe.devfest.scam.investigator.model.OrganizationRecord;
 import pe.devfest.scam.investigator.service.OfficialRegistryPort;
+import org.springframework.stereotype.Component;
 
 /** Registro autorizado local (sources/official-registry.json). Es una fuente controlada de demostracion. */
-@ApplicationScoped
+@Component
 public class JsonOfficialRegistry implements OfficialRegistryPort {
 
     record RegistryFile(String sourceName, List<OrganizationRecord> organizations) {

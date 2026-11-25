@@ -9,19 +9,19 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.VerificationRecord;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /** Ejecuta herramientas con limite de tiempo y deja un registro por cada llamada. */
-@ApplicationScoped
+@Component
 public class ToolRunner {
 
     static final Duration LIMIT = Duration.ofSeconds(3);
 
     private final Clock clock;
 
-    @Inject
+    @Autowired
     public ToolRunner(Clock clock) {
         this.clock = clock;
     }

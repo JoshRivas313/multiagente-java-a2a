@@ -1,8 +1,8 @@
 <#
   Arranca todo el sistema en local (Windows / PowerShell):
     1. Ollama en CPU en el puerto 11435 (si no esta ya levantado)
-    2. agent-visual (8081), agent-investigator (8082), agent-auditor (8083)
-    3. app-core (8080) -> http://127.0.0.1:8080
+    2. Lumen = agent-visual (8081), Nexo = agent-investigator (8082), Argos = agent-auditor (8083)  [Spring Boot + Spring AI]
+    3. app-core (8080) [Quarkus] -> http://127.0.0.1:8080
 
   Requisitos: haber ejecutado antes  mvn -DskipTests package   y tener el modelo  gemma4:e2b  en Ollama.
   Uso:  powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 [-Model gemma4:e2b] [-SkipOllama]
@@ -46,15 +46,16 @@ if (-not $SkipOllama) {
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:$OllamaPort"
 $env:OLLAMA_MODEL = $Model
 
+# Los tres agentes son Spring Boot (jar ejecutable en target\<modulo>-1.0.0-SNAPSHOT.jar); Core es Quarkus (target\quarkus-app\quarkus-run.jar).
 $services = @(
-  @{ Name = 'agent-visual';       Port = 8081; Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
-  @{ Name = 'agent-investigator'; Port = 8082; Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' },
-  @{ Name = 'agent-auditor';      Port = 8083; Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
-  @{ Name = 'app-core';           Port = 8080; Health = 'http://127.0.0.1:8080/api/agents' }
+  @{ Name = 'agent-visual';       Port = 8081; Spring = $true;  Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
+  @{ Name = 'agent-investigator'; Port = 8082; Spring = $true;  Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' },
+  @{ Name = 'agent-auditor';      Port = 8083; Spring = $true;  Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
+  @{ Name = 'app-core';           Port = 8080; Spring = $false; Health = 'http://127.0.0.1:8080/api/agents' }
 )
 foreach ($s in $services) {
   if (Test-Url $s.Health) { Write-Host "$($s.Name) ya esta en ejecucion"; continue }
-  $jar = Join-Path $root "$($s.Name)\target\quarkus-app\quarkus-run.jar"
+  $jar = if ($s.Spring) { Join-Path $root "$($s.Name)\target\$($s.Name)-1.0.0-SNAPSHOT.jar" } else { Join-Path $root "$($s.Name)\target\quarkus-app\quarkus-run.jar" }
   if (-not (Test-Path $jar)) { throw "Falta $jar. Ejecuta primero: mvn -DskipTests package" }
   Write-Host "Iniciando $($s.Name) ..."
   Start-Process -FilePath 'java' -ArgumentList @('-jar', $jar) -WorkingDirectory $root -WindowStyle Hidden `

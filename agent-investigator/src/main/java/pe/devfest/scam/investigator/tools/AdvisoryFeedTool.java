@@ -2,19 +2,19 @@ package pe.devfest.scam.investigator.tools;
 
 import java.util.Optional;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.investigator.model.AdvisoryEntry;
 import pe.devfest.scam.investigator.service.AdvisoryFeedPort;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /** Segunda fuente autorizada: solo se consulta cuando el auditor la solicita (o en rondas posteriores). */
-@ApplicationScoped
+@Component
 public class AdvisoryFeedTool {
 
     private final AdvisoryFeedPort feed;
     private final ToolRunner runner;
 
-    @Inject
+    @Autowired
     public AdvisoryFeedTool(AdvisoryFeedPort feed, ToolRunner runner) {
         this.feed = feed;
         this.runner = runner;

@@ -7,13 +7,13 @@ import java.util.Optional;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import jakarta.enterprise.context.ApplicationScoped;
 import pe.devfest.scam.contracts.Json;
 import pe.devfest.scam.investigator.model.AdvisoryEntry;
 import pe.devfest.scam.investigator.service.AdvisoryFeedPort;
+import org.springframework.stereotype.Component;
 
 /** Boletin de alertas local (sources/advisories.json). Es una fuente controlada de demostracion. */
-@ApplicationScoped
+@Component
 public class JsonAdvisoryFeed implements AdvisoryFeedPort {
 
     record AdvisoryFile(String sourceName, List<AdvisoryEntry> entries) {

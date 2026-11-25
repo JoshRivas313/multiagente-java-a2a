@@ -10,10 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.ClaimToInvestigate;
 import pe.devfest.scam.contracts.ClaimType;
@@ -45,6 +42,9 @@ import pe.devfest.scam.investigator.tools.InvestigationToolbox.ClaimState;
 import pe.devfest.scam.investigator.tools.OfficialRegistryTool;
 import pe.devfest.scam.react.ReactLoop;
 import pe.devfest.scam.react.ReactLoop.Observation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * Investigador con ciclo ReAct: Gemma elige la herramienta siguiente, Java la ejecuta de verdad y devuelve la observacion.
@@ -52,7 +52,7 @@ import pe.devfest.scam.react.ReactLoop.Observation;
  * sobre las observaciones reales. Si el modelo no pide una verificacion obligatoria, Java la completa y lo registra
  * como paso de origen GUARD; asi ninguna afirmacion queda sin verificar y el origen de cada accion es auditable.
  */
-@ApplicationScoped
+@Component
 public class ClaimInvestigationService implements ClaimInvestigationUseCase {
 
     static final int MAX_CLAIMS = 50;
@@ -65,10 +65,10 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
     private final Clock clock;
     private final int maxSteps;
 
-    @Inject
+    @Autowired
     public ClaimInvestigationService(DomainInspectionTool domainTool, OfficialRegistryTool registryTool, AdvisoryFeedTool advisoryTool,
             SummaryModelPort summaryModel, ReActPlannerPort planner, Clock clock,
-            @ConfigProperty(name = "agent.react.max-steps", defaultValue = "10") int maxSteps) {
+            @Value("${agent.react.max-steps:10}") int maxSteps) {
         this.domainTool = domainTool;
         this.registryTool = registryTool;
         this.advisoryTool = advisoryTool;

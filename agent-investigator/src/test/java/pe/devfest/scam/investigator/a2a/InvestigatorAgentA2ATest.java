@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 
 import io.a2a.spec.TaskState;
 import io.a2a.spec.TextPart;
-import io.quarkus.test.junit.QuarkusTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.ClaimToInvestigate;
 import pe.devfest.scam.contracts.ClaimType;
@@ -19,7 +20,7 @@ import pe.devfest.scam.contracts.VerificationStatus;
 import pe.devfest.scam.investigator.support.A2aTestClient;
 
 /** Contrato A2A real del agente investigador con el cliente oficial del SDK y las herramientas/fuentes reales. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {"server.port=18082", "agent.public-url=http://127.0.0.1:18082"})
 class InvestigatorAgentA2ATest {
 
     private static final String URL = "http://127.0.0.1:18082";
@@ -54,7 +55,7 @@ class InvestigatorAgentA2ATest {
         assertThat(task.getArtifacts().get(0).metadata()).containsEntry(AgentIds.META_CORRELATION, "case-1#r1");
     }
 
-    @jakarta.inject.Inject pe.devfest.scam.investigator.support.FakeReActPlanner planner;
+    @Autowired pe.devfest.scam.investigator.support.FakeReActPlanner planner;
 
     @Test
     void reactStepsTravelAsLiveA2AStatusUpdatesBeforeTheTaskCompletes() throws Exception {

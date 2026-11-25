@@ -1,17 +1,17 @@
 package pe.devfest.scam.investigator.tools;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.investigator.model.DomainAnalyzer;
 import pe.devfest.scam.investigator.model.HostAnalysis;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /** Inspeccion lexica de un enlace. No abre conexiones: nunca se navega a un enlace sospechoso. */
-@ApplicationScoped
+@Component
 public class DomainInspectionTool {
 
     private final ToolRunner runner;
 
-    @Inject
+    @Autowired
     public DomainInspectionTool(ToolRunner runner) {
         this.runner = runner;
     }

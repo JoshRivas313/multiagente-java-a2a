@@ -34,14 +34,14 @@ class AgentArchitectureTest {
     @Test
     void modelIsPureDomainLogic() {
         noClasses().that().resideInAPackage("..model..").should().dependOnClassesThat()
-                .resideInAnyPackage("jakarta..", "io.a2a..", "dev.langchain4j..", "io.quarkus..", "org.eclipse..", "..service..", "..tools..", "..ai..", "..a2a..").check(classes);
+                .resideInAnyPackage("jakarta..", "io.a2a..", "org.springframework..", "..service..", "..tools..", "..ai..", "..a2a..").check(classes);
     }
 
     @Test
     void externalSourcesAndModelsAreReachedThroughPorts() {
-        noClasses().that().resideInAPackage("..service.impl..").should().dependOnClassesThat().resideInAnyPackage("dev.langchain4j..", "..ai.impl..").check(classes);
-        noClasses().that().resideInAPackage("..tools..").should().dependOnClassesThat().resideInAnyPackage("..service.impl..", "..ai..", "dev.langchain4j..").check(classes);
-        noClasses().that().resideInAPackage("..a2a..").should().dependOnClassesThat().resideInAnyPackage("..service.impl..", "..tools..", "..ai..", "dev.langchain4j..").check(classes);
+        noClasses().that().resideInAPackage("..service.impl..").should().dependOnClassesThat().resideInAnyPackage("org.springframework.ai..", "..ai.impl..").check(classes);
+        noClasses().that().resideInAPackage("..tools..").should().dependOnClassesThat().resideInAnyPackage("..service.impl..", "..ai..", "org.springframework.ai..").check(classes);
+        noClasses().that().resideInAPackage("..a2a..").should().dependOnClassesThat().resideInAnyPackage("..service.impl..", "..tools..", "..ai..", "org.springframework.ai..").check(classes);
         classes().that().implement(pe.devfest.scam.investigator.service.ReActPlannerPort.class).should().resideInAPackage("..ai.impl..").check(classes);
         classes().that().implement(pe.devfest.scam.investigator.service.SummaryModelPort.class).should().resideInAPackage("..ai.impl..").check(classes);
         classes().that().implement(pe.devfest.scam.investigator.service.OfficialRegistryPort.class)

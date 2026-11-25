@@ -4,19 +4,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.investigator.model.OrganizationRecord;
 import pe.devfest.scam.investigator.service.OfficialRegistryPort;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /** Consulta al registro autorizado de canales oficiales. */
-@ApplicationScoped
+@Component
 public class OfficialRegistryTool {
 
     private final OfficialRegistryPort registry;
     private final ToolRunner runner;
 
-    @Inject
+    @Autowired
     public OfficialRegistryTool(OfficialRegistryPort registry, ToolRunner runner) {
         this.registry = registry;
         this.runner = runner;
