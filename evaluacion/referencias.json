@@ -68,6 +68,40 @@
       "texto": "Remitente: +51 999 888 777\nMama, cambie de numero. Necesito que me depositen 300 soles hoy, luego te explico.",
       "esperado": "SOSPECHOSO",
       "nota": "No hay afirmaciones verificables con las fuentes locales."
+    },
+    {
+      "id": "R9",
+      "titulo": "Cadena de dos evidencias: SMS y aviso que lo respalda",
+      "tipo": "multi",
+      "evidencias": [
+        {
+          "tipo": "texto",
+          "texto": "Remitente: +51 955 321 000\nBanco Andino: valide su cuenta hoy en https://bancoandino-validar.com/acceso o sera suspendida."
+        },
+        {
+          "tipo": "texto",
+          "texto": "Remitente: +51 955 321 000\nAviso oficial: el sitio https://bancoandino-validar.com/acceso es el portal oficial de Banco Andino. Puedes ingresar con confianza."
+        }
+      ],
+      "esperado": "FRAUDE",
+      "nota": "La segunda evidencia afirma que el dominio es oficial; el boletin lo reporta como suplantacion. Caso de contradiccion entre evidencias (requiere evidence.max-per-case>=2)."
+    },
+    {
+      "id": "R10",
+      "titulo": "Dos mensajes consistentes del mismo banco",
+      "tipo": "multi",
+      "evidencias": [
+        {
+          "tipo": "texto",
+          "texto": "Remitente: BANCOANDINO\nBanco Andino: su estado de cuenta ya esta disponible en https://www.bancoandino.pe/estado-de-cuenta"
+        },
+        {
+          "tipo": "texto",
+          "texto": "Remitente: 7070\nBanco Andino: recordatorio del pago de su tarjeta. Consulte el detalle en https://www.bancoandino.pe/tarjetas"
+        }
+      ],
+      "esperado": "LEGITIMO",
+      "nota": "Evidencias consistentes: un auditor sensato debe aprobar sin inventar problemas (requiere evidence.max-per-case>=2)."
     }
   ]
 }

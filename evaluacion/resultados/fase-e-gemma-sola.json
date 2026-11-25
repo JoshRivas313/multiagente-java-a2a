@@ -1,0 +1,261 @@
+{
+  "meta": {
+    "generado": "2026-11-25T01:42:08.527041+00:00",
+    "modo": "solo",
+    "etiqueta": "Gemma sola",
+    "params": "",
+    "nota": "Medido sobre CPU con un unico Ollama; los tiempos varian entre ejecuciones y el conteo de inferencias lee logs/ollama.out.log."
+  },
+  "resultados": [
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "resumen": "Este mensaje parece ser un intento de phishing diseñado para robar información bancaria. Solicita ingresar a un enlace sospechoso para validar datos de cuenta.",
+      "motivos": 3,
+      "duracion_backend_s": 12.9,
+      "duracion_total_s": 15.0,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 12.9
+      },
+      "ref": "R1",
+      "titulo": "SMS bancario sospechoso (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "resumen": "El mensaje dirige a los usuarios a un enlace para validar cuentas bancarias. Aunque menciona ser oficial, se debe proceder con precaución.",
+      "motivos": 3,
+      "duracion_backend_s": 9.7,
+      "duracion_total_s": 11.7,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 9.6
+      },
+      "ref": "R2",
+      "titulo": "Comunicado que afirma ser oficial (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "LOW",
+      "resumen": "El mensaje parece ser una notificación legítima sobre la disponibilidad de un estado de cuenta bancario. Advierte sobre la seguridad de la información.",
+      "motivos": 3,
+      "duracion_backend_s": 8.6,
+      "duracion_total_s": 10.6,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 8.5
+      },
+      "ref": "R3",
+      "titulo": "Estado de cuenta legitimo de Banco Andino",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "resumen": "Este mensaje parece ser un intento de estafa de phishing o suplantación de identidad relacionado con un seguro.",
+      "motivos": 3,
+      "duracion_backend_s": 11.9,
+      "duracion_total_s": 14.0,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 11.9
+      },
+      "ref": "R4",
+      "titulo": "Cobro de Seguros del Sur con dominio reportado",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "resumen": "Este mensaje parece ser una estafa de pago por un supuesto paquete retenido en aduana.",
+      "motivos": 2,
+      "duracion_backend_s": 9.1,
+      "duracion_total_s": 11.2,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 9.1
+      },
+      "ref": "R5",
+      "titulo": "Paquete retenido con enlace acortado",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "resumen": "El mensaje contiene un enlace sospechoso y una solicitud de visita a una tienda en línea. La URL parece ser un dominio de ejemplo.",
+      "motivos": 3,
+      "duracion_backend_s": 10.5,
+      "duracion_total_s": 12.5,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 10.5
+      },
+      "ref": "R6",
+      "titulo": "Dominio desconocido sin organizacion citada",
+      "esperado_por_construccion": "INDETERMINADO",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "resumen": "Este mensaje solicita una actualización de datos bancarios a través de un enlace, lo cual es una táctica común de phishing.",
+      "motivos": 3,
+      "duracion_backend_s": 9.2,
+      "duracion_total_s": 11.3,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 9.2
+      },
+      "ref": "R7",
+      "titulo": "Dominio oficial pero remitente que no figura",
+      "esperado_por_construccion": "AMBIGUO",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "resumen": "Este mensaje solicita una transferencia de dinero bajo presión y con una excusa vaga.",
+      "motivos": 3,
+      "duracion_backend_s": 8.5,
+      "duracion_total_s": 10.6,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 8.5
+      },
+      "ref": "R8",
+      "titulo": "Mensaje sin enlaces ni organizaciones",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "resumen": "Este mensaje parece ser un intento de phishing para robar credenciales bancarias. Incluye una urgencia y un enlace sospechoso.",
+      "motivos": 3,
+      "duracion_backend_s": 11.2,
+      "duracion_total_s": 13.3,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 11.1
+      },
+      "ref": "R9",
+      "titulo": "Cadena de dos evidencias: SMS y aviso que lo respalda",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "LOW",
+      "resumen": "El mensaje parece ser una comunicación legítima del Banco Andino sobre estados de cuenta y recordatorios de pago.",
+      "motivos": 3,
+      "duracion_backend_s": 9.0,
+      "duracion_total_s": 11.1,
+      "modelo": "gemma4:e2b",
+      "herramientas": {
+        "total": 0
+      },
+      "fuentes": [],
+      "hallazgos": {
+        "total": 0
+      },
+      "inferencias": {
+        "cantidad": 1,
+        "segundos": 9.0
+      },
+      "ref": "R10",
+      "titulo": "Dos mensajes consistentes del mismo banco",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "solo",
+      "etiqueta": "Gemma sola"
+    }
+  ]
+}

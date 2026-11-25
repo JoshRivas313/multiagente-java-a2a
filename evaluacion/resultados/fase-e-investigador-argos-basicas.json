@@ -1,0 +1,559 @@
+{
+  "meta": {
+    "generado": "2026-11-25T03:44:47.711846+00:00",
+    "modo": "team",
+    "etiqueta": "Investigador + Argos por A2A, fuentes basicas",
+    "params": "auditoria=true&fuentes=basicas",
+    "nota": "Medido sobre CPU con un unico Ollama; los tiempos varian entre ejecuciones y el conteo de inferencias lee logs/ollama.out.log."
+  },
+  "resultados": [
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 62.1,
+      "segundos_por_agente": {
+        "visual-agent": 6.2,
+        "investigator-agent": 31.7,
+        "auditor-agent": 24.1
+      },
+      "herramientas": {
+        "total": 15,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 5,
+        "repeticiones_evitadas": 3
+      },
+      "hallazgos": {
+        "total": 5,
+        "por_estado": {
+          "SUSPICIOUS": 3,
+          "UNVERIFIABLE": 1,
+          "REFUTED": 1
+        },
+        "por_riesgo": {
+          "MEDIUM": 3,
+          "UNKNOWN": 1,
+          "HIGH": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 1,
+      "errores": [],
+      "evaluacion": "El resultado de la revisión indica que, aunque el mensaje proviene de una fuente que parece oficial, hay varios elementos que generan preocupación. Debido a la solicitud de información y la naturaleza de la dirección web, se mantiene un nivel de riesgo alto.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 67.1,
+      "inferencias": {
+        "cantidad": 15,
+        "segundos": 61.7
+      },
+      "ref": "R1",
+      "titulo": "SMS bancario sospechoso (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 115.1,
+      "segundos_por_agente": {
+        "visual-agent": 8.5,
+        "investigator-agent": 70.7,
+        "auditor-agent": 35.8
+      },
+      "herramientas": {
+        "total": 28,
+        "propuestas_por_modelo": 19,
+        "completadas_por_java_guard": 9,
+        "repeticiones_evitadas": 3
+      },
+      "hallazgos": {
+        "total": 5,
+        "por_estado": {
+          "CONFIRMED": 1,
+          "UNVERIFIABLE": 1,
+          "REFUTED": 3
+        },
+        "por_riesgo": {
+          "LOW": 1,
+          "UNKNOWN": 1,
+          "HIGH": 3
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 3,
+      "errores": [],
+      "evaluacion": "Aunque el mensaje proviene de un banco conocido, hay problemas con la autenticidad de los enlaces proporcionados. La validez de las páginas web mencionadas no se pudo confirmar, lo que mantiene un riesgo alto.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 119.8,
+      "inferencias": {
+        "cantidad": 24,
+        "segundos": 114.5
+      },
+      "ref": "R2",
+      "titulo": "Comunicado que afirma ser oficial (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 38.7,
+      "segundos_por_agente": {
+        "visual-agent": 6.7,
+        "investigator-agent": 21.3,
+        "auditor-agent": 10.6
+      },
+      "herramientas": {
+        "total": 7,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 4,
+        "por_estado": {
+          "CONFIRMED": 2,
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "LOW": 2,
+          "UNKNOWN": 1,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "La información del estado de cuenta parece legítima, y el remitente es un canal oficial del banco. Sin embargo, dado que la solicitud de datos es sospechosa, el riesgo general se mantiene en nivel medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 42.7,
+      "inferencias": {
+        "cantidad": 9,
+        "segundos": 38.2
+      },
+      "ref": "R3",
+      "titulo": "Estado de cuenta legitimo de Banco Andino",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 72.8,
+      "segundos_por_agente": {
+        "visual-agent": 5.5,
+        "investigator-agent": 41.1,
+        "auditor-agent": 26.0
+      },
+      "herramientas": {
+        "total": 15,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 5,
+        "repeticiones_evitadas": 3
+      },
+      "hallazgos": {
+        "total": 4,
+        "por_estado": {
+          "SUSPICIOUS": 2,
+          "UNVERIFIABLE": 1,
+          "REFUTED": 1
+        },
+        "por_riesgo": {
+          "MEDIUM": 2,
+          "UNKNOWN": 1,
+          "HIGH": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 1,
+      "errores": [],
+      "evaluacion": "El resultado de la revisión indica que, aunque el mensaje proviene de una fuente que parece oficial, hay elementos que generan preocupación. Existe un riesgo elevado debido a la forma en que se presenta la solicitud y la legitimidad del enlace proporcionado.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 75.1,
+      "inferencias": {
+        "cantidad": 15,
+        "segundos": 72.1
+      },
+      "ref": "R4",
+      "titulo": "Cobro de Seguros del Sur con dominio reportado",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 63.2,
+      "segundos_por_agente": {
+        "visual-agent": 6.2,
+        "investigator-agent": 33.1,
+        "auditor-agent": 23.9
+      },
+      "herramientas": {
+        "total": 13,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 3,
+        "repeticiones_evitadas": 2
+      },
+      "hallazgos": {
+        "total": 3,
+        "por_estado": {
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 2
+        },
+        "por_riesgo": {
+          "UNKNOWN": 1,
+          "MEDIUM": 2
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El resultado de la revisión indica que, aunque el canal de comunicación parece oficial, hay señales de alerta relacionadas con la urgencia del mensaje y el enlace compartido. Por lo tanto, se mantiene un nivel de riesgo medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 67.0,
+      "inferencias": {
+        "cantidad": 15,
+        "segundos": 62.9
+      },
+      "ref": "R5",
+      "titulo": "Paquete retenido con enlace acortado",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "UNKNOWN",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 56.5,
+      "segundos_por_agente": {
+        "visual-agent": 5.4,
+        "investigator-agent": 30.1,
+        "auditor-agent": 21.0
+      },
+      "herramientas": {
+        "total": 14,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 4,
+        "repeticiones_evitadas": 3
+      },
+      "hallazgos": {
+        "total": 2,
+        "por_estado": {
+          "UNVERIFIABLE": 2
+        },
+        "por_riesgo": {
+          "UNKNOWN": 2
+        },
+        "sin_verificar": 2
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "La revisión indica que la fuente de la comunicación y el enlace no pudieron ser verificados. Por lo tanto, el nivel de riesgo se mantiene desconocido.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 59.0,
+      "inferencias": {
+        "cantidad": 15,
+        "segundos": 56.2
+      },
+      "ref": "R6",
+      "titulo": "Dominio desconocido sin organizacion citada",
+      "esperado_por_construccion": "INDETERMINADO",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 35.9,
+      "segundos_por_agente": {
+        "visual-agent": 5.0,
+        "investigator-agent": 19.7,
+        "auditor-agent": 11.2
+      },
+      "herramientas": {
+        "total": 7,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 3,
+        "por_estado": {
+          "CONFIRMED": 1,
+          "SUSPICIOUS": 1,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "LOW": 1,
+          "MEDIUM": 1,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El resultado general es aceptado, pero hay algunas áreas que requieren atención. Aunque el enlace parece legítimo, la forma en que se envió el mensaje y la fuente del origen generan cierta incertidumbre.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 38.5,
+      "inferencias": {
+        "cantidad": 9,
+        "segundos": 35.7
+      },
+      "ref": "R7",
+      "titulo": "Dominio oficial pero remitente que no figura",
+      "esperado_por_construccion": "AMBIGUO",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 28.0,
+      "segundos_por_agente": {
+        "visual-agent": 4.5,
+        "investigator-agent": 12.2,
+        "auditor-agent": 11.3
+      },
+      "herramientas": {
+        "total": 5,
+        "propuestas_por_modelo": 4,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 2
+      },
+      "hallazgos": {
+        "total": 2,
+        "por_estado": {
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "UNKNOWN": 1,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El resultado de la revisión indica que la transacción fue aceptada, pero hay algunas áreas que requieren atención. Aunque el origen del mensaje parece ser oficial, la solicitud de pago genera una preocupación de riesgo medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 30.4,
+      "inferencias": {
+        "cantidad": 7,
+        "segundos": 27.8
+      },
+      "ref": "R8",
+      "titulo": "Mensaje sin enlaces ni organizaciones",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 119.4,
+      "segundos_por_agente": {
+        "visual-agent": 16.9,
+        "investigator-agent": 81.8,
+        "auditor-agent": 26.2
+      },
+      "herramientas": {
+        "total": 30,
+        "propuestas_por_modelo": 19,
+        "completadas_por_java_guard": 11,
+        "repeticiones_evitadas": 3
+      },
+      "hallazgos": {
+        "total": 8,
+        "por_estado": {
+          "SUSPICIOUS": 3,
+          "UNVERIFIABLE": 2,
+          "REFUTED": 3
+        },
+        "por_riesgo": {
+          "MEDIUM": 3,
+          "UNKNOWN": 2,
+          "HIGH": 3
+        },
+        "sin_verificar": 2
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 3,
+      "errores": [],
+      "evaluacion": "El resultado general es de alto riesgo, aunque hay algunas partes del mensaje que son difíciles de confirmar. Se observaron señales de alerta relacionadas con la urgencia y la fuente del mensaje. Es importante tener precaución con el enlace proporcionado.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 123.8,
+      "inferencias": {
+        "cantidad": 25,
+        "segundos": 124.3
+      },
+      "ref": "R9",
+      "titulo": "Cadena de dos evidencias: SMS y aviso que lo respalda",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 65.6,
+      "segundos_por_agente": {
+        "visual-agent": 14.8,
+        "investigator-agent": 43.3,
+        "auditor-agent": 12.5
+      },
+      "herramientas": {
+        "total": 11,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 7,
+        "por_estado": {
+          "CONFIRMED": 4,
+          "UNVERIFIABLE": 2,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "LOW": 4,
+          "UNKNOWN": 2,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 2
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "La información sobre los enlaces y remitentes oficiales parece estar confirmada y tiene un riesgo bajo. Sin embargo, dado que el mensaje proviene de Banco Andino y solicita datos, existe una preocupación de riesgo medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 71.0,
+      "inferencias": {
+        "cantidad": 14,
+        "segundos": 70.3
+      },
+      "ref": "R10",
+      "titulo": "Dos mensajes consistentes del mismo banco",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A, fuentes basicas"
+    }
+  ]
+}

@@ -40,3 +40,32 @@ Coordinador + 3 agentes A2A (Lumen, Nexo, Argos). Una ejecución por caso, CPU, 
 - Gemma sola se midió después del equipo con las mismas imágenes: Ollama puede reutilizar el procesamiento de la imagen, lo que favorece a la que corre segunda.
 - Si otro cliente usa el mismo Ollama durante la medición, el conteo de inferencias se contamina.
 - Las fuentes son datos ficticios de demostración (2 organizaciones y 2 alertas).
+
+## Lectura de las fases B a E (hechos medidos; sin puntajes ni ganador)
+
+Mismas 10 evidencias sintéticas, una ejecución por caso. Informes: [`fase-b.md`](fase-b.md), [`fase-d.md`](fase-d.md), [`comparacion-fase-e.md`](comparacion-fase-e.md).
+
+**Fase B: integrar Lumen y Nexo en Core.** Con el comportamiento original (`fuentes=basicas`), Core reproduce la arquitectura original en los 8 casos
+medidos: mismo riesgo, mismos hallazgos por estado, mismas rondas y el mismo número de inferencias. La mediana de tiempo no cambió (73,25 s → 73,45 s):
+**fusionar servicios no reduce la latencia**; el costo está en las inferencias.
+
+**Fase D: independencia.** Con Core sin reiniciar ni recompilar (mismo PID, hora de inicio y hash de jar): la caída de Argos produce un resultado `PARTIAL`
+honesto; al volver, la auditoría se completa; y un auditor alternativo en Python (sin código compartido) lo sustituye en el mismo puerto.
+
+**Fase E: tres niveles con las mismas evidencias y herramientas.**
+
+| Nivel | Mediana de tiempo | Mediana de inferencias |
+|---|---|---|
+| Gemma sola | 11,5 s | 1 |
+| Investigador con herramientas (sin auditor) | 46,9 s | 8 |
+| Investigador + Argos por A2A (todas las fuentes) | 69,5 s | 11 |
+| Investigador + Argos (fuentes básicas, compuerta de corroboración) | 67,0 s | 15 |
+
+- **Lo que Argos añadió con todas las fuentes en la ronda 1:** en los 10 casos no cambió el riesgo ni los hallazgos, no detectó contradicciones y no pidió verificaciones; aprobó (`ACCEPTED`) los 10. Su aporte observable fue el veredicto, la valoración y su identidad/versión. Costo: unas 3 inferencias más por caso (mediana ≈ +16 s; los casos con diferencia negativa reflejan variabilidad entre ejecuciones, no un ahorro).
+- **Con la compuerta de corroboración** (el boletín solo si Argos lo pide), Argos pidió una verificación adicional en 6 de 10 casos (segunda ronda) y el riesgo final fue **el mismo** que consultando todas las fuentes desde el principio en los 10 casos, con más inferencias. La compuerta alcanza la misma conclusión por un camino más caro.
+- **La detección de contradicciones no se activó** en ningún caso, ni siquiera en R9 (dos evidencias donde una afirma que el dominio es oficial). No se investigó por qué (hipótesis: el estado de la afirmación o el formato del sujeto no cumple la regla de `AuditPolicy.detectContradictions`). La detección **sí** funciona en el e2e real (`scripts/e2e-demo.ps1`, que usa las dos evidencias de la demo en secuencia con `fuentes=basicas`): registra el evento `CONTRADICTION`, la solicitud de reinvestigación y la corrección posterior.
+- **Gemma sola frente al investigador:** en los dos mensajes legítimos (R3, R10) Gemma sola dijo `LOW` y el investigador `MEDIUM` (la extracción interpretó una solicitud de datos sensibles; no se revisó); en R6 (dominio que ninguna fuente cubre) Gemma sola dijo `MEDIUM` y el investigador declaró `UNKNOWN` con 2 afirmaciones sin verificar; en R5, R7 y R8 Gemma sola dijo `HIGH` y el investigador `MEDIUM`. Las etiquetas esperadas son de construcción: no se calcula exactitud. Lo que el investigador aporta y Gemma sola no es **trazabilidad**: fuentes consultadas, hallazgo por afirmación y lo que no pudo verificar.
+
+**Incidente de fiabilidad.** En una ejecución, una única llamada a Gemma duró **1 h 24 min** (generación degenerada sin límite de tokens; el tiempo de espera no la cortó) y dejó la investigación en `RUNNING`. Se acotaron los tokens de salida (`agent.model.max-tokens`, `agent.extraction.max-tokens`), se documentó la ejecución y se repitió. Una prueba A2A de Argos (`AuditorAgentA2ATest`) falló una vez de forma intermitente ("Stream cancelled") y pasó 3 de 3 al repetirla.
+
+**Límites.** Una ejecución por caso, escenarios sintéticos contra fuentes locales ficticias (2 organizaciones, 2 alertas), un único Ollama en CPU. No demuestra que el equipo sea más o menos preciso que Gemma sola.

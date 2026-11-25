@@ -177,10 +177,15 @@ def main():
             continue
         _, case = http(args.base, "POST", "/api/cases", {"title": f"[ref {ref['id']}] {ref['titulo']}", "description": "Caso de medicion automatica"})
         cid = case["id"]
-        if ref["tipo"] == "demo":
-            st, _ = http(args.base, "POST", f"/api/cases/{cid}/evidences/demo/{ref['clave']}")
-        else:
-            st, _ = http(args.base, "POST", f"/api/cases/{cid}/evidences/text", {"text": ref["texto"]})
+        items = ref["evidencias"] if ref["tipo"] == "multi" else [ref]
+        st = 201
+        for item in items:
+            if item["tipo"] == "demo":
+                st, _ = http(args.base, "POST", f"/api/cases/{cid}/evidences/demo/{item['clave']}")
+            else:
+                st, _ = http(args.base, "POST", f"/api/cases/{cid}/evidences/text", {"text": item["texto"]})
+            if st >= 300:
+                break
         if st >= 300:
             results.append({"ref": ref["id"], "error": f"no se pudo adjuntar la evidencia (HTTP {st})"})
             continue

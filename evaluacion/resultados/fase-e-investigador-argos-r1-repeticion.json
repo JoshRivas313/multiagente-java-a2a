@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "generado": "2026-11-25T04:16:14.032695+00:00",
+    "modo": "team",
+    "etiqueta": "Investigador + Argos por A2A (repeticion de R1 con tope de tokens)",
+    "params": "auditoria=true&fuentes=todas",
+    "nota": "Medido sobre CPU con un unico Ollama; los tiempos varian entre ejecuciones y el conteo de inferencias lee logs/ollama.out.log."
+  },
+  "resultados": [
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 62.2,
+      "segundos_por_agente": {
+        "visual-agent": 17.3,
+        "investigator-agent": 31.3,
+        "auditor-agent": 13.5
+      },
+      "herramientas": {
+        "total": 9,
+        "propuestas_por_modelo": 8,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 2
+      },
+      "hallazgos": {
+        "total": 5,
+        "por_estado": {
+          "REFUTED": 1,
+          "SUSPICIOUS": 3,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "HIGH": 1,
+          "MEDIUM": 3,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El resultado general de la revisión indica un riesgo alto. Aunque el enlace y la fuente del mensaje no se pudieron confirmar, hay señales de alerta relacionadas con la urgencia y la solicitud de información. Por lo tanto, se recomienda precaución con esta comunicación.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 67.6,
+      "inferencias": {
+        "cantidad": 11,
+        "segundos": 60.4
+      },
+      "ref": "R1",
+      "titulo": "SMS bancario sospechoso (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador + Argos por A2A (repeticion de R1 con tope de tokens)"
+    }
+  ]
+}

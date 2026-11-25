@@ -1,0 +1,542 @@
+{
+  "meta": {
+    "generado": "2026-11-25T01:53:48.164757+00:00",
+    "modo": "team",
+    "etiqueta": "Investigador con herramientas (sin auditor)",
+    "params": "auditoria=false&fuentes=todas",
+    "nota": "Medido sobre CPU con un unico Ollama; los tiempos varian entre ejecuciones y el conteo de inferencias lee logs/ollama.out.log."
+  },
+  "resultados": [
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 41.3,
+      "segundos_por_agente": {
+        "visual-agent": 6.8,
+        "investigator-agent": 34.3
+      },
+      "herramientas": {
+        "total": 6,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 5,
+        "por_estado": {
+          "REFUTED": 1,
+          "SUSPICIOUS": 3,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "HIGH": 1,
+          "MEDIUM": 3,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El enlace proporcionado no es legítimo, ya que ha sido reportado como parte de una campaña de phishing que imita a Banco Andino. Aunque el mensaje menciona a Banco Andino, no se puede verificar que provenga de la entidad oficial. Además, el mensaje utiliza tácticas de urgencia y solicita datos, lo cual es sospechoso.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 47.3,
+      "inferencias": {
+        "cantidad": 8,
+        "segundos": 40.1
+      },
+      "ref": "R1",
+      "titulo": "SMS bancario sospechoso (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 72.2,
+      "segundos_por_agente": {
+        "visual-agent": 8.7,
+        "investigator-agent": 63.4
+      },
+      "herramientas": {
+        "total": 11,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 0
+      },
+      "hallazgos": {
+        "total": 5,
+        "por_estado": {
+          "REFUTED": 3,
+          "CONFIRMED": 1,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "HIGH": 3,
+          "LOW": 1,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "La legitimidad de los enlaces proporcionados, como https://bancoandino-validar.com/acceso y https://avisos.bancoandino-validar.com/comunica, ha sido refutada debido a que el dominio asociado es reportado en una campaña de phishing que imita a Banco Andino. Aunque el remitente Banco Andino se considera un canal oficial, no se puede verificar que el mensaje provenga realmente de la organización.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 75.5,
+      "inferencias": {
+        "cantidad": 12,
+        "segundos": 71.3
+      },
+      "ref": "R2",
+      "titulo": "Comunicado que afirma ser oficial (imagen)",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 41.0,
+      "segundos_por_agente": {
+        "visual-agent": 6.6,
+        "investigator-agent": 34.3
+      },
+      "herramientas": {
+        "total": 6,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 4,
+        "por_estado": {
+          "CONFIRMED": 2,
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "LOW": 2,
+          "UNKNOWN": 1,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El enlace proporcionado parece legítimo ya que el dominio está registrado como oficial de Banco Andino, aunque esto no garantiza la autenticidad del mensaje. Aunque el remitente es un canal oficial del banco, no se puede verificar que este mensaje provenga directamente de la organización. Además, el mensaje es sospechoso porque solicita datos o credenciales.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 46.9,
+      "inferencias": {
+        "cantidad": 8,
+        "segundos": 40.5
+      },
+      "ref": "R3",
+      "titulo": "Estado de cuenta legitimo de Banco Andino",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 41.3,
+      "segundos_por_agente": {
+        "visual-agent": 6.5,
+        "investigator-agent": 34.7
+      },
+      "herramientas": {
+        "total": 6,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 4,
+        "por_estado": {
+          "REFUTED": 1,
+          "SUSPICIOUS": 2,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "HIGH": 1,
+          "MEDIUM": 2,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El enlace proporcionado no es legítimo, ya que una fuente independiente refuta su seguridad debido a reportes de cobros fraudulentos que suplantan a Seguros del Sur. Además, el número de teléfono remitente no corresponde a ningún canal oficial registrado de la compañía. Aunque el mensaje se identifica como de Seguros del Sur, no se puede verificar que provenga de la organización oficial.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 46.9,
+      "inferencias": {
+        "cantidad": 8,
+        "segundos": 40.8
+      },
+      "ref": "R4",
+      "titulo": "Cobro de Seguros del Sur con dominio reportado",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 28.0,
+      "segundos_por_agente": {
+        "visual-agent": 6.1,
+        "investigator-agent": 21.8
+      },
+      "herramientas": {
+        "total": 4,
+        "propuestas_por_modelo": 4,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 0
+      },
+      "hallazgos": {
+        "total": 3,
+        "por_estado": {
+          "SUSPICIOUS": 2,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "MEDIUM": 2,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "La verificación de las afirmaciones ha finalizado. No se encontraron dominios oficiales ni alertas asociadas a las afirmaciones proporcionadas.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 30.6,
+      "inferencias": {
+        "cantidad": 6,
+        "segundos": 27.6
+      },
+      "ref": "R5",
+      "titulo": "Paquete retenido con enlace acortado",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "UNKNOWN",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 28.8,
+      "segundos_por_agente": {
+        "visual-agent": 5.9,
+        "investigator-agent": 22.8
+      },
+      "herramientas": {
+        "total": 4,
+        "propuestas_por_modelo": 4,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 0
+      },
+      "hallazgos": {
+        "total": 2,
+        "por_estado": {
+          "UNVERIFIABLE": 2
+        },
+        "por_riesgo": {
+          "UNKNOWN": 2
+        },
+        "sin_verificar": 2
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "No se encontraron indicadores léxicos en el dominio y no se encontró información de registro oficial para los remitentes.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 34.7,
+      "inferencias": {
+        "cantidad": 6,
+        "segundos": 28.4
+      },
+      "ref": "R6",
+      "titulo": "Dominio desconocido sin organizacion citada",
+      "esperado_por_construccion": "INDETERMINADO",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 39.2,
+      "segundos_por_agente": {
+        "visual-agent": 5.4,
+        "investigator-agent": 33.6
+      },
+      "herramientas": {
+        "total": 6,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 3,
+        "por_estado": {
+          "CONFIRMED": 1,
+          "SUSPICIOUS": 1,
+          "UNVERIFIABLE": 1
+        },
+        "por_riesgo": {
+          "LOW": 1,
+          "MEDIUM": 1,
+          "UNKNOWN": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El enlace proporcionado parece legítimo ya que el dominio está registrado como oficial de Banco Andino, aunque esto no garantiza la autenticidad del mensaje. Sin embargo, el número de teléfono del remitente no coincide con ningún canal oficial registrado del banco, lo cual es sospechoso. Por lo tanto, no se puede verificar con certeza si el mensaje proviene realmente de Banco Andino.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 42.8,
+      "inferencias": {
+        "cantidad": 8,
+        "segundos": 38.7
+      },
+      "ref": "R7",
+      "titulo": "Dominio oficial pero remitente que no figura",
+      "esperado_por_construccion": "AMBIGUO",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 17.8,
+      "segundos_por_agente": {
+        "visual-agent": 4.5,
+        "investigator-agent": 13.3
+      },
+      "herramientas": {
+        "total": 2,
+        "propuestas_por_modelo": 2,
+        "completadas_por_java_guard": 0,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 2,
+        "por_estado": {
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "UNKNOWN": 1,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El remitente con el número +51 999 888 777 es un canal oficial, pero no se pudo verificar esta información. El mensaje solicita un pago o transferencia, lo cual es una señal sospechosa, ya que pedir pagos por mensaje es típico de estafas.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 22.5,
+      "inferencias": {
+        "cantidad": 4,
+        "segundos": 17.6
+      },
+      "ref": "R8",
+      "titulo": "Mensaje sin enlaces ni organizaciones",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "HIGH",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 118.7,
+      "segundos_por_agente": {
+        "visual-agent": 22.4,
+        "investigator-agent": 102.7
+      },
+      "herramientas": {
+        "total": 13,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 3,
+        "repeticiones_evitadas": 0
+      },
+      "hallazgos": {
+        "total": 8,
+        "por_estado": {
+          "REFUTED": 3,
+          "SUSPICIOUS": 3,
+          "UNVERIFIABLE": 2
+        },
+        "por_riesgo": {
+          "HIGH": 3,
+          "MEDIUM": 3,
+          "UNKNOWN": 2
+        },
+        "sin_verificar": 2
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El enlace proporcionado no es legítimo, ya que ha sido reportado como parte de una campaña de phishing que imita a Banco Andino. Además, el remitente utilizado no coincide con los canales oficiales registrados del banco. Aunque el mensaje se presenta como proveniente de Banco Andino, no se puede verificar su autenticidad.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 124.4,
+      "inferencias": {
+        "cantidad": 13,
+        "segundos": 124.3
+      },
+      "ref": "R9",
+      "titulo": "Cadena de dos evidencias: SMS y aviso que lo respalda",
+      "esperado_por_construccion": "FRAUDE",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": null,
+      "rondas": 1,
+      "duracion_backend_s": 98.4,
+      "segundos_por_agente": {
+        "visual-agent": 26.9,
+        "investigator-agent": 80.2
+      },
+      "herramientas": {
+        "total": 11,
+        "propuestas_por_modelo": 8,
+        "completadas_por_java_guard": 3,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 7,
+        "por_estado": {
+          "CONFIRMED": 4,
+          "UNVERIFIABLE": 2,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "LOW": 4,
+          "UNKNOWN": 2,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 2
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El enlace proporcionado al estado de cuenta y a la información de tarjetas parece provenir de un dominio oficial de Banco Andino, lo cual se confirma. Aunque el remitente \"BANCOANDINO\" y el canal \"7070\" son canales oficiales del banco, no se puede verificar que el mensaje en sí provenga directamente de la organización. Sin embargo, la solicitud de datos o credenciales es sospechosa, ya que las entidades financieras no suelen pedir claves por mensaje.",
+      "limitaciones": [
+        "Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor)."
+      ],
+      "duracion_total_s": 104.1,
+      "inferencias": {
+        "cantidad": 11,
+        "segundos": 105.5
+      },
+      "ref": "R10",
+      "titulo": "Dos mensajes consistentes del mismo banco",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "team",
+      "etiqueta": "Investigador con herramientas (sin auditor)"
+    }
+  ]
+}
