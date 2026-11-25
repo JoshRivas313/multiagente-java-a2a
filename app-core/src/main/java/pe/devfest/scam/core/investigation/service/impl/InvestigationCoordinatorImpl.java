@@ -40,7 +40,9 @@ import pe.devfest.scam.core.casefile.service.CaseFileService;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.common.model.Ids;
 import pe.devfest.scam.core.common.model.LogSanitizer;
+import pe.devfest.scam.core.config.InvestigationConfig;
 import pe.devfest.scam.core.config.ScamConfig;
+import pe.devfest.scam.core.investigation.model.RunOptions;
 import pe.devfest.scam.core.evidence.model.Evidence;
 import pe.devfest.scam.core.evidence.model.ExtractionStatus;
 import pe.devfest.scam.core.evidence.service.EvidenceService;
@@ -77,6 +79,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
     private final AgentGateway gateway;
     private final EventPublisher events;
     private final ScamConfig config;
+    private final InvestigationConfig defaults;
     private final Clock clock;
     private final ExecutorService executor;
     private final Set<String> running = ConcurrentHashMap.newKeySet();
@@ -84,7 +87,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
     @Inject
     public InvestigationCoordinatorImpl(CaseFileService cases, EvidenceService evidence, InvestigationRepository investigations,
             AgentTaskRepository taskRepository, FindingRepository findings, AgentGateway gateway, EventPublisher events,
-            ScamConfig config, Clock clock, @Named("investigationExecutor") ExecutorService executor) {
+            ScamConfig config, InvestigationConfig defaults, Clock clock, @Named("investigationExecutor") ExecutorService executor) {
         this.cases = cases;
         this.evidence = evidence;
         this.investigations = investigations;
@@ -93,6 +96,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         this.gateway = gateway;
         this.events = events;
         this.config = config;
+        this.defaults = defaults;
         this.clock = clock;
         this.executor = executor;
     }
@@ -100,7 +104,8 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
     // ------------------------------------------------------------------ API
 
     @Override
-    public Investigation start(String caseId, String trigger) {
+    public Investigation start(String caseId, String trigger, RunOptions requested) {
+        RunOptions options = requested.resolved(defaults.audit(), RunOptions.parseSources(defaults.sources()));
         cases.get(caseId);
         List<Evidence> evs = evidence.list(caseId);
         if (evs.isEmpty()) {
@@ -113,8 +118,11 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             Investigation inv = investigations.save(Investigation.start(Ids.newId(), caseId, trigger, clock.instant()));
             cases.changeStatus(caseId, CaseStatus.INVESTIGATING, "Investigacion en curso");
             events.publish(caseId, inv.id(), EventType.INVESTIGATION_STARTED, inv.id(), "coordinator",
-                    "Investigacion iniciada (" + trigger + ") con " + evs.size() + " evidencia(s).", Map.of("evidences", evs.size()));
-            executor.submit(() -> runSafely(inv));
+                    "Investigacion iniciada (" + trigger + ") con " + evs.size() + " evidencia(s).",
+                    Map.of("evidences", evs.size(), "audit", options.audit(), "sources", options.sources().name(),
+                            "transports", Map.of(AgentIds.VISUAL, gateway.transportOf(AgentIds.VISUAL), AgentIds.INVESTIGATOR,
+                                    gateway.transportOf(AgentIds.INVESTIGATOR), AgentIds.AUDITOR, gateway.transportOf(AgentIds.AUDITOR))));
+            executor.submit(() -> runSafely(inv, options));
             return inv;
         } catch (RuntimeException e) {
             running.remove(caseId);
@@ -149,9 +157,9 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
 
     // ------------------------------------------------------------------ ejecucion
 
-    private void runSafely(Investigation inv) {
+    private void runSafely(Investigation inv, RunOptions options) {
         try {
-            run(inv);
+            run(inv, options);
         } catch (Throwable t) {
             LOG.error("La investigacion " + inv.id() + " fallo de forma inesperada", t);
             String msg = "Error interno del coordinador: " + LogSanitizer.safe(t.getMessage());
@@ -166,7 +174,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         }
     }
 
-    private void run(Investigation inv) {
+    private void run(Investigation inv, RunOptions options) {
         String caseId = inv.caseId();
         List<String> errors = new CopyOnWriteArrayList<>();
 
@@ -189,6 +197,10 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         findings.findCurrentByCase(caseId).forEach(f -> alreadyInvestigated.add(f.claimId()));
         List<ClaimToInvestigate> pending = claims.stream().filter(c -> !alreadyInvestigated.contains(c.claimId())).toList();
         Set<String> requestedSources = new LinkedHashSet<>();
+        if (options.sources() == RunOptions.Sources.TODAS) {
+            requestedSources.add(AgentIds.SRC_ADVISORY);   // perfil "todas": todas las fuentes autorizadas desde la ronda 1
+        }
+        String lastSummary = null;
         String reason = pending.isEmpty() ? "Reauditoria del caso" : "Investigacion inicial de las afirmaciones nuevas";
         AuditResponse lastAudit = null;
         int round = 1;
@@ -197,7 +209,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         while (true) {
             if (!pending.isEmpty()) {
                 try {
-                    investigateRound(inv, round, pending, claims, reason, new ArrayList<>(requestedSources));
+                    lastSummary = investigateRound(inv, round, pending, claims, reason, new ArrayList<>(requestedSources));
                 } catch (RuntimeException e) {
                     errors.add("Agente investigador: " + LogSanitizer.safe(e.getMessage()));
                     break;
@@ -205,6 +217,9 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             }
             if (findings.findCurrentByCase(caseId).isEmpty()) {
                 break;
+            }
+            if (!options.audit()) {
+                break;      // ejecucion sin auditor: el resultado se declara sin auditoria independiente
             }
             AuditResponse audit;
             try {
@@ -235,7 +250,10 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
                 : current.stream().map(Finding::risk).reduce(RiskLevel.UNKNOWN, RiskLevel::max);
         List<String> limitations = new ArrayList<>(lastAudit == null || lastAudit.limitations() == null ? List.of() : lastAudit.limitations());
         String assessment;
-        if (lastAudit != null) {
+        if (!options.audit() && lastAudit == null) {
+            assessment = lastSummary == null || lastSummary.isBlank() ? "Investigacion sin auditoria independiente." : lastSummary;
+            limitations.add("Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor).");
+        } else if (lastAudit != null) {
             assessment = lastAudit.assessment();
         } else if (current.isEmpty()) {
             assessment = "No hay hallazgos: la investigacion no pudo completarse.";
@@ -295,7 +313,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         }
     }
 
-    private void investigateRound(Investigation inv, int round, List<ClaimToInvestigate> toInvestigate, List<ClaimToInvestigate> all,
+    private String investigateRound(Investigation inv, int round, List<ClaimToInvestigate> toInvestigate, List<ClaimToInvestigate> all,
             String reason, List<String> sources) {
         String corr = inv.id() + "#r" + round + "-investigate";
         TaskTracker task = newTask(inv, AgentIds.INVESTIGATOR, TaskKind.INVESTIGATION, round, corr);
@@ -318,6 +336,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             task.complete(result.summary());
             events.publish(inv.caseId(), inv.id(), EventType.PARTIAL_RESULT, corr, AgentIds.INVESTIGATOR,
                     "Investigacion ronda " + round + ": " + result.summary(), Map.of("round", round, "sources", result.sourceCategoriesUsed()));
+            return result.summary();
         } catch (RuntimeException ex) {
             task.fail(ex.getMessage());
             events.publish(inv.caseId(), inv.id(), EventType.ERROR, corr, AgentIds.INVESTIGATOR,
@@ -334,7 +353,8 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         delegating(inv, task, "auditar " + dtos.size() + " hallazgo(s) (ronda " + round + ")", Map.of("round", round, "findings", dtos.size()));
         try {
             AuditResponse audit = withRetry(inv, task, AgentIds.AUDITOR, () -> gateway.audit(new AgentCall(corr, task::observe), request));
-            task.complete("Veredicto " + audit.verdict() + ", riesgo " + audit.overallRisk());
+            task.complete("Veredicto " + audit.verdict() + ", riesgo " + audit.overallRisk()
+                    + (audit.auditor() == null || audit.auditor().isBlank() ? "" : " · " + audit.auditor()));
             for (Contradiction c : audit.contradictions() == null ? List.<Contradiction>of() : audit.contradictions()) {
                 events.publish(inv.caseId(), inv.id(), EventType.CONTRADICTION, corr, AgentIds.AUDITOR,
                         "Contradiccion detectada: " + c.description(), Map.of("id", c.id(), "subject", String.valueOf(c.subject()),
@@ -342,7 +362,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             }
             events.publish(inv.caseId(), inv.id(), EventType.AUDIT_COMPLETED, corr, AgentIds.AUDITOR,
                     "Auditoria ronda " + round + ": " + audit.verdict() + ". " + audit.assessment(),
-                    Map.of("round", round, "verdict", audit.verdict().name(), "risk", audit.overallRisk().name()));
+                    auditPayload(round, audit));
             return audit;
         } catch (RuntimeException ex) {
             task.fail(ex.getMessage());
@@ -354,9 +374,29 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
 
     // ------------------------------------------------------------------ utilidades
 
+    /** Datos de la auditoria para el evento; la identidad del auditor (version de agente y de politica) solo si la informo. */
+    private static Map<String, Object> auditPayload(int round, AuditResponse audit) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("round", round);
+        m.put("verdict", audit.verdict().name());
+        m.put("risk", audit.overallRisk().name());
+        if (audit.auditor() != null && !audit.auditor().isBlank()) {
+            m.put("auditor", audit.auditor());
+        }
+        return m;
+    }
+
+    /** Delegacion A2A real (agente remoto) o llamada interna a una capacidad de Core: son eventos distintos y nunca se confunden. */
     private void delegating(Investigation inv, TaskTracker task, String what, Object payload) {
-        events.publish(inv.caseId(), inv.id(), EventType.A2A_DELEGATION, task.correlationId(), task.agent(),
-                "Delegacion A2A a " + task.agent() + ": " + what, payload);
+        String transport = gateway.transportOf(task.agent());
+        boolean remote = "A2A".equals(transport);
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        if (payload instanceof Map<?, ?> m) {
+            m.forEach((k, v) -> body.put(String.valueOf(k), v));
+        }
+        body.put("transport", transport);
+        events.publish(inv.caseId(), inv.id(), remote ? EventType.A2A_DELEGATION : EventType.LOCAL_CALL, task.correlationId(), task.agent(),
+                (remote ? "Delegacion A2A a " : "Llamada interna a ") + task.agent() + ": " + what, body);
     }
 
     private <T> T withRetry(Investigation inv, TaskTracker task, String agent, Supplier<T> call) {
@@ -386,9 +426,10 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
     private TaskTracker newTask(Investigation inv, String agent, TaskKind kind, int round, String correlationId) {
         AgentTask task = taskRepository.save(new AgentTask(Ids.newId(), inv.id(), inv.caseId(), agent, kind, round, "SUBMITTED", null, null,
                 correlationId, null, null, clock.instant(), clock.instant()));
+        String transport = gateway.transportOf(agent);
         events.publish(inv.caseId(), inv.id(), EventType.TASK_CREATED, correlationId, agent, "Tarea creada para " + agent + " (" + kind + ").",
-                Map.of("taskId", task.id(), "kind", kind.name(), "round", round));
-        return new TaskTracker(inv, task);
+                Map.of("taskId", task.id(), "kind", kind.name(), "round", round, "transport", transport));
+        return new TaskTracker(inv, task, transport);
     }
 
     private Finding toFinding(Investigation inv, int round, FindingDto d) {
@@ -436,10 +477,12 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         private final Investigation inv;
         private volatile AgentTask task;
         private volatile String lastState = "";
+        private final String transport;
 
-        TaskTracker(Investigation inv, AgentTask task) {
+        TaskTracker(Investigation inv, AgentTask task, String transport) {
             this.inv = inv;
             this.task = task;
+            this.transport = transport;
         }
 
         String correlationId() {
@@ -459,8 +502,9 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
                 if (!o.state().equals(lastState)) {
                     lastState = o.state();
                     events.publish(inv.caseId(), inv.id(), EventType.TASK_UPDATE, task.correlationId(), task.agent(),
-                            "Tarea A2A de " + task.agent() + ": " + o.state(),
-                            Map.of("state", o.state(), "a2aTaskId", String.valueOf(o.a2aTaskId()), "contextId", String.valueOf(o.contextId())));
+                            ("A2A".equals(transport) ? "Tarea A2A de " : "Tarea interna de ") + task.agent() + ": " + o.state(),
+                            Map.of("state", o.state(), "a2aTaskId", String.valueOf(o.a2aTaskId()), "contextId", String.valueOf(o.contextId()),
+                                    "transport", transport));
                 }
             }
         }

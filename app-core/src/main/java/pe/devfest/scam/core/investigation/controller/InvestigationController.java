@@ -7,6 +7,9 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
+import pe.devfest.scam.core.common.model.DomainException;
+import pe.devfest.scam.core.investigation.model.RunOptions;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -28,8 +31,14 @@ public class InvestigationController {
     /** Inicia (o reinicia tras agregar evidencia) la investigacion. Responde 202: el progreso llega por SSE. */
     @POST
     @Path("/investigations")
-    public Response start(@PathParam("caseId") String caseId) {
-        var inv = coordinator.start(caseId, coordinator.list(caseId).isEmpty() ? "investigacion inicial" : "nueva evidencia");
+    public Response start(@PathParam("caseId") String caseId, @QueryParam("auditoria") String auditoria, @QueryParam("fuentes") String fuentes) {
+        RunOptions options;
+        try {
+            options = RunOptions.parse(auditoria, fuentes);
+        } catch (IllegalArgumentException e) {
+            throw DomainException.invalid(e.getMessage());
+        }
+        var inv = coordinator.start(caseId, coordinator.list(caseId).isEmpty() ? "investigacion inicial" : "nueva evidencia", options);
         return Response.accepted(InvestigationResponse.from(inv)).build();
     }
 

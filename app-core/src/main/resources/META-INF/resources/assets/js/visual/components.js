@@ -6,7 +6,7 @@ import { agentLine } from './narrative.js';
 import { characterState as stateOf } from './agents.js';
 
 export const EVENT_LABEL = {
-  INVESTIGATION_STARTED: 'Inicio', TASK_CREATED: 'Tarea creada', AGENT_STARTED: 'Agente en marcha', A2A_DELEGATION: 'Delegación A2A',
+  INVESTIGATION_STARTED: 'Inicio', TASK_CREATED: 'Tarea creada', AGENT_STARTED: 'Agente en marcha', A2A_DELEGATION: 'Delegación A2A', LOCAL_CALL: 'Llamada interna',
   TOOL_CALL: 'Herramienta Java', TASK_UPDATE: 'Estado de la tarea', PARTIAL_RESULT: 'Resultado parcial', FINDING: 'Hallazgo',
   CONTRADICTION: 'Contradicción', REINVESTIGATION_REQUESTED: 'Nueva verificación solicitada', AUDIT_COMPLETED: 'Auditoría',
   ERROR: 'Error', INVESTIGATION_COMPLETED: 'Finalizado',
@@ -78,7 +78,7 @@ export function agentPanel(vs, id, { tasks = null, detailed = false, compact = f
   const last = mine[mine.length - 1];
   const result = a.status === 'failed' ? 'La tarea falló.' : a.status === 'done' ? (last && last.summary) || 'Tarea completada.' : working ? 'En curso: aún no hay conclusión.' : 'Todavía no recibió tareas.';
   const head = el('div', { class: 'flex flex-wrap items-center gap-2' }, el('p', { class: 'text-lg font-extrabold', text: displayName(id) }), el('span', { class: 'text-sm text-muted', text: idn.role }),
-    a.round ? el('span', { class: 'chip chip-muted', text: `Ronda ${a.round}` }) : null, a.a2aState ? el('span', { class: 'chip chip-info', text: `A2A ${a.a2aState}` }) : null);
+    a.round ? el('span', { class: 'chip chip-muted', text: `Ronda ${a.round}` }) : null, a.a2aState ? el('span', { class: 'chip chip-info', text: `${a.transport === 'LOCAL' ? 'Interno' : 'A2A'} ${a.a2aState}` }) : null);
   const waiting = working ? 'Esperando la primera acción…' : 'Sin herramientas registradas en esta tarea.';
   let tools;
   if (id === 'visual-agent') tools = el('p', { class: 'text-sm text-muted', text: AGENT_INFO[id].how });

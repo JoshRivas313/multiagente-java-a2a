@@ -17,7 +17,7 @@ export function agentLine(vs, id) {
   const again = a.round > 1;
   if (st === 'error') return `${who} no pudo completar su tarea`;
   if (id === 'visual-agent') {
-    if (st === 'receiving') return `${who} recibió una tarea A2A`;
+    if (st === 'receiving') return a.transport === 'LOCAL' ? `${who} empezó a leer la evidencia` : `${who} recibió una tarea A2A`;
     if (st === 'working') return `${who} está analizando la evidencia`;
     if (st === 'done') {
       const x = vs.extraction;
@@ -26,7 +26,7 @@ export function agentLine(vs, id) {
     return 'Espera una evidencia';
   }
   if (id === 'investigator-agent') {
-    if (st === 'receiving') return again ? `${who} recibió una nueva tarea A2A (ronda ${a.round})` : `${who} recibió una tarea A2A`;
+    if (st === 'receiving') return a.transport === 'LOCAL' ? (again ? `${who} verifica de nuevo (ronda ${a.round})` : `${who} empezó a investigar`) : (again ? `${who} recibió una nueva tarea A2A (ronda ${a.round})` : `${who} recibió una tarea A2A`);
     if (st === 'working') {
       const t = a.lastAction && TOOL_TEXT[a.lastAction.tool];
       return a.lastAction ? (t ? `${who} está ${t}` : `${who} está consultando herramientas Java`) : (again ? `${who} verifica de nuevo (ronda ${a.round})` : `${who} está investigando`);
@@ -47,6 +47,7 @@ export function agentLine(vs, id) {
 /** Etiqueta corta del tipo de comunicacion A2A (la frase completa va en la conversacion). */
 export function edgeLabel(edge) {
   if (!edge) return '';
+  if (edge.transport === 'LOCAL') return edge.kind === 'reply' ? 'Resultado' : 'Llamada interna';
   return edge.kind === 'request' ? 'Solicitud A2A' : edge.kind === 'reply' ? 'Resultado A2A' : 'Delegación A2A';
 }
 

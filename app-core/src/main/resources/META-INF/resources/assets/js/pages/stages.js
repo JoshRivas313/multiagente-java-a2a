@@ -222,7 +222,7 @@ export function createStages(ctx) {
     const lines = buildDialogue(st.events, st.replay ? st.replay.upTo : Infinity).filter((l) => l.stage !== 5 && (showTools || l.kind !== 'tool'));
     const toolsToggle = el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', 'aria-pressed': String(showTools), title: 'Muestra u oculta los pasos de herramientas Java dentro de la conversación',
       onclick: () => { st.showTools = !showTools; ctx.render(); } }, showTools ? 'Ocultar pasos Java' : 'Mostrar pasos Java');
-    return el('div', { class: 'space-y-3' }, head(3, 'Investigación A2A'),
+    return el('div', { class: 'space-y-3' }, head(3, 'Investigación y auditoría'),
       el('section', { class: 'panel' }, el('h3', { class: 'panel-title', text: 'Equipo de agentes' }), diagram(vs)),
       el('div', { class: 'grid gap-3 lg:grid-cols-[1.75fr_1fr]' },
         el('section', { class: 'panel' },

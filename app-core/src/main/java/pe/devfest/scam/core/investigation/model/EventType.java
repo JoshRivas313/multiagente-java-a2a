@@ -5,6 +5,8 @@ public enum EventType {
     TASK_CREATED,
     AGENT_STARTED,
     A2A_DELEGATION,
+    /** Llamada INTERNA a una capacidad de Rastro Core (no es una delegacion A2A). */
+    LOCAL_CALL,
     /** Paso ReAct real de un agente: herramienta Java ejecutada y observacion registrada. */
     TOOL_CALL,
     TASK_UPDATE,

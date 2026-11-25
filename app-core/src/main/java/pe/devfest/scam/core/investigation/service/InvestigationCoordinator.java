@@ -9,7 +9,12 @@ import pe.devfest.scam.core.investigation.model.Investigation;
 public interface InvestigationCoordinator {
 
     /** Registra la investigacion y la ejecuta en segundo plano; el progreso se publica por eventos. */
-    Investigation start(String caseId, String trigger);
+    default Investigation start(String caseId, String trigger) {
+        return start(caseId, trigger, pe.devfest.scam.core.investigation.model.RunOptions.DEFAULT);
+    }
+
+    /** Igual que {@link #start(String, String)} con opciones de ejecucion (auditoria y perfil de fuentes). */
+    Investigation start(String caseId, String trigger, pe.devfest.scam.core.investigation.model.RunOptions options);
 
     List<Investigation> list(String caseId);
 

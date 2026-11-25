@@ -38,20 +38,21 @@ export async function renderHome(root) {
     el('div', { class: 'hero-stage' },
       el('span', { class: 'hero-ring', 'aria-hidden': 'true' }),
       el('div', { class: 'hero-chars' }, TEAM.map(heroAgent)),
-      el('div', { class: 'hero-a2a' }, arcs, el('span', { class: 'hero-a2a-pill' }, icon('refresh', 'h-5 w-5 text-primary'), 'Colaboración A2A'))));
+      el('div', { class: 'hero-a2a' }, arcs, el('span', { class: 'hero-a2a-pill' }, icon('refresh', 'h-5 w-5 text-primary'), 'Equipo en colaboración'))));
 
   // ---- equipo
   const team = el('ul', { class: 'team-grid' }, TEAM.map((id) => {
     const idn = IDENTITY[id];
     const chip = el('span', { class: 'chip chip-muted', text: 'Comprobando…' });
+    const tag = el('span', { class: 'chip chip-muted hidden' });
     const slot = el('span', { class: 'shrink-0' }, character(id, { state: 'idle', size: 104 }));
     const card = el('li', { class: 'team-card', 'data-agent': id }, slot,
       el('div', { class: 'min-w-0' },
         el('h3', { class: 'text-2xl font-extrabold leading-none', text: displayName(id) }),
         el('span', { class: 'team-tag', text: idn.tagline }),
         el('p', { class: 'mt-1 text-base', text: idn.blurb }),
-        el('div', { class: 'mt-2 flex flex-wrap items-center gap-3' }, chip, el('a', { href: `#/agent/${id}`, class: 'team-link', 'aria-label': `Ver la ficha de ${displayName(id)}` }, 'Ver ficha →'))));
-    slots.set(id, { chip, slot, card });
+        el('div', { class: 'mt-2 flex flex-wrap items-center gap-3' }, chip, tag, el('a', { href: `#/agent/${id}`, class: 'team-link', 'aria-label': `Ver la ficha de ${displayName(id)}` }, 'Ver ficha →'))));
+    slots.set(id, { chip, tag, slot, card });
     return card;
   }));
   const teamPanel = el('section', { class: 'panel', 'aria-labelledby': 'team-title' },
@@ -81,7 +82,11 @@ async function loadAvailability(slots, summary) {
   };
   try {
     const agents = await api.agents();
-    agents.forEach((a) => paint(a.id, a.available, a.available ? 'Disponible' : 'No disponible'));
+    agents.forEach((a) => {
+      paint(a.id, a.available, a.available ? 'Disponible' : 'No disponible');
+      const s = slots.get(a.id);
+      if (s && s.tag) { s.tag.textContent = a.transport === 'LOCAL' ? 'Capacidad interna' : 'Agente A2A'; s.tag.classList.remove('hidden'); }
+    });
     const up = agents.filter((a) => a.available).length;
     summary.className = `chip ${up === agents.length && up > 0 ? 'chip-ok' : up > 0 ? 'chip-warn' : 'chip-bad'}`;
     clear(summary).append(el('span', { class: 'inline-block h-2 w-2 rounded-full bg-current', 'aria-hidden': 'true' }), `${up} ${up === 1 ? 'agente disponible' : 'agentes disponibles'}`);

@@ -45,6 +45,8 @@ public class ScriptedAgentGateway implements AgentGateway {
     public volatile boolean investigatorDown;
     public volatile boolean auditorDown;
     public volatile long investigatorDelayMillis;
+    /** Agentes que este doble reporta como llamadas internas (transporte LOCAL) en vez de A2A. */
+    public volatile java.util.Set<String> local = java.util.Set.of();
     public volatile Function<AuditRequest, AuditResponse> auditScript = ScriptedAgentGateway::defaultAudit;
 
     public final AtomicInteger visualCalls = new AtomicInteger();
@@ -59,11 +61,17 @@ public class ScriptedAgentGateway implements AgentGateway {
         auditorDown = false;
         investigatorDelayMillis = 0;
         auditScript = ScriptedAgentGateway::defaultAudit;
+        local = java.util.Set.of();
         visualCalls.set(0);
         investigatorCalls.set(0);
         auditorCalls.set(0);
         investigationRequests.clear();
         auditRequests.clear();
+    }
+
+    @Override
+    public String transportOf(String agentId) {
+        return local.contains(agentId) ? "LOCAL" : "A2A";
     }
 
     @Override

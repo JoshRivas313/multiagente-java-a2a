@@ -34,6 +34,7 @@ import io.a2a.spec.TaskState;
 import io.a2a.spec.TaskStatusUpdateEvent;
 import io.a2a.spec.TextPart;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditRequest;
@@ -45,14 +46,15 @@ import pe.devfest.scam.contracts.VisualResponse;
 import pe.devfest.scam.contracts.VisualRequest;
 import pe.devfest.scam.core.common.model.LogSanitizer;
 import pe.devfest.scam.core.config.ScamConfig;
-import pe.devfest.scam.core.investigation.service.AgentGateway;
+import pe.devfest.scam.core.investigation.service.RemoteAgentGateway;
 
 /**
  * Adaptador A2A real: descubre agentes por su Agent Card (/.well-known/agent-card.json), abre un cliente
  * JSON-RPC con streaming y traduce el ciclo de vida de la tarea remota a observaciones del coordinador.
  */
 @ApplicationScoped
-public class A2aAgentGateway implements AgentGateway {
+@Typed(RemoteAgentGateway.class)
+public class A2aAgentGateway implements RemoteAgentGateway {
 
     private static final Logger LOG = Logger.getLogger(A2aAgentGateway.class);
     private static final long ARTIFACT_GRACE_MS = 2000;
@@ -62,6 +64,16 @@ public class A2aAgentGateway implements AgentGateway {
     @Inject
     public A2aAgentGateway(ScamConfig config) {
         this.config = config;
+    }
+
+    @Override
+    public AgentStatus status(String agentId) {
+        return switch (agentId) {
+            case AgentIds.VISUAL -> statusOf(agentId, config.agents().visualUrl());
+            case AgentIds.INVESTIGATOR -> statusOf(agentId, config.agents().investigatorUrl());
+            case AgentIds.AUDITOR -> statusOf(agentId, config.agents().auditorUrl());
+            default -> throw new IllegalArgumentException("Agente desconocido: " + agentId);
+        };
     }
 
     @Override

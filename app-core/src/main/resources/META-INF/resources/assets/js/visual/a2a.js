@@ -39,7 +39,9 @@ export function buildTraces(tasks, events, investigationId = null) {
     .sort((a, b) => ms(a.createdAt) - ms(b.createdAt))
     .map((t) => {
       const own = byCorrelation.get(t.correlationId) || [];
-      const delegation = own.find((e) => e.type === 'A2A_DELEGATION') || null;
+      const delegation = own.find((e) => e.type === 'A2A_DELEGATION' || e.type === 'LOCAL_CALL') || null;
+      // Una llamada interna de Core (LOCAL_CALL) no es una delegacion A2A; la ausencia de dato historico se trata como A2A.
+      const transport = delegation && delegation.type === 'LOCAL_CALL' ? 'LOCAL' : 'A2A';
       const base = delegation ? ms(delegation.at) : ms(t.createdAt);
       let prev = base;
       const transitions = own.filter((e) => e.type === 'TASK_UPDATE' && e.payload && e.payload.state).map((e) => {
@@ -59,6 +61,7 @@ export function buildTraces(tasks, events, investigationId = null) {
       }));
       return {
         task: t,
+        transport,
         delegation,
         transitions,
         steps,
@@ -124,7 +127,7 @@ export function groupSteps(steps) {
 }
 
 // ---------------------------------------------------------------------------------------------- parametros
-const PARAM_LABELS = { claims: 'Afirmaciones a verificar', requestedSources: 'Fuentes solicitadas', evidenceId: 'Evidencia', round: 'Ronda' };
+const PARAM_LABELS = { transport: 'Transporte', claims: 'Afirmaciones a verificar', requestedSources: 'Fuentes solicitadas', evidenceId: 'Evidencia', round: 'Ronda' };
 
 /** Descripcion legible de los parametros registrados en la delegacion (solo claves que existen). */
 export function describeParams(payload) {
@@ -142,7 +145,7 @@ export function describeParams(payload) {
 export function purposeOf(trace) {
   const m = trace.delegation && trace.delegation.message;
   if (!m) return null;
-  const t = m.replace(/^Delegacion A2A a [\w-]+: /, '');
+  const t = m.replace(/^(Delegacion A2A|Llamada interna) a [\w-]+: /, '');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
@@ -151,7 +154,7 @@ export function purposeOf(trace) {
 export function replaySteps(trace) {
   const out = [];
   for (const e of trace.events) {
-    if (e.type === 'A2A_DELEGATION') out.push({ phase: 'delegate', id: e.id, at: e.at, event: e });
+    if (e.type === 'A2A_DELEGATION' || e.type === 'LOCAL_CALL') out.push({ phase: 'delegate', id: e.id, at: e.at, event: e });
     else if (e.type === 'TASK_UPDATE' && e.payload && e.payload.state) out.push({ phase: 'state', state: norm(e.payload.state), id: e.id, at: e.at, event: e });
     else if (e.type === 'TOOL_CALL') out.push({ phase: 'tool', id: e.id, at: e.at, event: e });
     else if (e.type === 'FINDING') out.push({ phase: 'finding', id: e.id, at: e.at, event: e });

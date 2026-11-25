@@ -6,8 +6,8 @@
 export const AGENT_IDS = ['visual-agent', 'investigator-agent', 'auditor-agent'];
 export const STAGES = [
   { n: 1, key: 'evidence', label: 'Evidencia' },
-  { n: 2, key: 'visual', label: 'Análisis visual' },
-  { n: 3, key: 'investigation', label: 'Colaboración A2A' },
+  { n: 2, key: 'visual', label: 'Extracción' },
+  { n: 3, key: 'investigation', label: 'Investigación y auditoría' },
   { n: 4, key: 'result', label: 'Resultado' },
 ];
 
@@ -29,7 +29,7 @@ export function latestRunEvents(events) {
 }
 
 function blankAgent() {
-  return { status: 'idle', a2aState: null, task: null, round: null, lastAction: null, calls: [], startedId: null, correlation: null, startedAt: null, doneAt: null, stateLog: [] };
+  return { status: 'idle', transport: null, a2aState: null, task: null, round: null, lastAction: null, calls: [], startedId: null, correlation: null, startedAt: null, doneAt: null, stateLog: [] };
 }
 
 /**
@@ -71,13 +71,15 @@ export function deriveVisualState(events, upTo = Infinity) {
         s.started = true;
         break;
       case 'TASK_CREATED':
-        if (a) { begin(a, e); a.status = 'delegated'; a.correlation = e.correlationId; a.round = r; a.a2aState = 'SUBMITTED'; a.startedId = e.id; a.calls = []; }
+        if (a) { begin(a, e); a.status = 'delegated'; a.correlation = e.correlationId; a.round = r; a.a2aState = 'SUBMITTED'; a.startedId = e.id; a.calls = []; a.transport = (e.payload && e.payload.transport) || 'A2A'; }
         break;
       case 'A2A_DELEGATION':
+      case 'LOCAL_CALL':      // llamada interna de Core: mismo recorrido visual, pero NO es una delegacion A2A
         if (a) {
           begin(a, e);
-          a.status = 'delegated'; a.task = e.message.replace(/^Delegacion A2A a [\w-]+: /, ''); a.round = r; a.correlation = e.correlationId;
-          s.edges.push({ id: e.id, kind: e.agent === 'investigator-agent' && r > 1 ? 'rework' : 'delegate', from: 'coordinator', to: e.agent, label: a.task, round: r });
+          a.transport = e.type === 'LOCAL_CALL' ? 'LOCAL' : 'A2A';
+          a.status = 'delegated'; a.task = e.message.replace(/^(Delegacion A2A|Llamada interna) a [\w-]+: /, ''); a.round = r; a.correlation = e.correlationId;
+          s.edges.push({ id: e.id, kind: e.agent === 'investigator-agent' && r > 1 ? 'rework' : 'delegate', from: 'coordinator', to: e.agent, label: a.task, round: r, transport: a.transport });
           if (r != null && e.agent === 'investigator-agent') round(r).investigator = 'working';
           if (r != null && e.agent === 'auditor-agent') round(r).auditor = 'working';
         }
@@ -89,7 +91,7 @@ export function deriveVisualState(events, upTo = Infinity) {
           if (a.stateLog[a.stateLog.length - 1] && a.stateLog[a.stateLog.length - 1].state !== st) a.stateLog.push({ state: st, at: e.at || null });
           if (FINAL.has(st)) a.doneAt = e.at || null;
           if (st === 'WORKING') a.status = 'working';
-          else if (st === 'COMPLETED') { a.status = 'done'; s.edges.push({ id: e.id, kind: 'reply', from: e.agent, to: 'coordinator', label: 'Resultado devuelto', round: r }); }
+          else if (st === 'COMPLETED') { a.status = 'done'; s.edges.push({ id: e.id, kind: 'reply', from: e.agent, to: 'coordinator', label: 'Resultado devuelto', round: r, transport: a.transport }); }
           else if (st === 'FAILED') { a.status = 'failed'; s.errors.push(e.message); }
           if (r != null && FINAL.has(st)) {
             if (e.agent === 'investigator-agent') round(r).investigator = st === 'COMPLETED' ? 'done' : 'failed';
@@ -122,7 +124,7 @@ export function deriveVisualState(events, upTo = Infinity) {
       case 'REINVESTIGATION_REQUESTED':
         if (r != null) round(r).requestedMore = true;
         s.requests.push({ round: r, count: e.payload && e.payload.requests ? e.payload.requests.length : 0, message: e.message, eventId: e.id });
-        s.edges.push({ id: e.id, kind: 'request', from: 'auditor-agent', to: 'investigator-agent', label: 'Solicita más evidencia', round: r });
+        s.edges.push({ id: e.id, kind: 'request', from: 'auditor-agent', to: 'investigator-agent', label: 'Solicita más evidencia', round: r, transport: 'A2A' });
         break;
       case 'AUDIT_COMPLETED':
         if (r != null && e.payload) { round(r).verdict = e.payload.verdict; round(r).risk = e.payload.risk; }

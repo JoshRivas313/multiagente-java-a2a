@@ -359,7 +359,9 @@ export async function renderA2A(root, caseId) {
     }
     const r = ui.report;
     const runs = r.investigations || [];
-    const traces = buildTraces(r.tasks, ui.events, ui.runId);
+    const everything = buildTraces(r.tasks, ui.events, ui.runId);
+    const traces = everything.filter((t) => t.transport === 'A2A');       // el Inspector A2A solo muestra lo que cruzo el protocolo
+    const internal = everything.length - traces.length;
     const sum = summarizeTraces(traces);
     if (!ui.taskId || !traces.some((t) => t.task.id === ui.taskId)) ui.taskId = traces.length ? traces[0].task.id : null;
     const current = traces.find((t) => t.task.id === ui.taskId) || null;
@@ -376,6 +378,7 @@ export async function renderA2A(root, caseId) {
           el('select', { class: 'input !w-auto !py-1.5', onchange: (e) => { stopPlay(false); ui.runId = e.target.value; ui.taskId = null; draw(); } },
             runs.map((x, i) => el('option', { value: x.id, selected: x.id === ui.runId || null, text: `Ejecución ${i + 1} · ${x.status}` })))) : null),
       metrics(sum, investigationMs),
+      ...(internal ? [el('p', { class: 'insp-minis', role: 'note', text: `${internal} llamada${internal === 1 ? '' : 's'} interna${internal === 1 ? '' : 's'} de Rastro Core no se muestra${internal === 1 ? '' : 'n'} aquí: no cruzaron una frontera A2A.` })] : []),
       ...(ui.report.running ? [el('p', { class: 'text-sm font-semibold text-primary', role: 'status', text: 'Investigación en curso: la vista se actualiza sola.' })] : []));
 
     if (!traces.length) {

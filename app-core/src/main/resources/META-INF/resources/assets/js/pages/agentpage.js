@@ -6,14 +6,14 @@ import { IDENTITY, character, displayName } from '../visual/agents.js';
 import { OPTIONS, getPrefs, isCustomized } from '../visual/prefs.js';
 import { openPrefsEditor, createPreview } from './prefseditor.js';
 
-const BY = { A2A: { label: 'A2A', cls: 'chip-info' }, Gemma: { label: 'Gemma', cls: 'chip-agent' }, Java: { label: 'Java', cls: 'chip-muted' }, 'Gemma + Java': { label: 'Gemma + Java', cls: 'chip-agent' } };
+const BY = { Core: { label: 'Core', cls: 'chip-muted' }, A2A: { label: 'A2A', cls: 'chip-info' }, Gemma: { label: 'Gemma', cls: 'chip-agent' }, Java: { label: 'Java', cls: 'chip-muted' }, 'Gemma + Java': { label: 'Gemma + Java', cls: 'chip-agent' } };
 const FLOW = {
   'visual-agent': [
-    { icon: 'upload', title: 'Recibe evidencia', by: 'A2A' }, { icon: 'eye', title: 'Gemma interpreta', by: 'Gemma' },
-    { icon: 'shield', title: 'Java valida', by: 'Java' }, { icon: 'arrow', title: 'Entrega resultado A2A', by: 'A2A' }],
+    { icon: 'upload', title: 'Recibe la evidencia de Core', by: 'Core' }, { icon: 'eye', title: 'Gemma interpreta', by: 'Gemma' },
+    { icon: 'shield', title: 'Java valida', by: 'Java' }, { icon: 'arrow', title: 'Entrega el resultado a Core', by: 'Core' }],
   'investigator-agent': [
-    { icon: 'radar', title: 'Recibe tarea A2A', by: 'A2A' }, { icon: 'search', title: 'Selecciona herramientas', by: 'Gemma' },
-    { icon: 'bolt', title: 'Java verifica', by: 'Java' }, { icon: 'arrow', title: 'Devuelve hallazgos', by: 'A2A' }],
+    { icon: 'radar', title: 'Recibe la tarea de Core', by: 'Core' }, { icon: 'search', title: 'Selecciona herramientas', by: 'Gemma' },
+    { icon: 'bolt', title: 'Java verifica', by: 'Java' }, { icon: 'arrow', title: 'Devuelve hallazgos a Core', by: 'Core' }],
   'auditor-agent': [
     { icon: 'file', title: 'Recibe hallazgos', by: 'A2A' }, { icon: 'alert', title: 'Evalúa contradicciones', by: 'Gemma + Java' },
     { icon: 'shield', title: 'Aplica reglas', by: 'Java' }, { icon: 'check', title: 'Acepta o solicita nuevas verificaciones', by: 'A2A' }],

@@ -65,12 +65,12 @@ export function renderDiagram(s, opts = {}) {
   const activeId = lastEdge && !s.finished ? (lastEdge.from === 'coordinator' ? lastEdge.to : lastEdge.from) : null;
   const sending = Boolean(lastEdge && lastEdge.from === 'coordinator' && !s.finished);
   const bus = (cls, agent) => el('span', { class: `bus-seg ${cls} ${activeId === agent ? 'bus-live' : ''}`, 'aria-hidden': 'true' });
-  return el('div', { class: `a2a-diagram ${opts.compact ? 'a2a-compact' : ''}`, role: 'group', 'aria-label': 'Agentes conectados por A2A a través del coordinador' },
+  return el('div', { class: `a2a-diagram ${opts.compact ? 'a2a-compact' : ''}`, role: 'group', 'aria-label': 'Agentes coordinados por Rastro Core' },
     el('div', { class: 'a2a-row' }, ids.map((id) => agentNode(id, s, opts, lastEdge))),
     el('div', { class: 'a2a-links' }, ids.map((id) => link(id, s, lastEdge))),
     el('div', { class: 'a2a-bus', 'aria-hidden': 'true' }, bus('bus-l', ids[0]), bus('bus-r', ids[2]), el('span', { class: `bus-drop ${activeId === ids[1] ? 'bus-live' : ''}` })),
     el('div', { class: `coordinator ${s.started && !s.finished ? 'coordinator-active' : ''} ${sending ? 'coordinator-sender' : ''}` },
       icon('radar', 'h-9 w-9 shrink-0 text-primary'),
-      el('span', { class: 'flex flex-col' }, el('strong', { class: 'text-lg', text: 'Coordinador A2A' }),
-        el('span', { class: 'text-sm text-muted', text: 'Recibe resultados, coordina el flujo y delega tareas entre agentes.' }))));
+      el('span', { class: 'flex flex-col' }, el('strong', { class: 'text-lg', text: 'Coordinador' }),
+        el('span', { class: 'text-sm text-muted', text: Object.values(s.agents).some((a) => a.transport === 'LOCAL') ? 'Coordina el flujo: lo interno se llama en proceso y solo la auditoría se delega por A2A.' : 'Recibe resultados, coordina el flujo y delega tareas entre agentes.' }))));
 }

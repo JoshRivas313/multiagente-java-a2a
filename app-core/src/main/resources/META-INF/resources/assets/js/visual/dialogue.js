@@ -11,7 +11,7 @@ const IMPERATIVE = { verificar: 'verifica', auditar: 'audita', extraer: 'extrae'
 const plural = plural2;
 
 function task(message) {
-  const t = (message || '').replace(/^Delegacion A2A a [\w-]+: /, '').replace(/\s*\(ronda \d+\)/, '').trim();
+  const t = (message || '').replace(/^(Delegacion A2A|Llamada interna) a [\w-]+: /, '').replace(/\s*\(ronda \d+\)/, '').trim();
   const [first, ...rest] = t.split(' ');
   return [IMPERATIVE[first] || first, ...rest].join(' ');
 }
@@ -46,6 +46,7 @@ export function buildDialogue(events, upTo = Infinity, prefs = null) {
         say(e, 'coordinator', pick(VOICE.coordinator.start(), e.id), 'info', 2);
         break;
       case 'A2A_DELEGATION':
+      case 'LOCAL_CALL':
         if (e.agent === 'auditor-agent') auditSeen = true;
         if (e.agent === 'visual-agent') say(e, 'coordinator', pick(VOICE.coordinator.toLumen(oc), e.id), 'info', 2);
         else if (e.agent === 'investigator-agent') {
