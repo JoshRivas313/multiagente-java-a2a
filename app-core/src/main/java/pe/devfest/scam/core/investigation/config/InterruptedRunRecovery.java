@@ -4,13 +4,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 
-import org.jboss.logging.Logger;
 
-import io.quarkus.runtime.StartupEvent;
-import jakarta.annotation.Priority;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.RiskLevel;
 import pe.devfest.scam.core.casefile.model.CaseStatus;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
@@ -18,12 +12,18 @@ import pe.devfest.scam.core.investigation.model.EventType;
 import pe.devfest.scam.core.investigation.model.InvestigationStatus;
 import pe.devfest.scam.core.investigation.repository.InvestigationRepository;
 import pe.devfest.scam.core.investigation.service.EventPublisher;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 
 /** Al arrancar, las investigaciones que quedaron "en ejecucion" por un reinicio se cierran como fallidas (sin inventar resultados). */
-@ApplicationScoped
-public class InterruptedRunRecovery {
+@Component
+public class InterruptedRunRecovery implements ApplicationRunner {
 
-    private static final Logger LOG = Logger.getLogger(InterruptedRunRecovery.class);
+    private static final Logger LOG = LoggerFactory.getLogger(InterruptedRunRecovery.class);
     private static final String MESSAGE = "La investigacion se interrumpio porque la aplicacion se reinicio. Vuelve a investigar.";
 
     private final InvestigationRepository investigations;
@@ -31,7 +31,7 @@ public class InterruptedRunRecovery {
     private final EventPublisher events;
     private final Clock clock;
 
-    @Inject
+    @Autowired
     public InterruptedRunRecovery(InvestigationRepository investigations, CaseFileService cases, EventPublisher events, Clock clock) {
         this.investigations = investigations;
         this.cases = cases;
@@ -39,9 +39,10 @@ public class InterruptedRunRecovery {
         this.clock = clock;
     }
 
-    void onStart(@Observes @Priority(100) StartupEvent event) {
+    @Override
+    public void run(ApplicationArguments args) {
         investigations.findRunning().forEach(inv -> {
-            LOG.warnf("Cerrando investigacion interrumpida %s", inv.id());
+            LOG.warn("Cerrando investigacion interrumpida {}", inv.id());
             investigations.save(inv.finish(InvestigationStatus.FAILED, null, RiskLevel.UNKNOWN, null, List.of(), List.of(),
                     List.of(MESSAGE), clock.instant()));
             cases.changeStatus(inv.caseId(), CaseStatus.FAILED, MESSAGE);

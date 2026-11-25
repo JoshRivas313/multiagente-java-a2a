@@ -3,21 +3,21 @@ package pe.devfest.scam.core.investigation.repository.impl;
 import java.time.Instant;
 import java.util.List;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.core.investigation.model.AgentTask;
 import pe.devfest.scam.core.investigation.model.TaskKind;
 import pe.devfest.scam.core.investigation.repository.AgentTaskRepository;
 import pe.devfest.scam.core.investigation.repository.entity.AgentTaskEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class JpaAgentTaskRepository implements AgentTaskRepository {
 
     private final EntityManager em;
 
-    @Inject
+    @Autowired
     public JpaAgentTaskRepository(EntityManager em) {
         this.em = em;
     }

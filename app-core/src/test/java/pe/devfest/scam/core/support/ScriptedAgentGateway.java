@@ -9,9 +9,8 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import jakarta.annotation.Priority;
-import jakarta.inject.Singleton;
-import jakarta.enterprise.inject.Alternative;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditRequest;
 import pe.devfest.scam.contracts.AuditResponse;
@@ -34,9 +33,8 @@ import pe.devfest.scam.core.investigation.service.AgentGateway;
  * DOBLE DE PRUEBA del puerto AgentGateway: permite ejercitar el coordinador (rondas, reintentos, fallos) sin Gemma.
  * La comunicacion A2A real se prueba en los modulos de cada agente y en el script e2e; esto NO es una integracion real.
  */
-@Alternative
-@Priority(1)
-@Singleton // sin proxy: los tests leen y escriben sus campos publicos directamente
+@Component
+@Primary
 public class ScriptedAgentGateway implements AgentGateway {
 
     private static final Pattern URL = Pattern.compile("https?://[^\\s]+");

@@ -4,21 +4,21 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.core.casefile.model.CaseFile;
 import pe.devfest.scam.core.casefile.model.CaseStatus;
 import pe.devfest.scam.core.casefile.repository.CaseFileRepository;
 import pe.devfest.scam.core.casefile.repository.entity.CaseFileEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class JpaCaseFileRepository implements CaseFileRepository {
 
     private final EntityManager em;
 
-    @Inject
+    @Autowired
     public JpaCaseFileRepository(EntityManager em) {
         this.em = em;
     }

@@ -1,34 +1,35 @@
 package pe.devfest.scam.core.investigation.controller;
 
-import jakarta.inject.Inject;
-import jakarta.ws.rs.DELETE;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.core.Response;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import pe.devfest.scam.core.investigation.service.CaseManagement;
 
 /** Eliminacion de evidencias y de casos. No toca los endpoints existentes de lectura ni de investigacion. */
-@Path("/api/cases")
+@RestController
+@RequestMapping("/api/cases")
 public class CaseManagementController {
 
     private final CaseManagement management;
 
-    @Inject
+    @Autowired
     public CaseManagementController(CaseManagement management) {
         this.management = management;
     }
 
-    @DELETE
-    @Path("/{caseId}/evidences/{evidenceId}")
-    public Response deleteEvidence(@PathParam("caseId") String caseId, @PathParam("evidenceId") String evidenceId) {
+    @DeleteMapping("/{caseId}/evidences/{evidenceId}")
+    public ResponseEntity<Void> deleteEvidence(@PathVariable("caseId") String caseId, @PathVariable("evidenceId") String evidenceId) {
         management.deleteEvidence(caseId, evidenceId);
-        return Response.noContent().build();
+        return ResponseEntity.noContent().build();
     }
 
-    @DELETE
-    @Path("/{caseId}")
-    public Response deleteCase(@PathParam("caseId") String caseId) {
+    @DeleteMapping("/{caseId}")
+    public ResponseEntity<Void> deleteCase(@PathVariable("caseId") String caseId) {
         management.deleteCase(caseId);
-        return Response.noContent().build();
+        return ResponseEntity.noContent().build();
     }
 }

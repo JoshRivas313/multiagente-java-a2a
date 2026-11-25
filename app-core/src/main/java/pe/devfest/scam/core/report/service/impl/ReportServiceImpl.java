@@ -10,8 +10,6 @@ import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.ClaimToInvestigate;
 import pe.devfest.scam.contracts.ExtractedClaim;
 import pe.devfest.scam.contracts.Json;
@@ -37,8 +35,10 @@ import pe.devfest.scam.core.report.model.ContradictionRecord;
 import pe.devfest.scam.core.report.model.EvidenceGraphBuilder;
 import pe.devfest.scam.core.report.model.RecommendationPolicy;
 import pe.devfest.scam.core.report.service.ReportService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class ReportServiceImpl implements ReportService {
 
     private final CaseFileService cases;
@@ -49,7 +49,7 @@ public class ReportServiceImpl implements ReportService {
     private final InvestigationEventRepository events;
     private final InvestigationCoordinator coordinator;
 
-    @Inject
+    @Autowired
     public ReportServiceImpl(CaseFileService cases, EvidenceService evidence, InvestigationRepository investigations,
             FindingRepository findings, AgentTaskRepository tasks, InvestigationEventRepository events,
             InvestigationCoordinator coordinator) {

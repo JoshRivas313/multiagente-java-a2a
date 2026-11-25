@@ -12,7 +12,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BiConsumer;
 
-import org.jboss.logging.Logger;
 
 import io.a2a.A2A;
 import io.a2a.client.Client;
@@ -33,8 +32,6 @@ import io.a2a.spec.Task;
 import io.a2a.spec.TaskState;
 import io.a2a.spec.TaskStatusUpdateEvent;
 import io.a2a.spec.TextPart;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditRequest;
 import pe.devfest.scam.contracts.AuditResponse;
@@ -46,20 +43,24 @@ import pe.devfest.scam.contracts.VisualRequest;
 import pe.devfest.scam.core.common.model.LogSanitizer;
 import pe.devfest.scam.core.config.ScamConfig;
 import pe.devfest.scam.core.investigation.service.AgentGateway;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /**
  * Adaptador A2A real: descubre agentes por su Agent Card (/.well-known/agent-card.json), abre un cliente
  * JSON-RPC con streaming y traduce el ciclo de vida de la tarea remota a observaciones del coordinador.
  */
-@ApplicationScoped
+@Component
 public class A2aAgentGateway implements AgentGateway {
 
-    private static final Logger LOG = Logger.getLogger(A2aAgentGateway.class);
+    private static final Logger LOG = LoggerFactory.getLogger(A2aAgentGateway.class);
     private static final long ARTIFACT_GRACE_MS = 2000;
 
     private final ScamConfig config;
 
-    @Inject
+    @Autowired
     public A2aAgentGateway(ScamConfig config) {
         this.config = config;
     }
@@ -108,11 +109,19 @@ public class A2aAgentGateway implements AgentGateway {
     }
 
     private AgentCard fetchCard(String url) {
+        // El SDK localiza su cliente HTTP con ServiceLoader: el hilo asincrono debe usar el mismo cargador de clases que el llamador
+        // (en el jar ejecutable de Spring Boot, el del common pool no ve las librerias anidadas).
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
         CompletableFuture<AgentCard> f = CompletableFuture.supplyAsync(() -> {
+            Thread self = Thread.currentThread();
+            ClassLoader previous = self.getContextClassLoader();
+            self.setContextClassLoader(loader);
             try {
                 return A2A.getAgentCard(url);
             } catch (Exception e) {
                 throw new IllegalStateException(rootMessage(e), e);
+            } finally {
+                self.setContextClassLoader(previous);
             }
         });
         try {

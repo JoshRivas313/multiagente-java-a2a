@@ -7,8 +7,6 @@ import java.time.Clock;
 import java.util.HexFormat;
 import java.util.List;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.common.model.Ids;
@@ -22,8 +20,10 @@ import pe.devfest.scam.core.evidence.repository.EvidenceFileStore;
 import pe.devfest.scam.core.evidence.repository.EvidenceRepository;
 import pe.devfest.scam.core.evidence.service.EvidenceService;
 import pe.devfest.scam.core.evidence.service.PdfContentExtractor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class EvidenceServiceImpl implements EvidenceService {
 
     private final EvidenceRepository repository;
@@ -45,10 +45,10 @@ public class EvidenceServiceImpl implements EvidenceService {
         }
     }
 
-    @Inject
+    @Autowired
     public EvidenceServiceImpl(EvidenceRepository repository, EvidenceFileStore fileStore, PdfContentExtractor pdf,
             CaseFileService cases, ScamConfig config, Clock clock,
-            @org.eclipse.microprofile.config.inject.ConfigProperty(name = "evidence.max-per-case", defaultValue = "1") int maxEvidencesPerCase) {
+            @org.springframework.beans.factory.annotation.Value("${evidence.max-per-case:1}") int maxEvidencesPerCase) {
         this.repository = repository;
         this.fileStore = fileStore;
         this.pdf = pdf;

@@ -4,14 +4,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.evidence.model.Evidence;
 import pe.devfest.scam.core.evidence.service.DemoEvidenceCatalog;
 import pe.devfest.scam.core.evidence.service.EvidenceService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class DemoEvidenceCatalogImpl implements DemoEvidenceCatalog {
 
     private static final List<DemoItem> ITEMS = List.of(
@@ -23,7 +23,7 @@ public class DemoEvidenceCatalogImpl implements DemoEvidenceCatalog {
 
     private final EvidenceService evidence;
 
-    @Inject
+    @Autowired
     public DemoEvidenceCatalogImpl(EvidenceService evidence) {
         this.evidence = evidence;
     }

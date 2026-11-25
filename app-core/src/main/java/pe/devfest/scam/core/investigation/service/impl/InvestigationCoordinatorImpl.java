@@ -14,11 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Supplier;
 
-import org.jboss.logging.Logger;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.inject.Named;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditRequest;
 import pe.devfest.scam.contracts.AuditResponse;
@@ -61,15 +57,20 @@ import pe.devfest.scam.core.investigation.service.AgentGateway.AgentTaskFailedEx
 import pe.devfest.scam.core.investigation.service.AgentGateway.AgentUnavailableException;
 import pe.devfest.scam.core.investigation.service.EventPublisher;
 import pe.devfest.scam.core.investigation.service.InvestigationCoordinator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
 
 /**
  * Coordinador determinista: delega por A2A, aplica reintentos y limites de rondas, conserva resultados parciales
  * y nunca inventa un resultado cuando un agente falla.
  */
-@ApplicationScoped
+@Component
 public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
 
-    private static final Logger LOG = Logger.getLogger(InvestigationCoordinatorImpl.class);
+    private static final Logger LOG = LoggerFactory.getLogger(InvestigationCoordinatorImpl.class);
 
     private final CaseFileService cases;
     private final EvidenceService evidence;
@@ -84,10 +85,10 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
     private final ExecutorService executor;
     private final Set<String> running = ConcurrentHashMap.newKeySet();
 
-    @Inject
+    @Autowired
     public InvestigationCoordinatorImpl(CaseFileService cases, EvidenceService evidence, InvestigationRepository investigations,
             AgentTaskRepository taskRepository, FindingRepository findings, AgentGateway gateway, EventPublisher events,
-            ScamConfig config, InvestigationConfig defaults, Clock clock, @Named("investigationExecutor") ExecutorService executor) {
+            ScamConfig config, InvestigationConfig defaults, Clock clock, @Qualifier("investigationExecutor") ExecutorService executor) {
         this.cases = cases;
         this.evidence = evidence;
         this.investigations = investigations;
@@ -281,7 +282,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         events.publish(inv.caseId(), inv.id(), EventType.INVESTIGATION_COMPLETED, inv.id(), "coordinator",
                 "Investigacion finalizada con estado " + status + ".",
                 Map.of("status", status.name(), "risk", risk.name(), "verdict", verdict == null ? "NONE" : verdict.name(), "rounds", rounds));
-        LOG.infof("Investigacion %s finalizada: %s", inv.id(), status);
+        LOG.info("Investigacion {} finalizada: {}", inv.id(), status);
         if (done.status() == InvestigationStatus.FAILED && errors.isEmpty()) {
             LOG.warn("Investigacion fallida sin errores registrados");
         }
@@ -516,7 +517,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
                 events.publish(inv.caseId(), inv.id(), EventType.TOOL_CALL, task.correlationId(), task.agent(),
                         step.tool() + (step.target() == null || step.target().isBlank() ? "" : "(" + step.target() + ")") + " -> " + step.observation(), step);
             } catch (RuntimeException e) {
-                LOG.warnf("Paso ReAct ilegible recibido de %s: %s", task.agent(), LogSanitizer.safe(e.getMessage()));
+                LOG.warn("Paso ReAct ilegible recibido de {}: {}", task.agent(), LogSanitizer.safe(e.getMessage()));
             }
         }
 

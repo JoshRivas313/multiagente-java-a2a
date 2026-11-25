@@ -24,7 +24,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
 /**
- * Reglas de arquitectura de app-core (MVC por funcionalidad con puertos y adaptadores), adaptadas a Jakarta REST y CDI.
+ * Reglas de arquitectura de app-core (MVC por funcionalidad con puertos y adaptadores), adaptadas a Spring MVC y a la inyeccion de Spring.
  * Las pruebas centinela garantizan que las reglas analizaron clases reales y no pasan "en vacio".
  */
 class ArchitectureRulesTest {
@@ -72,8 +72,8 @@ class ArchitectureRulesTest {
     @Test
     void model_hasNoFrameworkOrAdapterDependencies() {
         noClasses().that().resideInAPackage("..model..").should().dependOnClassesThat().resideInAnyPackage(
-                "jakarta..", "io.quarkus..", "io.a2a..", "org.hibernate..", "org.jboss..", "org.eclipse..", "io.smallrye..",
-                "com.fasterxml..", "dev.langchain4j..", "..controller..", "..repository..", "..service..", "..a2a..", "..dto..")
+                "jakarta..", "org.springframework..", "io.a2a..", "org.hibernate..",
+                "com.fasterxml..", "..controller..", "..repository..", "..service..", "..a2a..", "..dto..")
                 .check(classes);
     }
 
@@ -95,7 +95,7 @@ class ArchitectureRulesTest {
     @Test
     void controllers_doNotTouchPersistenceOrAi() {
         noClasses().that().resideInAPackage("..controller..").should().dependOnClassesThat().resideInAnyPackage(
-                "..repository..", "jakarta.persistence..", "org.hibernate..", "dev.langchain4j..", "..ai..", "io.a2a..").check(classes);
+                "..repository..", "jakarta.persistence..", "org.hibernate..", "org.springframework.ai..", "..ai..", "io.a2a..").check(classes);
     }
 
     /** 6. La implementacion del protocolo A2A no contamina servicios, modelo ni controladores. */
@@ -115,9 +115,9 @@ class ArchitectureRulesTest {
     /** 8. Los endpoints REST siguen la convencion *Controller y viven en controller. */
     @Test
     void restEndpointsFollowControllerConvention() {
-        classes().that().areAnnotatedWith(jakarta.ws.rs.Path.class).should().haveSimpleNameEndingWith("Controller")
+        classes().that().areAnnotatedWith(org.springframework.web.bind.annotation.RestController.class).should().haveSimpleNameEndingWith("Controller")
                 .andShould().resideInAPackage("..controller..").check(classes);
-        classes().that().haveSimpleNameEndingWith("Controller").should().beAnnotatedWith(jakarta.ws.rs.Path.class).check(classes);
+        classes().that().haveSimpleNameEndingWith("Controller").should().beAnnotatedWith(org.springframework.web.bind.annotation.RestController.class).check(classes);
     }
 
     /** 9. El tiempo se obtiene de un Clock inyectado (solo config puede crear el Clock). */

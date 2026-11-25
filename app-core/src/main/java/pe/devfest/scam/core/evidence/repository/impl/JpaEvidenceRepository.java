@@ -4,22 +4,22 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.core.evidence.model.Evidence;
 import pe.devfest.scam.core.evidence.model.EvidenceKind;
 import pe.devfest.scam.core.evidence.model.ExtractionStatus;
 import pe.devfest.scam.core.evidence.repository.EvidenceRepository;
 import pe.devfest.scam.core.evidence.repository.entity.EvidenceEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class JpaEvidenceRepository implements EvidenceRepository {
 
     private final EntityManager em;
 
-    @Inject
+    @Autowired
     public JpaEvidenceRepository(EntityManager em) {
         this.em = em;
     }

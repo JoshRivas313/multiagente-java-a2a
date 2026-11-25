@@ -9,8 +9,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.casefile.model.CaseFile;
 import pe.devfest.scam.core.casefile.model.CaseStatus;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
@@ -20,8 +18,10 @@ import pe.devfest.scam.core.evidence.service.EvidenceService;
 import pe.devfest.scam.core.investigation.model.SoloAnalysis;
 import pe.devfest.scam.core.investigation.service.SoloAnalysisService;
 import pe.devfest.scam.core.investigation.service.SoloModel;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class SoloAnalysisServiceImpl implements SoloAnalysisService {
 
     private final CaseFileService cases;
@@ -31,7 +31,7 @@ public class SoloAnalysisServiceImpl implements SoloAnalysisService {
     private final Map<String, SoloAnalysis> last = new ConcurrentHashMap<>();
     private final Set<String> running = ConcurrentHashMap.newKeySet();
 
-    @Inject
+    @Autowired
     public SoloAnalysisServiceImpl(CaseFileService cases, EvidenceService evidence, SoloModel model, Clock clock) {
         this.cases = cases;
         this.evidence = evidence;

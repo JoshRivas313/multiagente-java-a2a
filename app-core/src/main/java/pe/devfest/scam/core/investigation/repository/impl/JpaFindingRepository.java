@@ -9,10 +9,7 @@ import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.contracts.ClaimType;
 import pe.devfest.scam.contracts.RiskLevel;
 import pe.devfest.scam.contracts.SourceReference;
@@ -23,13 +20,16 @@ import pe.devfest.scam.core.investigation.model.Finding;
 import pe.devfest.scam.core.investigation.repository.FindingRepository;
 import pe.devfest.scam.core.investigation.repository.entity.FindingEntity;
 import pe.devfest.scam.core.investigation.repository.entity.VerificationEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class JpaFindingRepository implements FindingRepository {
 
     private final EntityManager em;
 
-    @Inject
+    @Autowired
     public JpaFindingRepository(EntityManager em) {
         this.em = em;
     }

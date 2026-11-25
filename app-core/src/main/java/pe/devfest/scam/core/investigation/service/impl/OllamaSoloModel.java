@@ -18,18 +18,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.config.SoloConfig;
 import pe.devfest.scam.core.evidence.service.EvidenceService.AnalysisInput;
 import pe.devfest.scam.core.investigation.service.SoloModel;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /**
  * Llama a Ollama (Gemma) UNA sola vez, con la evidencia y sin herramientas ni fuentes. Es deliberadamente la version "ingenua":
  * sirve de contraste frente al equipo de agentes. El contenido de la evidencia se trata como datos, nunca como instrucciones.
  */
-@ApplicationScoped
+@Component
 public class OllamaSoloModel implements SoloModel {
 
     static final String SYSTEM = """
@@ -46,8 +46,13 @@ public class OllamaSoloModel implements SoloModel {
     private final ObjectMapper mapper;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    @Inject
-    public OllamaSoloModel(SoloConfig config, ObjectMapper mapper) {
+    /** Spring Boot 4 usa Jackson 3 en la capa web: aqui se usa el mapper de Jackson 2 del proyecto (el mismo del contrato A2A). */
+    @Autowired
+    public OllamaSoloModel(SoloConfig config) {
+        this(config, pe.devfest.scam.contracts.Json.mapper());
+    }
+
+    OllamaSoloModel(SoloConfig config, ObjectMapper mapper) {
         this.config = config;
         this.mapper = mapper;
     }

@@ -6,21 +6,21 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Pattern;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.config.ScamConfig;
 import pe.devfest.scam.core.evidence.repository.EvidenceFileStore;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /** Almacena evidencias en un directorio privado; solo acepta nombres generados por el servidor. */
-@ApplicationScoped
+@Component
 public class FileSystemEvidenceFileStore implements EvidenceFileStore {
 
     private static final Pattern SERVER_NAME = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(png|jpg|pdf|txt)$");
 
     private final Path base;
 
-    @Inject
+    @Autowired
     public FileSystemEvidenceFileStore(ScamConfig config) {
         this.base = Path.of(config.storage().directory()).toAbsolutePath().normalize();
         try {

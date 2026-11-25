@@ -1,9 +1,7 @@
 package pe.devfest.scam.core.config;
 
-import io.smallrye.config.ConfigMapping;
 
 /** Configuracion tipada de la aplicacion (prefijo {@code scam}). */
-@ConfigMapping(prefix = "scam")
 public interface ScamConfig {
 
     Storage storage();

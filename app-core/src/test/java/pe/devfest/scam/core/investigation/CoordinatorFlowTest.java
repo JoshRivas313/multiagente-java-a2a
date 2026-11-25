@@ -8,8 +8,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditVerdict;
 import pe.devfest.scam.contracts.RiskLevel;
@@ -34,19 +32,21 @@ import pe.devfest.scam.core.investigation.service.InvestigationCoordinator;
 import pe.devfest.scam.core.report.model.CaseReport;
 import pe.devfest.scam.core.report.service.ReportService;
 import pe.devfest.scam.core.support.ScriptedAgentGateway;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /** Pruebas del coordinador: rondas, rechazo del auditor, reintentos y fallos sin inventar resultados. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CoordinatorFlowTest {
 
-    @Inject CaseFileService cases;
-    @Inject EvidenceService evidence;
-    @Inject EvidenceRepository evidenceRepository;
-    @Inject InvestigationCoordinator coordinator;
-    @Inject FindingRepository findings;
-    @Inject EventStream events;
-    @Inject ReportService reports;
-    @Inject ScriptedAgentGateway gateway;
+    @Autowired CaseFileService cases;
+    @Autowired EvidenceService evidence;
+    @Autowired EvidenceRepository evidenceRepository;
+    @Autowired InvestigationCoordinator coordinator;
+    @Autowired FindingRepository findings;
+    @Autowired EventStream events;
+    @Autowired ReportService reports;
+    @Autowired ScriptedAgentGateway gateway;
 
     @BeforeEach
     @org.junit.jupiter.api.AfterEach

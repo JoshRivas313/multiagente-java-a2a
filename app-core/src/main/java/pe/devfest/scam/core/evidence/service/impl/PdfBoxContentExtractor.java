@@ -11,11 +11,11 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 
-import jakarta.enterprise.context.ApplicationScoped;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.evidence.service.PdfContentExtractor;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class PdfBoxContentExtractor implements PdfContentExtractor {
 
     static final int MAX_PAGES = 10;

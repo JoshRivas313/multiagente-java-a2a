@@ -2,36 +2,37 @@ package pe.devfest.scam.core.investigation.controller;
 
 import java.util.List;
 
-import jakarta.inject.Inject;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.QueryParam;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import pe.devfest.scam.core.common.model.DomainException;
-import pe.devfest.scam.core.investigation.model.RunOptions;
-import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import pe.devfest.scam.core.investigation.dto.AgentTaskResponse;
 import pe.devfest.scam.core.investigation.dto.InvestigationResponse;
+import pe.devfest.scam.core.investigation.model.RunOptions;
 import pe.devfest.scam.core.investigation.service.InvestigationCoordinator;
 
-@Path("/api/cases/{caseId}")
-@Produces(MediaType.APPLICATION_JSON)
+@RestController
+@RequestMapping(path = "/api/cases/{caseId}", produces = MediaType.APPLICATION_JSON_VALUE)
 public class InvestigationController {
 
     private final InvestigationCoordinator coordinator;
 
-    @Inject
+    @Autowired
     public InvestigationController(InvestigationCoordinator coordinator) {
         this.coordinator = coordinator;
     }
 
     /** Inicia (o reinicia tras agregar evidencia) la investigacion. Responde 202: el progreso llega por SSE. */
-    @POST
-    @Path("/investigations")
-    public Response start(@PathParam("caseId") String caseId, @QueryParam("auditoria") String auditoria, @QueryParam("fuentes") String fuentes) {
+    @PostMapping("/investigations")
+    public ResponseEntity<InvestigationResponse> start(@PathVariable("caseId") String caseId,
+            @RequestParam(name = "auditoria", required = false) String auditoria, @RequestParam(name = "fuentes", required = false) String fuentes) {
         RunOptions options;
         try {
             options = RunOptions.parse(auditoria, fuentes);
@@ -39,18 +40,16 @@ public class InvestigationController {
             throw DomainException.invalid(e.getMessage());
         }
         var inv = coordinator.start(caseId, coordinator.list(caseId).isEmpty() ? "investigacion inicial" : "nueva evidencia", options);
-        return Response.accepted(InvestigationResponse.from(inv)).build();
+        return ResponseEntity.accepted().body(InvestigationResponse.from(inv));
     }
 
-    @GET
-    @Path("/investigations")
-    public List<InvestigationResponse> list(@PathParam("caseId") String caseId) {
+    @GetMapping("/investigations")
+    public List<InvestigationResponse> list(@PathVariable("caseId") String caseId) {
         return coordinator.list(caseId).stream().map(InvestigationResponse::from).toList();
     }
 
-    @GET
-    @Path("/tasks")
-    public List<AgentTaskResponse> tasks(@PathParam("caseId") String caseId) {
+    @GetMapping("/tasks")
+    public List<AgentTaskResponse> tasks(@PathVariable("caseId") String caseId) {
         return coordinator.tasks(caseId).stream().map(AgentTaskResponse::from).toList();
     }
 }

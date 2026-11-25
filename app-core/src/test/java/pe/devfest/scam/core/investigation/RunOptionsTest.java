@@ -12,9 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditVerdict;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
@@ -27,16 +25,20 @@ import pe.devfest.scam.core.investigation.model.RunOptions;
 import pe.devfest.scam.core.investigation.service.EventStream;
 import pe.devfest.scam.core.investigation.service.InvestigationCoordinator;
 import pe.devfest.scam.core.support.ScriptedAgentGateway;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /** Opciones de ejecucion (auditoria, perfil de fuentes) y distincion entre llamadas internas y delegaciones A2A. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class RunOptionsTest {
+    @org.springframework.boot.test.web.server.LocalServerPort int port;
+    @org.junit.jupiter.api.BeforeEach void restAssuredPort() { io.restassured.RestAssured.port = port; }
 
-    @Inject CaseFileService cases;
-    @Inject EvidenceService evidence;
-    @Inject InvestigationCoordinator coordinator;
-    @Inject EventStream events;
-    @Inject ScriptedAgentGateway gateway;
+    @Autowired CaseFileService cases;
+    @Autowired EvidenceService evidence;
+    @Autowired InvestigationCoordinator coordinator;
+    @Autowired EventStream events;
+    @Autowired ScriptedAgentGateway gateway;
 
     @BeforeEach
     @AfterEach

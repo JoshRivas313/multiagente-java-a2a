@@ -2,36 +2,37 @@ package pe.devfest.scam.core.evidence.controller;
 
 import java.util.List;
 
-import jakarta.inject.Inject;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import pe.devfest.scam.core.evidence.dto.EvidenceResponse;
 import pe.devfest.scam.core.evidence.service.DemoEvidenceCatalog;
 
-@Path("/api/cases/{caseId}/evidences/demo")
-@Produces(MediaType.APPLICATION_JSON)
+@RestController
+@RequestMapping(path = "/api/cases/{caseId}/evidences/demo", produces = MediaType.APPLICATION_JSON_VALUE)
 public class DemoEvidenceController {
 
     private final DemoEvidenceCatalog catalog;
 
-    @Inject
+    @Autowired
     public DemoEvidenceController(DemoEvidenceCatalog catalog) {
         this.catalog = catalog;
     }
 
-    @GET
-    public List<DemoEvidenceCatalog.DemoItem> items(@PathParam("caseId") String caseId) {
+    @GetMapping
+    public List<DemoEvidenceCatalog.DemoItem> items(@PathVariable("caseId") String caseId) {
         return catalog.items();
     }
 
-    @POST
-    @Path("/{key}")
-    public Response attach(@PathParam("caseId") String caseId, @PathParam("key") String key) {
-        return Response.status(Response.Status.CREATED).entity(EvidenceResponse.from(catalog.attach(caseId, key))).build();
+    @PostMapping("/{key}")
+    public ResponseEntity<EvidenceResponse> attach(@PathVariable("caseId") String caseId, @PathVariable("key") String key) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(EvidenceResponse.from(catalog.attach(caseId, key)));
     }
 }

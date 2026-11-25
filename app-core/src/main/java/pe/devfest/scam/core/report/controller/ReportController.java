@@ -1,35 +1,34 @@
 package pe.devfest.scam.core.report.controller;
 
-import jakarta.inject.Inject;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.MediaType;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import pe.devfest.scam.core.report.dto.CaseReportResponse;
 import pe.devfest.scam.core.report.dto.FindingDetailResponse;
 import pe.devfest.scam.core.report.service.ReportService;
 
-@Path("/api/cases/{caseId}")
-@Produces(MediaType.APPLICATION_JSON)
+@RestController
+@RequestMapping(path = "/api/cases/{caseId}", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ReportController {
 
     private final ReportService reports;
 
-    @Inject
+    @Autowired
     public ReportController(ReportService reports) {
         this.reports = reports;
     }
 
-    @GET
-    @Path("/report")
-    public CaseReportResponse report(@PathParam("caseId") String caseId) {
+    @GetMapping("/report")
+    public CaseReportResponse report(@PathVariable("caseId") String caseId) {
         return CaseReportResponse.from(reports.build(caseId));
     }
 
-    @GET
-    @Path("/findings/{findingId}")
-    public FindingDetailResponse finding(@PathParam("caseId") String caseId, @PathParam("findingId") String findingId) {
+    @GetMapping("/findings/{findingId}")
+    public FindingDetailResponse finding(@PathVariable("caseId") String caseId, @PathVariable("findingId") String findingId) {
         return FindingDetailResponse.from(reports.finding(caseId, findingId));
     }
 }

@@ -13,20 +13,22 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.investigation.service.InvestigationCoordinator;
 import pe.devfest.scam.core.support.ScriptedAgentGateway;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /** Pruebas de los endpoints REST con REST Assured (el flujo de agentes usa el doble de prueba del gateway). */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ApiRestTest {
+    @org.springframework.boot.test.web.server.LocalServerPort int port;
+    @org.junit.jupiter.api.BeforeEach void restAssuredPort() { io.restassured.RestAssured.port = port; }
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
 
-    @Inject ScriptedAgentGateway gateway;
-    @Inject InvestigationCoordinator coordinator;
+    @Autowired ScriptedAgentGateway gateway;
+    @Autowired InvestigationCoordinator coordinator;
 
     @BeforeEach
     @org.junit.jupiter.api.AfterEach

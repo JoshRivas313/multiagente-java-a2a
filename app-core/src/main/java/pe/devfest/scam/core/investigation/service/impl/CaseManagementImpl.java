@@ -1,8 +1,5 @@
 package pe.devfest.scam.core.investigation.service.impl;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.core.casefile.model.CaseStatus;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
 import pe.devfest.scam.core.common.model.DomainException;
@@ -14,8 +11,11 @@ import pe.devfest.scam.core.investigation.repository.FindingRepository;
 import pe.devfest.scam.core.investigation.repository.InvestigationEventRepository;
 import pe.devfest.scam.core.investigation.repository.InvestigationRepository;
 import pe.devfest.scam.core.investigation.service.CaseManagement;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class CaseManagementImpl implements CaseManagement {
 
     private final CaseFileService cases;
@@ -25,7 +25,7 @@ public class CaseManagementImpl implements CaseManagement {
     private final AgentTaskRepository tasks;
     private final InvestigationEventRepository events;
 
-    @Inject
+    @Autowired
     public CaseManagementImpl(CaseFileService cases, EvidenceService evidence, InvestigationRepository investigations,
             FindingRepository findings, AgentTaskRepository tasks, InvestigationEventRepository events) {
         this.cases = cases;

@@ -14,28 +14,26 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.common.http.TestHTTPResource;
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.Json;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
 import pe.devfest.scam.core.evidence.service.EvidenceService;
 import pe.devfest.scam.core.investigation.model.EventType;
 import pe.devfest.scam.core.investigation.service.EventPublisher;
 import pe.devfest.scam.core.investigation.service.InvestigationCoordinator;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /** Verifica que los eventos reales del coordinador llegan por SSE (con correlacion) y que el flujo es per-caso. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SseEventsTest {
 
-    @TestHTTPResource
-    URL base;
+    @org.springframework.boot.test.web.server.LocalServerPort int port;
 
-    @Inject CaseFileService cases;
-    @Inject EvidenceService evidence;
-    @Inject EventPublisher publisher;
-    @Inject InvestigationCoordinator coordinator;
-    @Inject pe.devfest.scam.core.support.ScriptedAgentGateway gateway;
+    @Autowired CaseFileService cases;
+    @Autowired EvidenceService evidence;
+    @Autowired EventPublisher publisher;
+    @Autowired InvestigationCoordinator coordinator;
+    @Autowired pe.devfest.scam.core.support.ScriptedAgentGateway gateway;
 
     @org.junit.jupiter.api.BeforeEach
     @org.junit.jupiter.api.AfterEach
@@ -46,7 +44,7 @@ class SseEventsTest {
     private List<String> collect(String caseId, int expectedData, CountDownLatch connected, CountDownLatch done, List<String> sink) {
         Thread t = new Thread(() -> {
             try {
-                var conn = (java.net.HttpURLConnection) URI.create(base + "api/cases/" + caseId + "/events").toURL().openConnection();
+                var conn = (java.net.HttpURLConnection) URI.create("http://127.0.0.1:" + port + "/api/cases/" + caseId + "/events").toURL().openConnection();
                 conn.setRequestProperty("Accept", "text/event-stream");
                 conn.setReadTimeout(30_000);
                 try (var r = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {

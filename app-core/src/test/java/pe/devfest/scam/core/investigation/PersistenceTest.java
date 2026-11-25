@@ -7,8 +7,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.ClaimType;
 import pe.devfest.scam.contracts.Contradiction;
 import pe.devfest.scam.contracts.RiskLevel;
@@ -30,18 +28,20 @@ import pe.devfest.scam.core.investigation.repository.AgentTaskRepository;
 import pe.devfest.scam.core.investigation.repository.FindingRepository;
 import pe.devfest.scam.core.investigation.repository.InvestigationEventRepository;
 import pe.devfest.scam.core.investigation.repository.InvestigationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /** Persistencia real sobre SQLite (migraciones Flyway aplicadas al arrancar). */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PersistenceTest {
 
     private static final Instant T = Instant.parse("2026-11-23T12:00:00Z");
 
-    @Inject CaseFileRepository cases;
-    @Inject InvestigationRepository investigations;
-    @Inject AgentTaskRepository tasks;
-    @Inject FindingRepository findings;
-    @Inject InvestigationEventRepository events;
+    @Autowired CaseFileRepository cases;
+    @Autowired InvestigationRepository investigations;
+    @Autowired AgentTaskRepository tasks;
+    @Autowired FindingRepository findings;
+    @Autowired InvestigationEventRepository events;
 
     private String newCase() {
         String id = Ids.newId();

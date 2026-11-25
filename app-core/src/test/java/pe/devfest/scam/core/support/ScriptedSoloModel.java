@@ -3,17 +3,15 @@ package pe.devfest.scam.core.support;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import jakarta.annotation.Priority;
-import jakarta.enterprise.inject.Alternative;
-import jakarta.inject.Singleton;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.evidence.service.EvidenceService.AnalysisInput;
 import pe.devfest.scam.core.investigation.service.SoloModel;
 
 /** DOBLE DE PRUEBA del puerto SoloModel: ejercita el caso de uso sin Ollama. La llamada real se prueba con el script e2e. */
-@Alternative
-@Priority(1)
-@Singleton
+@Component
+@Primary
 public class ScriptedSoloModel implements SoloModel {
 
     public volatile boolean down;

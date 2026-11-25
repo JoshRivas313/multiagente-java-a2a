@@ -10,16 +10,18 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.support.ScriptedSoloModel;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /** El analisis de "una IA sola" no crea investigaciones ni toca el caso; el modelo se sustituye por un doble de prueba. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SoloAnalysisTest {
+    @org.springframework.boot.test.web.server.LocalServerPort int port;
+    @org.junit.jupiter.api.BeforeEach void restAssuredPort() { io.restassured.RestAssured.port = port; }
 
-    @Inject ScriptedSoloModel model;
+    @Autowired ScriptedSoloModel model;
 
     @BeforeEach
     @AfterEach

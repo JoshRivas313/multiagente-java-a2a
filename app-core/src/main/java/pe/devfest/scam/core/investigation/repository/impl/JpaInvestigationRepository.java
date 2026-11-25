@@ -6,10 +6,7 @@ import java.util.Optional;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.contracts.AuditVerdict;
 import pe.devfest.scam.contracts.Contradiction;
 import pe.devfest.scam.contracts.RiskLevel;
@@ -17,13 +14,16 @@ import pe.devfest.scam.core.investigation.model.Investigation;
 import pe.devfest.scam.core.investigation.model.InvestigationStatus;
 import pe.devfest.scam.core.investigation.repository.InvestigationRepository;
 import pe.devfest.scam.core.investigation.repository.entity.InvestigationEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class JpaInvestigationRepository implements InvestigationRepository {
 
     private final EntityManager em;
 
-    @Inject
+    @Autowired
     public JpaInvestigationRepository(EntityManager em) {
         this.em = em;
     }

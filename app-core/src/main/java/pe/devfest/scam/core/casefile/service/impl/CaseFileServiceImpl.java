@@ -3,22 +3,22 @@ package pe.devfest.scam.core.casefile.service.impl;
 import java.time.Clock;
 import java.util.List;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.casefile.model.CaseFile;
 import pe.devfest.scam.core.casefile.model.CaseStatus;
 import pe.devfest.scam.core.casefile.repository.CaseFileRepository;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
 import pe.devfest.scam.core.common.model.DomainException;
 import pe.devfest.scam.core.common.model.Ids;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class CaseFileServiceImpl implements CaseFileService {
 
     private final CaseFileRepository repository;
     private final Clock clock;
 
-    @Inject
+    @Autowired
     public CaseFileServiceImpl(CaseFileRepository repository, Clock clock) {
         this.repository = repository;
         this.clock = clock;

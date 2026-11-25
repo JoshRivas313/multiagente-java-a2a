@@ -2,18 +2,18 @@ package pe.devfest.scam.core.investigation.service.impl;
 
 import java.util.List;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.core.investigation.service.AgentDirectory;
 import pe.devfest.scam.core.investigation.service.AgentGateway;
 import pe.devfest.scam.core.investigation.service.AgentGateway.AgentStatus;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-@ApplicationScoped
+@Component
 public class AgentDirectoryImpl implements AgentDirectory {
 
     private final AgentGateway gateway;
 
-    @Inject
+    @Autowired
     public AgentDirectoryImpl(AgentGateway gateway) {
         this.gateway = gateway;
     }

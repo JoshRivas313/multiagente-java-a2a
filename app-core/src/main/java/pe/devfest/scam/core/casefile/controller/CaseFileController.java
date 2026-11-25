@@ -2,49 +2,49 @@ package pe.devfest.scam.core.casefile.controller;
 
 import java.util.List;
 
-import jakarta.inject.Inject;
-import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.PathParam;
-import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import pe.devfest.scam.core.casefile.dto.CaseResponse;
 import pe.devfest.scam.core.casefile.dto.CreateCaseRequest;
 import pe.devfest.scam.core.casefile.service.CaseFileService;
 import pe.devfest.scam.core.common.model.DomainException;
 
-@Path("/api/cases")
-@Produces(MediaType.APPLICATION_JSON)
+@RestController
+@RequestMapping(path = "/api/cases", produces = MediaType.APPLICATION_JSON_VALUE)
 public class CaseFileController {
 
     private final CaseFileService cases;
 
-    @Inject
+    @Autowired
     public CaseFileController(CaseFileService cases) {
         this.cases = cases;
     }
 
-    @POST
-    @Consumes(MediaType.APPLICATION_JSON)
-    public Response create(CreateCaseRequest request) {
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CaseResponse> create(@RequestBody(required = false) CreateCaseRequest request) {
         if (request == null) {
             throw DomainException.invalid("Falta el cuerpo de la solicitud.");
         }
         CaseResponse response = CaseResponse.from(cases.create(request.title(), request.description()));
-        return Response.status(Response.Status.CREATED).entity(response).build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GET
+    @GetMapping
     public List<CaseResponse> list() {
         return cases.recent(30).stream().map(CaseResponse::from).toList();
     }
 
-    @GET
-    @Path("/{id}")
-    public CaseResponse get(@PathParam("id") String id) {
+    @GetMapping("/{id}")
+    public CaseResponse get(@PathVariable("id") String id) {
         return CaseResponse.from(cases.get(id));
     }
 }

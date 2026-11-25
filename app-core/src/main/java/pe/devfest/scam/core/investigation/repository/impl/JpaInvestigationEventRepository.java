@@ -3,21 +3,21 @@ package pe.devfest.scam.core.investigation.repository.impl;
 import java.time.Instant;
 import java.util.List;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
 import pe.devfest.scam.core.investigation.model.EventType;
 import pe.devfest.scam.core.investigation.model.InvestigationEvent;
 import pe.devfest.scam.core.investigation.repository.InvestigationEventRepository;
 import pe.devfest.scam.core.investigation.repository.entity.InvestigationEventEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
-@ApplicationScoped
+@Component
 public class JpaInvestigationEventRepository implements InvestigationEventRepository {
 
     private final EntityManager em;
 
-    @Inject
+    @Autowired
     public JpaInvestigationEventRepository(EntityManager em) {
         this.em = em;
     }
