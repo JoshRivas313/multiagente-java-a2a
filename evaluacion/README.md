@@ -69,3 +69,22 @@ honesto; al volver, la auditoría se completa; y un auditor alternativo en Pytho
 **Incidente de fiabilidad.** En una ejecución, una única llamada a Gemma duró **1 h 24 min** (generación degenerada sin límite de tokens; el tiempo de espera no la cortó) y dejó la investigación en `RUNNING`. Se acotaron los tokens de salida (`agent.model.max-tokens`, `agent.extraction.max-tokens`), se documentó la ejecución y se repitió. Una prueba A2A de Argos (`AuditorAgentA2ATest`) falló una vez de forma intermitente ("Stream cancelled") y pasó 3 de 3 al repetirla.
 
 **Límites.** Una ejecución por caso, escenarios sintéticos contra fuentes locales ficticias (2 organizaciones, 2 alertas), un único Ollama en CPU. No demuestra que el equipo sea más o menos preciso que Gemma sola.
+
+## Rama `equipo-a2a`: vuelta al equipo de tres agentes independientes
+
+La variante integrada (Fase B) dio los mismos resultados que la original, así que mantener a Lumen y Nexo como servicios no cuesta
+precisión ni latencia, y es lo que promete la charla («un equipo de agentes»). `equipo-a2a` restaura `agent-visual` y
+`agent-investigator` como servicios A2A (el código es el de la etiqueta `arquitectura-3-agentes`, con el tope de tokens de Gemma
+portado) y conserva lo posterior: contrato propio de Argos, opciones `auditoria`/`fuentes`, Comparar y este arnés.
+
+**Validación (una ejecución por caso, `fuentes=basicas`, mismas condiciones que la línea base):** `resultados/equipo-a2a-basicas.json`.
+
+| Caso | Línea base original | Equipo A2A actual |
+|---|---|---|
+| R3 | MEDIUM · 1 ronda · ACCEPTED · 51,0 s · 10 inferencias | MEDIUM · 1 ronda · ACCEPTED · 47,0 s · 9 inferencias |
+| R5 | MEDIUM · 2 rondas · ACCEPTED · 75,5 s · 15 inferencias | MEDIUM · 2 rondas · ACCEPTED · 75,5 s · 15 inferencias |
+
+Mismo riesgo, mismos hallazgos por estado y mismas rondas en los dos casos; las diferencias de tiempo e inferencias (una inferencia
+en R3) están dentro de la variabilidad entre ejecuciones. Solo se repitieron 2 de los 8 casos de la línea base: no es una
+revalidación completa. Pruebas: 10 (contratos) + 23 (Lumen) + 53 (Nexo) + 45 (Argos) + 140 (Core), y el e2e real (`scripts/e2e-demo.ps1`,
+27 comprobaciones) contra los tres servicios.
