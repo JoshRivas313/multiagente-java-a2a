@@ -1,0 +1,37 @@
+{
+  "caseId": "7224282e-428d-4f21-9acc-41b3a0021faa",
+  "round": 1,
+  "verdict": "NEEDS_MORE_EVIDENCE",
+  "overallRisk": "HIGH",
+  "contradictions": [
+    {
+      "id": "k1",
+      "subject": "bancoandino-validar.com",
+      "claimIds": [
+        "ev1-c1",
+        "ev2-c1"
+      ],
+      "description": "Una evidencia afirma que el enlace es oficial pero otro hallazgo lo desmiente."
+    }
+  ],
+  "verificationRequests": [
+    {
+      "claim": {
+        "claimId": "ev1-c1",
+        "evidenceId": "ev1",
+        "type": "URL",
+        "value": "https://bancoandino-validar.com/acceso",
+        "text": "Enlace https://bancoandino-validar.com/acceso"
+      },
+      "reason": "La conclusion de riesgo HIGH se apoya en una sola categoria de fuente. Falta corroboracion independiente.",
+      "requestedSources": [
+        "ADVISORY_FEED"
+      ]
+    }
+  ],
+  "assessment": "La conclusion de riesgo alto se apoya en una sola categoria de fuente; se solicita corroboracion independiente.",
+  "limitations": [
+    "Las fuentes son locales y controladas para la demostracion."
+  ],
+  "auditor": "argos 1.0.0 · audit-policy/2026.11"
+}

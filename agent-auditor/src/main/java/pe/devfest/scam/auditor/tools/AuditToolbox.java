@@ -8,11 +8,11 @@ import java.util.Set;
 
 import pe.devfest.scam.auditor.model.AuditPolicy;
 import pe.devfest.scam.auditor.model.AuditorPrompt;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.Contradiction;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.VerificationRequestItem;
-import pe.devfest.scam.react.ReactLoop.Observation;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.Contradiction;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.VerificationRequestItem;
+import pe.devfest.scam.auditor.react.ReactLoop.Observation;
 
 /**
  * Herramientas Java reales del auditor, expuestas al ciclo ReAct. Ejecutan las MISMAS reglas deterministas que producen el

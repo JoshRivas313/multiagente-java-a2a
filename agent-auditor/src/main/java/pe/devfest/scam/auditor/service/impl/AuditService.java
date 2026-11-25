@@ -16,12 +16,12 @@ import pe.devfest.scam.auditor.service.AuditUseCase;
 import pe.devfest.scam.auditor.service.ReActPlannerPort;
 import pe.devfest.scam.auditor.service.StepListener;
 import pe.devfest.scam.auditor.tools.AuditToolbox;
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditResponse;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.ReactStep;
-import pe.devfest.scam.react.ReactLoop;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditResponse;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.ReactStep;
+import pe.devfest.scam.auditor.react.ReactLoop;
 
 /**
  * Auditor con ciclo ReAct: Gemma decide que comprobacion ejecutar y que verificaciones adicionales solicitar; Java ejecuta las
@@ -80,7 +80,7 @@ public class AuditService implements AuditUseCase {
         String assessment = narrative.filter(t -> NarrativeGuard.acceptable(t, facts)).map(String::trim)
                 .orElseGet(() -> deterministic(o));
         return new AuditResponse(request.caseId(), request.round(), o.verdict(), o.overallRisk(), o.contradictions(),
-                o.requests(), assessment, o.limitations());
+                o.requests(), assessment, o.limitations(), AuditPolicy.IDENTITY);
     }
 
     private static String facts(AuditRequest request, AuditPolicy.Outcome o) {

@@ -10,7 +10,7 @@ import io.a2a.spec.AgentCard;
 import io.a2a.spec.AgentSkill;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
-import pe.devfest.scam.contracts.AgentIds;
+import pe.devfest.scam.auditor.contract.AgentIds;
 
 @ApplicationScoped
 public class AuditorAgentCardProducer {
@@ -25,7 +25,7 @@ public class AuditorAgentCardProducer {
                 .name("Agente auditor")
                 .description("Revisa las conclusiones de otros agentes, detecta contradicciones y evidencia insuficiente y solicita nuevas verificaciones.")
                 .url(publicUrl)
-                .version("1.0.0")
+                .version(pe.devfest.scam.auditor.model.AuditPolicy.AGENT_VERSION)
                 .protocolVersion("0.3.0")
                 .preferredTransport("JSONRPC")
                 .capabilities(new AgentCapabilities.Builder().streaming(true).pushNotifications(false).stateTransitionHistory(false).build())
@@ -36,7 +36,7 @@ public class AuditorAgentCardProducer {
                         .name("Auditar hallazgos")
                         .description("Detecta contradicciones, exige corroboracion independiente y produce una valoracion sustentada.")
                         .tags(List.of("audit", "contradictions", "quality"))
-                        .examples(List.of("Auditar los hallazgos de un caso de phishing bancario"))
+                        .examples(List.of("Auditar los hallazgos de un caso de phishing bancario", "Contrato JSON: contracts/audit/v1 (audit-request / audit-response)"))
                         .build()))
                 .build();
     }

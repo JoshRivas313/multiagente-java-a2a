@@ -13,10 +13,10 @@ import io.a2a.spec.TaskState;
 import io.a2a.spec.TextPart;
 import io.a2a.spec.UnsupportedOperationError;
 import pe.devfest.scam.auditor.service.AuditUseCase;
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditResponse;
-import pe.devfest.scam.contracts.Json;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditResponse;
+import pe.devfest.scam.auditor.contract.Json;
 
 public class AuditorAgentExecutor implements AgentExecutor {
 

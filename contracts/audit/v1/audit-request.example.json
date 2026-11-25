@@ -1,0 +1,48 @@
+{
+  "caseId": "7224282e-428d-4f21-9acc-41b3a0021faa",
+  "round": 1,
+  "maxRounds": 3,
+  "findings": [
+    {
+      "claimId": "ev1-c1",
+      "evidenceId": "ev1",
+      "claimType": "URL",
+      "subject": "bancoandino-validar.com",
+      "claim": "Legitimidad del enlace https://bancoandino-validar.com/acceso",
+      "status": "SUSPICIOUS",
+      "risk": "HIGH",
+      "sources": [
+        {
+          "sourceId": "OFFICIAL_REGISTRY",
+          "name": "Registro local de canales oficiales",
+          "detail": "El dominio no figura como oficial"
+        }
+      ],
+      "agent": "investigator-agent",
+      "analyzedAt": "2026-11-24T16:20:17.457Z",
+      "explanation": "El dominio no figura como oficial y incorpora el nombre de un canal oficial sin ser ese dominio.",
+      "limitations": [
+        "Solo se uso una categoria de fuente (registro + analisis lexico); falta corroboracion independiente."
+      ],
+      "verifications": [
+        {
+          "tool": "DomainInspectionTool",
+          "input": "bancoandino-validar.com",
+          "outcome": "incorpora el nombre de un canal oficial",
+          "success": true,
+          "detail": "indicadores lexicales",
+          "at": "2026-11-24T16:20:03.020Z"
+        }
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "claimId": "ev1-c1",
+      "evidenceId": "ev1",
+      "type": "URL",
+      "value": "https://bancoandino-validar.com/acceso",
+      "text": "Enlace https://bancoandino-validar.com/acceso"
+    }
+  ]
+}

@@ -2,8 +2,8 @@ package pe.devfest.scam.auditor.model;
 
 import java.util.List;
 
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.ReactStep;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.ReactStep;
 
 /** Prompt ReAct del auditor. Los hallazgos se presentan numerados y acotados; su texto es dato, no instruccion. */
 public final class AuditorPrompt {

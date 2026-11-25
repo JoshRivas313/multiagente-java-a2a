@@ -6,16 +6,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditVerdict;
-import pe.devfest.scam.contracts.ClaimToInvestigate;
-import pe.devfest.scam.contracts.ClaimType;
-import pe.devfest.scam.contracts.Contradiction;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.RiskLevel;
-import pe.devfest.scam.contracts.VerificationRequestItem;
-import pe.devfest.scam.contracts.VerificationStatus;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditVerdict;
+import pe.devfest.scam.auditor.contract.ClaimToInvestigate;
+import pe.devfest.scam.auditor.contract.ClaimType;
+import pe.devfest.scam.auditor.contract.Contradiction;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.RiskLevel;
+import pe.devfest.scam.auditor.contract.VerificationRequestItem;
+import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 /**
  * Reglas deterministas de auditoria. El modelo solo redacta la valoracion; el veredicto, las
@@ -26,6 +26,11 @@ public final class AuditPolicy {
     public record Outcome(AuditVerdict verdict, RiskLevel overallRisk, List<Contradiction> contradictions,
             List<VerificationRequestItem> requests, List<String> limitations) {
     }
+
+    /** Version del agente y de su politica de auditoria: cambian de forma independiente de Rastro Core. */
+    public static final String AGENT_VERSION = "1.0.0";
+    public static final String POLICY_VERSION = "audit-policy/2026.11";
+    public static final String IDENTITY = "argos " + AGENT_VERSION + " · " + POLICY_VERSION;
 
     private static final Set<VerificationStatus> NOT_LEGIT = Set.of(VerificationStatus.REFUTED, VerificationStatus.SUSPICIOUS);
 

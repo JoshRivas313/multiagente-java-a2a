@@ -11,16 +11,16 @@ import io.a2a.spec.TaskState;
 import io.a2a.spec.TextPart;
 import io.quarkus.test.junit.QuarkusTest;
 import pe.devfest.scam.auditor.support.A2aTestClient;
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditResponse;
-import pe.devfest.scam.contracts.AuditVerdict;
-import pe.devfest.scam.contracts.ClaimToInvestigate;
-import pe.devfest.scam.contracts.ClaimType;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.Json;
-import pe.devfest.scam.contracts.RiskLevel;
-import pe.devfest.scam.contracts.VerificationStatus;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditResponse;
+import pe.devfest.scam.auditor.contract.AuditVerdict;
+import pe.devfest.scam.auditor.contract.ClaimToInvestigate;
+import pe.devfest.scam.auditor.contract.ClaimType;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.Json;
+import pe.devfest.scam.auditor.contract.RiskLevel;
+import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 /** Contrato A2A real del agente auditor: rechaza una conclusion insuficiente y devuelve solicitudes de verificacion. */
 @QuarkusTest
@@ -29,7 +29,7 @@ class AuditorAgentA2ATest {
     private static final String URL = "http://127.0.0.1:18083";
 
     private static FindingDto finding(String id, ClaimType type, VerificationStatus st) {
-        return new FindingDto(id, "e1", type, "bancoandino-validar.com", "claim " + id, st, RiskLevel.HIGH, List.of(), AgentIds.INVESTIGATOR,
+        return new FindingDto(id, "e1", type, "bancoandino-validar.com", "claim " + id, st, RiskLevel.HIGH, List.of(), "investigator-agent",
                 Instant.EPOCH, "exp", List.of(), List.of());
     }
 

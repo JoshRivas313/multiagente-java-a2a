@@ -10,7 +10,7 @@ import jakarta.annotation.Priority;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Singleton;
 import pe.devfest.scam.auditor.service.ReActPlannerPort;
-import pe.devfest.scam.react.ReactLoop.Decision;
+import pe.devfest.scam.auditor.react.ReactLoop.Decision;
 
 /** Sustituye a Gemma como planificador SOLO en pruebas: el guion simula lo que el modelo decidiria. Sin guion = modelo no disponible. */
 @Alternative

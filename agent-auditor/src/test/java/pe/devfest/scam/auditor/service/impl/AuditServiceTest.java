@@ -10,14 +10,14 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import pe.devfest.scam.auditor.service.AssessmentModelPort;
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditVerdict;
-import pe.devfest.scam.contracts.ClaimToInvestigate;
-import pe.devfest.scam.contracts.ClaimType;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.RiskLevel;
-import pe.devfest.scam.contracts.VerificationStatus;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditVerdict;
+import pe.devfest.scam.auditor.contract.ClaimToInvestigate;
+import pe.devfest.scam.auditor.contract.ClaimType;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.RiskLevel;
+import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 class AuditServiceTest {
 
@@ -25,7 +25,7 @@ class AuditServiceTest {
 
     private static AuditRequest suspiciousRequest() {
         var f = new FindingDto("a", "e1", ClaimType.URL, "bancoandino-validar.com", "Legitimidad del enlace https://bancoandino-validar.com/x",
-                VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, List.of(), AgentIds.INVESTIGATOR, Instant.EPOCH, "exp", List.of(), List.of());
+                VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, List.of(), "investigator-agent", Instant.EPOCH, "exp", List.of(), List.of());
         return new AuditRequest("case", 1, 3, List.of(f), List.of(new ClaimToInvestigate("a", "e1", ClaimType.URL, "https://bancoandino-validar.com/x", "t")));
     }
 

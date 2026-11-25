@@ -1,7 +1,7 @@
 package pe.devfest.scam.auditor.service;
 
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditResponse;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditResponse;
 
 public interface AuditUseCase {
 

@@ -15,15 +15,15 @@ import jakarta.inject.Inject;
 import pe.devfest.scam.auditor.service.AuditUseCase;
 import pe.devfest.scam.auditor.support.FakeAssessmentModel;
 import pe.devfest.scam.auditor.support.FakeReActPlanner;
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditVerdict;
-import pe.devfest.scam.contracts.ClaimToInvestigate;
-import pe.devfest.scam.contracts.ClaimType;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.ReactStep;
-import pe.devfest.scam.contracts.RiskLevel;
-import pe.devfest.scam.contracts.VerificationStatus;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditVerdict;
+import pe.devfest.scam.auditor.contract.ClaimToInvestigate;
+import pe.devfest.scam.auditor.contract.ClaimType;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.ReactStep;
+import pe.devfest.scam.auditor.contract.RiskLevel;
+import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 /** ReAct del auditor: el "modelo" (guion) elige comprobaciones y solicitudes; Java ejecuta las reglas reales. */
 @QuarkusTest
@@ -42,7 +42,7 @@ class ReactAuditTest {
     }
 
     private static FindingDto finding(String id, ClaimType type, VerificationStatus st) {
-        return new FindingDto(id, "e1", type, DOMAIN, "claim " + id, st, RiskLevel.HIGH, List.of(), AgentIds.INVESTIGATOR, Instant.EPOCH, "exp",
+        return new FindingDto(id, "e1", type, DOMAIN, "claim " + id, st, RiskLevel.HIGH, List.of(), "investigator-agent", Instant.EPOCH, "exp",
                 List.of(), List.of());
     }
 
@@ -90,7 +90,7 @@ class ReactAuditTest {
         planner.finish();
         List<ReactStep> steps = new ArrayList<>();
         var corroborated = new FindingDto("a", "e1", ClaimType.URL, DOMAIN, "claim", VerificationStatus.REFUTED, RiskLevel.HIGH, List.of(),
-                AgentIds.INVESTIGATOR, Instant.EPOCH, "exp", List.of(), List.of(new pe.devfest.scam.contracts.VerificationRecord(
+                "investigator-agent", Instant.EPOCH, "exp", List.of(), List.of(new pe.devfest.scam.auditor.contract.VerificationRecord(
                         "AdvisoryFeedTool.lookup", DOMAIN, "Alerta", true, null, Instant.EPOCH)));
 
         var result = useCase.audit(request(2, corroborated), steps::add);

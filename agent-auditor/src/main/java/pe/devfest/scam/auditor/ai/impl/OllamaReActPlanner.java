@@ -16,8 +16,8 @@ import jakarta.inject.Inject;
 import pe.devfest.scam.auditor.config.FastModel;
 import pe.devfest.scam.auditor.model.AuditorPrompt;
 import pe.devfest.scam.auditor.service.ReActPlannerPort;
-import pe.devfest.scam.contracts.Json;
-import pe.devfest.scam.react.ReactLoop;
+import pe.devfest.scam.auditor.contract.Json;
+import pe.devfest.scam.auditor.react.ReactLoop;
 
 /** Gemma (Ollama, think=false) elige la siguiente accion del auditor. Solo se acepta una accion de la lista cerrada. */
 @ApplicationScoped

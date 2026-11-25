@@ -8,15 +8,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import pe.devfest.scam.contracts.AgentIds;
-import pe.devfest.scam.contracts.AuditRequest;
-import pe.devfest.scam.contracts.AuditVerdict;
-import pe.devfest.scam.contracts.ClaimToInvestigate;
-import pe.devfest.scam.contracts.ClaimType;
-import pe.devfest.scam.contracts.FindingDto;
-import pe.devfest.scam.contracts.RiskLevel;
-import pe.devfest.scam.contracts.VerificationRecord;
-import pe.devfest.scam.contracts.VerificationStatus;
+import pe.devfest.scam.auditor.contract.AgentIds;
+import pe.devfest.scam.auditor.contract.AuditRequest;
+import pe.devfest.scam.auditor.contract.AuditVerdict;
+import pe.devfest.scam.auditor.contract.ClaimToInvestigate;
+import pe.devfest.scam.auditor.contract.ClaimType;
+import pe.devfest.scam.auditor.contract.FindingDto;
+import pe.devfest.scam.auditor.contract.RiskLevel;
+import pe.devfest.scam.auditor.contract.VerificationRecord;
+import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 /** Reglas deterministas del auditor: contradicciones, evidencia insuficiente, limite de rondas. */
 class AuditPolicyTest {
@@ -30,7 +30,7 @@ class AuditPolicyTest {
         if (advisoryConsulted) {
             records.add(new VerificationRecord("AdvisoryFeedTool.lookup", subject, "Alerta", true, null, T));
         }
-        return new FindingDto(id, "ev-" + id, type, subject, "claim " + id, st, risk, List.of(), AgentIds.INVESTIGATOR, T, "exp", List.of(), records);
+        return new FindingDto(id, "ev-" + id, type, subject, "claim " + id, st, risk, List.of(), "investigator-agent", T, "exp", List.of(), records);
     }
 
     private static List<ClaimToInvestigate> claimsFor(List<FindingDto> fs) {

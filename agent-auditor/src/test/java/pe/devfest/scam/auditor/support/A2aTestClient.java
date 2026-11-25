@@ -59,7 +59,7 @@ public final class A2aTestClient {
         }
     }
 
-    public record WithSteps(Task task, List<pe.devfest.scam.contracts.ReactStep> steps, List<String> states) {
+    public record WithSteps(Task task, List<pe.devfest.scam.auditor.contract.ReactStep> steps, List<String> states) {
     }
 
     /** Como send, pero captura los estados intermedios kind=react-step (pasos ReAct publicados en vivo por el agente). */
@@ -67,7 +67,7 @@ public final class A2aTestClient {
         AgentCard card = A2A.getAgentCard(baseUrl);
         CompletableFuture<Task> done = new CompletableFuture<>();
         Task[] latest = new Task[1];
-        List<pe.devfest.scam.contracts.ReactStep> steps = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<pe.devfest.scam.auditor.contract.ReactStep> steps = new java.util.concurrent.CopyOnWriteArrayList<>();
         List<String> states = new java.util.concurrent.CopyOnWriteArrayList<>();
         Client client = Client.builder(card)
                 .clientConfig(new ClientConfig.Builder().setStreaming(true).build())
@@ -79,7 +79,7 @@ public final class A2aTestClient {
                         Message m = su.getStatus().message();
                         if (m != null && m.getMetadata() != null && "react-step".equals(m.getMetadata().get("kind"))) {
                             m.getParts().stream().filter(p -> p instanceof TextPart).findFirst().ifPresent(p ->
-                                    steps.add(pe.devfest.scam.contracts.Json.read(((TextPart) p).getText(), pe.devfest.scam.contracts.ReactStep.class)));
+                                    steps.add(pe.devfest.scam.auditor.contract.Json.read(((TextPart) p).getText(), pe.devfest.scam.auditor.contract.ReactStep.class)));
                         }
                     }
                     if (t != null) {
@@ -99,7 +99,7 @@ public final class A2aTestClient {
         try {
             client.sendMessage(new Message.Builder().role(Message.Role.USER).parts(parts).messageId(UUID.randomUUID().toString()).build());
             Task finalTask = done.get(60, TimeUnit.SECONDS);
-            List<pe.devfest.scam.contracts.ReactStep> ordered = steps.stream().sorted(java.util.Comparator.comparingInt(pe.devfest.scam.contracts.ReactStep::n)).toList(); // A2A no garantiza el orden de llegada
+            List<pe.devfest.scam.auditor.contract.ReactStep> ordered = steps.stream().sorted(java.util.Comparator.comparingInt(pe.devfest.scam.auditor.contract.ReactStep::n)).toList(); // A2A no garantiza el orden de llegada
             return new WithSteps(finalTask, ordered, states);
         } finally {
             client.close();
