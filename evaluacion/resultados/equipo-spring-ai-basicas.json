@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "generado": "2026-11-25T18:25:49.851821+00:00",
+    "modo": "team",
+    "etiqueta": "Equipo A2A en Spring Boot + Spring AI (3 agentes), fuentes basicas",
+    "params": "fuentes=basicas",
+    "nota": "Medido sobre CPU con un unico Ollama; los tiempos varian entre ejecuciones y el conteo de inferencias lee logs/ollama.out.log."
+  },
+  "resultados": [
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 37.5,
+      "segundos_por_agente": {
+        "visual-agent": 5.2,
+        "investigator-agent": 20.5,
+        "auditor-agent": 11.8
+      },
+      "herramientas": {
+        "total": 7,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 4,
+        "por_estado": {
+          "CONFIRMED": 2,
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "LOW": 2,
+          "UNKNOWN": 1,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "contradicciones_sin_resolver": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El sistema ha confirmado que el enlace y el remitente son legítimos, lo que reduce el riesgo general a bajo. Sin embargo, dado que el mensaje solicitaba información sensible, se mantiene un riesgo medio por la naturaleza de la solicitud.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 43.0,
+      "inferencias": {
+        "cantidad": 9,
+        "segundos": 37.0
+      },
+      "ref": "R3",
+      "titulo": "Estado de cuenta legitimo de Banco Andino",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "team",
+      "etiqueta": "Equipo A2A en Spring Boot + Spring AI (3 agentes), fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 60.4,
+      "segundos_por_agente": {
+        "visual-agent": 5.4,
+        "investigator-agent": 31.4,
+        "auditor-agent": 23.5
+      },
+      "herramientas": {
+        "total": 13,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 3,
+        "repeticiones_evitadas": 2
+      },
+      "hallazgos": {
+        "total": 3,
+        "por_estado": {
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 2
+        },
+        "por_riesgo": {
+          "UNKNOWN": 1,
+          "MEDIUM": 2
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "contradicciones_sin_resolver": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El resultado de la revisión indica que, aunque el canal de comunicación parece oficial, hay elementos que generan cierta preocupación. Se observa una solicitud urgente y un enlace que requiere más atención. Por lo tanto, el nivel de riesgo general se mantiene en medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 63.1,
+      "inferencias": {
+        "cantidad": 15,
+        "segundos": 59.3
+      },
+      "ref": "R5",
+      "titulo": "Paquete retenido con enlace acortado",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "team",
+      "etiqueta": "Equipo A2A en Spring Boot + Spring AI (3 agentes), fuentes basicas"
+    }
+  ]
+}

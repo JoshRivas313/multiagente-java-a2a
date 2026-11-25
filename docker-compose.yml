@@ -1,14 +1,14 @@
 # Alternativa a scripts/start-all.ps1: Ollama + los 4 servicios en contenedores.
 # NO se pudo probar en la maquina de desarrollo (no habia Docker); los comandos equivalentes sin Docker si estan validados.
 #
-#   1) mvn -DskipTests package                      (genera target/quarkus-app en cada modulo)
+#   1) mvn -DskipTests package                      (agentes: jar de Spring Boot en target/; Core: target/quarkus-app)
 #   2) docker compose up -d
 #   3) docker compose exec ollama ollama pull gemma4:e2b
 #   4) abrir http://127.0.0.1:8080
 #
 # Ollama en contenedor usa CPU salvo que habilites el runtime de GPU de Docker.
 x-agent-env: &agent-env
-  QUARKUS_HTTP_HOST: "0.0.0.0"
+  SERVER_ADDRESS: "0.0.0.0"
   OLLAMA_BASE_URL: "http://ollama:11434"
   OLLAMA_MODEL: "gemma4:e2b"
 
@@ -26,33 +26,33 @@ services:
   agent-visual:
     image: eclipse-temurin:21-jre
     working_dir: /app
-    command: ["java", "-jar", "/app/quarkus-run.jar"]
-    volumes: ["./agent-visual/target/quarkus-app:/app:ro"]
+    command: ["java", "-jar", "/app/agent.jar"]
+    volumes: ["./agent-visual/target/agent-visual-1.0.0-SNAPSHOT.jar:/app/agent.jar:ro"]
     environment:
       <<: *agent-env
-      QUARKUS_HTTP_PORT: "8081"
+      SERVER_PORT: "8081"
       AGENT_PUBLIC_URL: "http://agent-visual:8081"
     depends_on: [ollama]
 
   agent-investigator:
     image: eclipse-temurin:21-jre
     working_dir: /app
-    command: ["java", "-jar", "/app/quarkus-run.jar"]
-    volumes: ["./agent-investigator/target/quarkus-app:/app:ro"]
+    command: ["java", "-jar", "/app/agent.jar"]
+    volumes: ["./agent-investigator/target/agent-investigator-1.0.0-SNAPSHOT.jar:/app/agent.jar:ro"]
     environment:
       <<: *agent-env
-      QUARKUS_HTTP_PORT: "8082"
+      SERVER_PORT: "8082"
       AGENT_PUBLIC_URL: "http://agent-investigator:8082"
     depends_on: [ollama]
 
   agent-auditor:
     image: eclipse-temurin:21-jre
     working_dir: /app
-    command: ["java", "-jar", "/app/quarkus-run.jar"]
-    volumes: ["./agent-auditor/target/quarkus-app:/app:ro"]
+    command: ["java", "-jar", "/app/agent.jar"]
+    volumes: ["./agent-auditor/target/agent-auditor-1.0.0-SNAPSHOT.jar:/app/agent.jar:ro"]
     environment:
       <<: *agent-env
-      QUARKUS_HTTP_PORT: "8083"
+      SERVER_PORT: "8083"
       AGENT_PUBLIC_URL: "http://agent-auditor:8083"
     depends_on: [ollama]
 

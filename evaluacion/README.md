@@ -88,3 +88,18 @@ Mismo riesgo, mismos hallazgos por estado y mismas rondas en los dos casos; las 
 en R3) están dentro de la variabilidad entre ejecuciones. Solo se repitieron 2 de los 8 casos de la línea base: no es una
 revalidación completa. Pruebas: 10 (contratos) + 23 (Lumen) + 53 (Nexo) + 45 (Argos) + 140 (Core), y el e2e real (`scripts/e2e-demo.ps1`,
 27 comprobaciones) contra los tres servicios.
+
+## Rama `equipo-spring-ai`: los tres agentes en Spring Boot + Spring AI
+
+Lumen, Nexo y Argos se migraron de Quarkus + LangChain4j a **Spring Boot 4.1.1 + Spring AI 2.0.1** (Core sigue en Quarkus). Solo cambiaron los
+adaptadores de Gemma, la inyección y el arranque; reglas, herramientas, `ReactLoop` y contratos no se tocaron, y las pruebas de lógica son las mismas
+(45 + 23 + 53 en los agentes). Validación (una ejecución por caso, `fuentes=basicas`): `resultados/equipo-spring-ai-basicas.json`.
+
+| Caso | Línea base original (Quarkus) | Equipo en Spring AI |
+|---|---|---|
+| R3 | MEDIUM · 1 ronda · ACCEPTED · 51,0 s · 10 inferencias | MEDIUM · 1 ronda · ACCEPTED · 43,0 s · 9 inferencias |
+| R5 | MEDIUM · 2 rondas · ACCEPTED · 75,5 s · 15 inferencias | MEDIUM · 2 rondas · ACCEPTED · 63,1 s · 15 inferencias |
+
+Mismo riesgo, mismos hallazgos por estado y mismas rondas. Las diferencias de tiempo están dentro de la variabilidad entre ejecuciones (una sola
+ejecución por caso; no es una comparación de rendimiento entre frameworks). El e2e real (`scripts/e2e-demo.ps1`, 27 comprobaciones) pasa contra los
+tres agentes Spring. Solo se repitieron 2 de los 8 casos de la línea base.

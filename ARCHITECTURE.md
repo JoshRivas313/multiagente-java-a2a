@@ -5,9 +5,10 @@
 | Módulo | Responsabilidad | Depende de |
 |---|---|---|
 | `shared-contracts` | Records JSON de los mensajes entre Core, Lumen y Nexo (`VisualRequest/Response`, `InvestigationRequest/Response`, `FindingDto`…), `Json`, `ReactLoop`. **Sin framework.** | Jackson |
-| `agent-visual` | **Lumen**: servicio Quarkus con servidor A2A. Gemma multimodal extrae afirmaciones; Java las valida (`ExtractionSanitizer`). | `shared-contracts` |
-| `agent-investigator` | **Nexo**: servicio Quarkus con servidor A2A. Bucle ReAct: Gemma elige la herramienta Java, Java verifica con `FindingPolicy`. | `shared-contracts` |
-| `agent-auditor` | **Argos**: servicio Quarkus con servidor A2A. Reglas de auditoría → contradicciones y solicitudes de verificación. Tiene sus propios tipos de contrato. | — (no depende de `shared-contracts`) |
+| `agent-visual` | **Lumen**: servicio Spring Boot + Spring AI con servidor A2A. Gemma multimodal extrae afirmaciones; Java las valida (`ExtractionSanitizer`). | `shared-contracts` |
+| `agent-investigator` | **Nexo**: servicio Spring Boot + Spring AI con servidor A2A. Bucle ReAct: Gemma elige la herramienta Java, Java verifica con `FindingPolicy`. | `shared-contracts` |
+| `agent-auditor` | **Argos**: servicio Spring Boot + Spring AI con servidor A2A. Reglas de auditoría → contradicciones y solicitudes de verificación. Tiene sus propios tipos de contrato. | — (no depende de `shared-contracts`) |
+| `a2a-spring-support` | Endpoint JSON-RPC de A2A **con streaming SSE** para los agentes Spring (el starter `spring-ai-a2a` solo trae `message/send`), autoconfigurado sobre el `RequestHandler` del SDK. | SDK A2A |
 | `app-core` | API REST, SSE, coordinador, **cliente A2A de los tres agentes**, SQLite, frontend estático. | contratos |
 | `frontend-build` | Tailwind compilado (`npm run build`). | — |
 
@@ -88,7 +89,7 @@ Solo se crean las capas que una funcionalidad necesita (p. ej. `casefile` no tie
 
 Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una estructura pequeña: `model` (reglas puras), `service`
 (caso de uso + puertos: `EvidenceModelPort`, `SummaryModelPort`, `OfficialRegistryPort`, `AdvisoryFeedPort`…), `service/impl`, `ai/impl`
-(adaptadores LangChain4j → Gemma), `tools` (herramientas Java), `a2a` (Agent Card + `AgentExecutor`) y `config`; Argos añade `contract`
+(adaptadores Spring AI `ChatClient` → Gemma), `tools` (herramientas Java), `a2a` (Agent Card + `AgentExecutor`) y `config`; Argos añade `contract`
 (sus tipos del contrato `audit/v1`). `investigation` en Core solo depende del puerto `AgentGateway`.
 
 ### Puertos y adaptadores principales
@@ -100,7 +101,7 @@ Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una
 | `*Repository` | `Jpa*Repository` | SQLite vía Hibernate ORM; el dominio no conoce las entidades |
 | `EvidenceFileStore` | `FileSystemEvidenceFileStore` | solo acepta nombres generados por el servidor |
 | `PdfContentExtractor` | `PdfBoxContentExtractor` | texto o, si no hay, primera página renderizada |
-| `EvidenceModelPort` (visual) | `OllamaEvidenceModel` | `ChatModel` de Quarkus LangChain4j, `ImageContent` base64, formato JSON |
+| `EvidenceModelPort` (visual) | `OllamaEvidenceModel` | `ChatClient` de Spring AI, imagen como `Media`, formato JSON (`format=json`) |
 | `SummaryModelPort` / `AssessmentModelPort` | `OllamaSummaryModel` / `OllamaAssessmentModel` | Gemma solo **redacta** |
 | `OfficialRegistryPort` / `AdvisoryFeedPort` | `JsonOfficialRegistry` / `JsonAdvisoryFeed` | fuentes autorizadas locales (ficticias) |
 
@@ -164,7 +165,7 @@ como metadato del mensaje A2A y del artefacto.
 
 ## Frontend
 
-HTML5 + JavaScript nativo (módulos ES) servido por Quarkus. Tailwind compilado localmente con **variables CSS** (`--c-*`), por lo
+HTML5 + JavaScript nativo (módulos ES) servido por Core (Quarkus). Tailwind compilado localmente con **variables CSS** (`--c-*`), por lo
 que los dos temas comparten componentes (paletas pedidas: oscuro `#0B1220/#111D30/#182942/#60A5FA/#F1F6FF`, claro
 `#F5F8FD/#FFFFFF/#EAF1FB/#2563EB/#15243B`). Tema: sistema → preferencia guardada (`localStorage`) → conmutador manual; `theme-init.js`
 evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos ≥44 px, `aria-live` en la actividad, tablas con
@@ -172,8 +173,7 @@ evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos �
 
 ## Decisiones y desviaciones
 
-1. **Versiones.** A2A SDK 0.3.4 (último estable; 1.0.0.Alpha* descartado). `quarkus-langchain4j` 1.8.4 se publicó contra Quarkus 3.27.2 y
-   el SDK A2A 0.3.4 se construyó contra Quarkus 3.28.2; se usa 3.28.5 y se verificó con compilación, pruebas y ejecución real.
+1. **Versiones.** A2A SDK 0.3.4 (último estable; 1.0.0.Alpha* descartado). Core (Quarkus 3.28.5) usa el SDK A2A 0.3.4; los agentes (Spring Boot 4.1.1, Spring AI 2.0.1) usan el starter `spring-ai-a2a` 0.3.0, que trae el SDK 0.3.3.Final: misma generación del protocolo (0.3.0), y Core consume a los tres agentes con su cliente real (verificado con pruebas y e2e).
 2. **Panache no se usa.** Se usa Hibernate ORM + `EntityManager` detrás de puertos: los repositorios exponen nombres de dominio y Panache
    (activo o repositorio base) filtraría su API (`find`, `persist`) a esos puertos.
 3. **Flyway programático.** no se probó la extensión `quarkus-flyway` con SQLite (no figura entre sus bases de datos documentadas); se aplica
@@ -193,4 +193,7 @@ evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos �
    una sola categoría de fuente no se acepta". El perfil por defecto (`todas`) lo consulta desde la ronda 1; la medición mostró que
    ambos perfiles llegan al mismo riesgo final y que `basicas` cuesta más inferencias, pero es el que hace visible la colaboración
    Nexo ↔ Argos (contradicciones detectadas y resueltas en la ronda 2).
-8. **`think: false`.** La extensión Ollama de Quarkus no lo expone, pero `langchain4j-ollama` (ya en el classpath) sí: planificador y narrativas usan `OllamaChatModel` con `think(false)` (calificador `@FastModel`). El agente visual aún usa la extensión.
+8. **`think: false` y tope de tokens.** Spring AI lo expone en `OllamaChatOptions` (`disableThinking()`, `numPredict`): los tres agentes lo aplican en `ModelConfig`/`VisualConfig`/`InvestigatorConfig`.
+
+9. **Streaming A2A en Spring.** El starter `spring-ai-a2a` (0.3.0 y 0.4.0) solo implementa `message/send`; los agentes publican sus pasos ReAct en vivo, así que `a2a-spring-support` añade el endpoint `/rpc` con `message/stream` (SSE) sobre el `RequestHandler` del SDK. La Agent Card anuncia esa URL.
+10. **Pila mixta.** Los agentes son Spring Boot y Core es Quarkus. Los módulos Spring no heredan del pom raíz para no mezclar BOMs; A2A es un protocolo, así que Core los consume sin saber con qué framework se hicieron. Migrar Core a Spring Boot no se hizo.

@@ -1,6 +1,6 @@
 # Rastro — un equipo de tres agentes A2A (Lumen, Nexo y Argos) con Java y Gemma para investigar estafas digitales
 
-Sistema en **Java 21 + Quarkus** para la demo técnica del DevFest Piura. Una persona sube una captura, un PDF o el texto de un
+Sistema en **Java 21** (agentes con **Spring Boot + Spring AI**, coordinador con Quarkus) para la demo técnica del DevFest Piura. Una persona sube una captura, un PDF o el texto de un
 mensaje sospechoso y un **equipo de tres agentes independientes** lo analiza: **Lumen** extrae las afirmaciones con **Gemma** (local,
 vía Ollama), **Nexo** las verifica contra fuentes autorizadas con herramientas Java y reglas deterministas, y **Argos** audita el
 expediente. Cada agente es **un servicio aparte con su Agent Card**; **Rastro Core** los coordina por el **protocolo A2A real**. Una
@@ -50,8 +50,8 @@ La arquitectura original está en `main` y en la etiqueta `arquitectura-3-agente
 
 | Requisito | Estado |
 |---|---|
-| Maven multimódulo (`shared-contracts`, `app-core`, `agent-auditor`, `frontend-build`) | ✅ |
-| Quarkus + LangChain4j (Ollama) + SDK oficial A2A para Java | ✅ (versiones abajo) |
+| Maven multimódulo (`shared-contracts`, `a2a-spring-support`, `agent-visual`, `agent-investigator`, `agent-auditor`, `app-core`, `frontend-build`) | ✅ |
+| Spring Boot + Spring AI (Ollama) en los tres agentes, SDK oficial A2A para Java; Core en Quarkus | ✅ (versiones abajo) |
 | Gemma multimodal real (imagen → JSON validado por Java) | ✅ verificado con `gemma4:e2b` |
 | Argos: Agent Card y servidor A2A independiente con contrato JSON propio; Core: cliente A2A con streaming | ✅ verificado por HTTP real, caída, reconexión y sustitución (`evaluacion/fase-d.md`) |
 | Auditor que rechaza una conclusión y coordinador que reinvestiga | ✅ test + e2e real |
@@ -67,9 +67,11 @@ La arquitectura original está en `main` y en la etiqueta `arquitectura-3-agente
 | Componente | Versión | Nota |
 |---|---|---|
 | Java | 21 (`release 21`; probado con JDK 22) | |
-| Quarkus (plataforma) | **3.28.5** | A2A SDK 0.3.4 está construido contra 3.28.2 |
-| Quarkus LangChain4j (`quarkus-langchain4j-ollama`) | **1.8.4** (LangChain4j 1.12.2) | publicado contra Quarkus 3.27.2; funciona en 3.28.5 (verificado compilando, probando y ejecutando) |
-| A2A Java SDK (`io.github.a2asdk`) | **0.3.4** (protocolo A2A 0.3.0) | La línea 1.0.0.Alpha* es pre-release y no se usó |
+| Spring Boot (agentes) | **4.1.1** | los agentes no heredan del pom raíz (que importa el BOM de Quarkus de Core) |
+| Quarkus (Core) | **3.28.5** | A2A SDK 0.3.4 está construido contra 3.28.2 |
+| Spring AI (`spring-ai-starter-model-ollama`) | **2.0.1** | Gemma por Ollama con `ChatClient`; `think=false` (`disableThinking()`) y tope de tokens (`numPredict`) |
+| Spring AI A2A (`spring-ai-a2a-server-autoconfigure`) | **0.3.0** (SDK A2A 0.3.3.Final) | solo implementa `message/send`; el streaming SSE lo aporta `a2a-spring-support` |
+| A2A Java SDK (`io.github.a2asdk`) | **0.3.4** en Core, **0.3.3.Final** en los agentes (protocolo A2A 0.3.0) | La línea 1.0.0.Alpha* es pre-release y no se usó |
 | SQLite | `quarkus-jdbc-sqlite` 3.0.11 (Quarkiverse) + `hibernate-community-dialects` (gestionado por Quarkus) | |
 | Migraciones | Flyway (programático al arrancar) | |
 | PDF | Apache PDFBox 3.0.8 | |
@@ -111,7 +113,7 @@ Detener: `powershell -File scripts\stop-all.ps1` (añade `-IncludeOllama` para c
 ```bash
 OLLAMA_HOST=127.0.0.1:11435 OLLAMA_NUM_GPU=0 OLLAMA_CONTEXT_LENGTH=8192 ollama serve &
 export OLLAMA_BASE_URL=http://127.0.0.1:11435 OLLAMA_MODEL=gemma4:e2b
-java -jar agent-auditor/target/quarkus-app/quarkus-run.jar &
+for a in agent-visual agent-investigator agent-auditor; do java -jar $a/target/$a-1.0.0-SNAPSHOT.jar & done   # Spring Boot (8081, 8082, 8083)
 java -jar app-core/target/quarkus-app/quarkus-run.jar      # desde la raíz del repo (crea ./data)
 ```
 </details>
@@ -189,7 +191,7 @@ rondas máximas 3, reintentos 2) y límites (`scam.limits.*`: 8 MB por archivo, 
 
 ## Limitaciones conocidas
 
-* Gemma 4 es un modelo "thinking" y la extensión `quarkus-langchain4j-ollama` 1.8.4 no expone `think: false`. Se resolvió para el planificador ReAct y las narrativas construyendo `OllamaChatModel` (langchain4j-ollama) con `think(false)`; **el agente visual (imagen) todavía usa la extensión** y sigue pensando (≈ +15 s).
+* Gemma 4 es un modelo "thinking": en CPU eso multiplica la latencia de cada paso. Los tres agentes usan Spring AI con `disableThinking()` y un tope de tokens de salida (`agent.model.max-tokens`: 2048 para la extracción, 400 para el resto; una llamada sin tope llegó a durar 1 h 24 min).
 * ReAct: Gemma elige la herramienta, pero **Java sigue decidiendo los estados** (confirmado/refutado/sospechoso, riesgo, veredicto) y completa las verificaciones obligatorias que el modelo omita (pasos marcados `GUARD`). Con `gemma4:e2b` el modelo a veces repite acciones o termina antes de tiempo; el motor lo corta y Java completa. Un modelo mayor (`gemma4:e4b`) debería necesitar menos `GUARD`.
 * El auditor "solicita" nuevas verificaciones en su resultado y es el **coordinador** quien las delega al investigador por A2A (no hay llamada A2A auditor→investigador directa).
 * Las fuentes autorizadas son locales y ficticias; un dominio que no figura en ellas se declara *no verificable*, nunca "seguro".
