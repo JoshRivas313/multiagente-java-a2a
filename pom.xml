@@ -11,8 +11,6 @@
 
   <modules>
     <module>shared-contracts</module>
-    <module>agent-visual</module>
-    <module>agent-investigator</module>
     <module>agent-auditor</module>
     <module>app-core</module>
     <module>frontend-build</module>

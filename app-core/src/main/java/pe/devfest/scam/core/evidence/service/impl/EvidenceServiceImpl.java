@@ -33,24 +33,29 @@ public class EvidenceServiceImpl implements EvidenceService {
     private final ScamConfig config;
     private final Clock clock;
 
-    /** Regla de negocio: cada investigacion trabaja sobre una unica evidencia. */
-    static final int MAX_EVIDENCES_PER_CASE = 1;
+    /**
+     * Regla de negocio por defecto: cada investigacion trabaja sobre una unica evidencia (la interfaz esta pensada asi).
+     * Los experimentos con varias evidencias relacionadas la levantan con {@code evidence.max-per-case}.
+     */
+    private final int maxEvidencesPerCase;
 
     private void requireRoom(String caseId) {
-        if (repository.findByCase(caseId).size() >= MAX_EVIDENCES_PER_CASE) {
+        if (repository.findByCase(caseId).size() >= maxEvidencesPerCase) {
             throw DomainException.conflict("Cada investigación admite una sola evidencia. Elimina la actual para reemplazarla.");
         }
     }
 
     @Inject
     public EvidenceServiceImpl(EvidenceRepository repository, EvidenceFileStore fileStore, PdfContentExtractor pdf,
-            CaseFileService cases, ScamConfig config, Clock clock) {
+            CaseFileService cases, ScamConfig config, Clock clock,
+            @org.eclipse.microprofile.config.inject.ConfigProperty(name = "evidence.max-per-case", defaultValue = "1") int maxEvidencesPerCase) {
         this.repository = repository;
         this.fileStore = fileStore;
         this.pdf = pdf;
         this.cases = cases;
         this.config = config;
         this.clock = clock;
+        this.maxEvidencesPerCase = Math.max(1, maxEvidencesPerCase);
     }
 
     @Override

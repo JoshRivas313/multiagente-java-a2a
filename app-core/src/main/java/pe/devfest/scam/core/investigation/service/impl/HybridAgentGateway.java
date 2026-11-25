@@ -14,7 +14,6 @@ import pe.devfest.scam.contracts.InvestigationResponse;
 import pe.devfest.scam.contracts.Json;
 import pe.devfest.scam.contracts.VisualRequest;
 import pe.devfest.scam.contracts.VisualResponse;
-import pe.devfest.scam.core.config.InvestigationConfig;
 import pe.devfest.scam.core.extraction.service.EvidenceExtractionUseCase;
 import pe.devfest.scam.core.investigation.service.AgentGateway;
 import pe.devfest.scam.core.investigation.service.RemoteAgentGateway;
@@ -22,8 +21,7 @@ import pe.devfest.scam.core.verification.service.ClaimInvestigationUseCase;
 
 /**
  * Gateway de Rastro Core: la extraccion (Lumen) y la investigacion (Nexo) son capacidades INTERNAS que se invocan en proceso;
- * solo la auditoria (Argos) cruza una frontera real y se delega por A2A. Con {@code investigation.local-agents=false} todo va
- * por A2A como en la arquitectura original. Las llamadas internas se reportan con las mismas observaciones de ciclo de vida
+ * solo la auditoria (Argos) cruza una frontera real y se delega por A2A. Las llamadas internas se reportan con las mismas observaciones de ciclo de vida
  * que una tarea remota, pero con transporte "LOCAL": nunca se presentan como delegaciones A2A.
  */
 @ApplicationScoped
@@ -34,19 +32,16 @@ public class HybridAgentGateway implements AgentGateway {
     private final EvidenceExtractionUseCase extraction;
     private final ClaimInvestigationUseCase investigation;
     private final RemoteAgentGateway remote;
-    private final InvestigationConfig config;
 
     @Inject
-    public HybridAgentGateway(EvidenceExtractionUseCase extraction, ClaimInvestigationUseCase investigation, RemoteAgentGateway remote,
-            InvestigationConfig config) {
+    public HybridAgentGateway(EvidenceExtractionUseCase extraction, ClaimInvestigationUseCase investigation, RemoteAgentGateway remote) {
         this.extraction = extraction;
         this.investigation = investigation;
         this.remote = remote;
-        this.config = config;
     }
 
     private boolean isLocal(String agentId) {
-        return config.localAgents() && (AgentIds.VISUAL.equals(agentId) || AgentIds.INVESTIGATOR.equals(agentId));
+        return AgentIds.VISUAL.equals(agentId) || AgentIds.INVESTIGATOR.equals(agentId);
     }
 
     @Override
@@ -73,17 +68,11 @@ public class HybridAgentGateway implements AgentGateway {
 
     @Override
     public VisualResponse extract(AgentCall call, VisualRequest request, byte[] image) {
-        if (!isLocal(AgentIds.VISUAL)) {
-            return remote.extract(call, request, image);
-        }
         return runLocal(AgentIds.VISUAL, call, () -> extraction.extract(request, image));
     }
 
     @Override
     public InvestigationResponse investigate(AgentCall call, InvestigationRequest request) {
-        if (!isLocal(AgentIds.INVESTIGATOR)) {
-            return remote.investigate(call, request);
-        }
         return runLocal(AgentIds.INVESTIGATOR, call, () -> investigation.investigate(request,
                 step -> call.observer().accept(new TaskObservation(AgentIds.INVESTIGATOR, null, null, "WORKING", Json.write(step)))));
     }

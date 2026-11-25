@@ -20,7 +20,6 @@ import pe.devfest.scam.contracts.ReactStep;
 import pe.devfest.scam.contracts.RiskLevel;
 import pe.devfest.scam.contracts.VisualRequest;
 import pe.devfest.scam.contracts.VisualResponse;
-import pe.devfest.scam.core.config.InvestigationConfig;
 import pe.devfest.scam.core.extraction.service.EvidenceExtractionUseCase;
 import pe.devfest.scam.core.investigation.service.AgentGateway.AgentCall;
 import pe.devfest.scam.core.investigation.service.AgentGateway.AgentStatus;
@@ -32,10 +31,8 @@ import pe.devfest.scam.core.verification.service.ClaimInvestigationUseCase;
 /** El gateway hibrido invoca en proceso Lumen y Nexo y solo delega la auditoria por A2A (o todo por A2A si se configura asi). */
 class HybridAgentGatewayTest {
 
-    /** Doble del puerto remoto: cuenta las llamadas y devuelve respuestas fijas. */
+    /** Doble del puerto remoto: cuenta las auditorias y devuelve respuestas fijas. */
     static final class FakeRemote implements RemoteAgentGateway {
-        final AtomicInteger extract = new AtomicInteger();
-        final AtomicInteger investigate = new AtomicInteger();
         final AtomicInteger audit = new AtomicInteger();
 
         @Override
@@ -44,35 +41,10 @@ class HybridAgentGatewayTest {
         }
 
         @Override
-        public List<AgentStatus> discover() {
-            return List.of();
-        }
-
-        @Override
-        public VisualResponse extract(AgentCall call, VisualRequest request, byte[] image) {
-            extract.incrementAndGet();
-            return null;
-        }
-
-        @Override
-        public InvestigationResponse investigate(AgentCall call, InvestigationRequest request) {
-            investigate.incrementAndGet();
-            return null;
-        }
-
-        @Override
         public AuditResponse audit(AgentCall call, AuditRequest request) {
             audit.incrementAndGet();
             return new AuditResponse("c", 1, AuditVerdict.ACCEPTED, RiskLevel.LOW, List.of(), List.of(), "ok", List.of());
         }
-    }
-
-    private static InvestigationConfig config(boolean local) {
-        return new InvestigationConfig() {
-            @Override public boolean audit() { return true; }
-            @Override public String sources() { return "todas"; }
-            @Override public boolean localAgents() { return local; }
-        };
     }
 
     private static final VisualRequest VREQ = new VisualRequest("c", "e", "f.png", "image/png", null);
@@ -89,12 +61,12 @@ class HybridAgentGatewayTest {
     void extractionRunsInProcessAndReportsTheLifecycleWithoutA2aIds() {
         FakeRemote remote = new FakeRemote();
         EvidenceExtractionUseCase local = (req, img) -> visualResponse();
-        var gateway = new HybridAgentGateway(local, (ClaimInvestigationUseCase) (r, l) -> null, remote, config(true));
+        var gateway = new HybridAgentGateway(local, (ClaimInvestigationUseCase) (r, l) -> null, remote);
 
         VisualResponse out = gateway.extract(call, VREQ, null);
 
         assertThat(out.evidenceId()).isEqualTo("e");
-        assertThat(remote.extract.get()).as("no se usa la red").isZero();
+        assertThat(remote.audit.get()).as("la extraccion no usa el puerto remoto").isZero();
         assertThat(seen).extracting(TaskObservation::state).containsExactly("SUBMITTED", "WORKING", "COMPLETED");
         assertThat(seen).allMatch(o -> o.a2aTaskId() == null && o.contextId() == null);      // una llamada interna no tiene ids A2A
     }
@@ -106,7 +78,7 @@ class HybridAgentGatewayTest {
             listener.onStep(new ReactStep(2, AgentIds.INVESTIGATOR, "obj", "check_registry", "1", "ok", true, 1, "GUARD", Instant.now()));
             return new InvestigationResponse("c", 1, List.of(), List.of(), "resumen");
         };
-        var gateway = new HybridAgentGateway(null, local, new FakeRemote(), config(true));
+        var gateway = new HybridAgentGateway(null, local, new FakeRemote());
 
         InvestigationResponse out = gateway.investigate(call, IREQ);
 
@@ -122,7 +94,7 @@ class HybridAgentGatewayTest {
         EvidenceExtractionUseCase local = (req, img) -> {
             throw new IllegalStateException("el modelo no devolvio JSON");
         };
-        var gateway = new HybridAgentGateway(local, null, new FakeRemote(), config(true));
+        var gateway = new HybridAgentGateway(local, null, new FakeRemote());
 
         assertThatThrownBy(() -> gateway.extract(call, VREQ, null)).isInstanceOf(AgentTaskFailedException.class).hasMessageContaining("el modelo no devolvio JSON");
         assertThat(seen).extracting(TaskObservation::state).containsExactly("SUBMITTED", "WORKING", "FAILED");
@@ -131,7 +103,7 @@ class HybridAgentGatewayTest {
     @Test
     void theAuditAlwaysGoesToTheRemoteAgent() {
         FakeRemote remote = new FakeRemote();
-        var gateway = new HybridAgentGateway(null, null, remote, config(true));
+        var gateway = new HybridAgentGateway(null, null, remote);
 
         AuditResponse out = gateway.audit(call, new AuditRequest("c", 1, 3, List.of(), List.of()));
 
@@ -141,32 +113,15 @@ class HybridAgentGatewayTest {
 
     @Test
     void transportReflectsWhatActuallyCrossesTheNetwork() {
-        var local = new HybridAgentGateway(null, null, new FakeRemote(), config(true));
-        assertThat(local.transportOf(AgentIds.VISUAL)).isEqualTo("LOCAL");
-        assertThat(local.transportOf(AgentIds.INVESTIGATOR)).isEqualTo("LOCAL");
-        assertThat(local.transportOf(AgentIds.AUDITOR)).isEqualTo("A2A");
-
-        var legacy = new HybridAgentGateway(null, null, new FakeRemote(), config(false));
-        assertThat(legacy.transportOf(AgentIds.VISUAL)).isEqualTo("A2A");
-        assertThat(legacy.transportOf(AgentIds.INVESTIGATOR)).isEqualTo("A2A");
-    }
-
-    @Test
-    void legacyModeSendsEverythingThroughA2aAsInTheOriginalArchitecture() {
-        FakeRemote remote = new FakeRemote();
-        var gateway = new HybridAgentGateway((req, img) -> visualResponse(), (r, l) -> null, remote, config(false));
-
-        gateway.extract(call, VREQ, null);
-        gateway.investigate(call, IREQ);
-
-        assertThat(remote.extract.get()).isEqualTo(1);
-        assertThat(remote.investigate.get()).isEqualTo(1);
-        assertThat(seen).as("las observaciones las emite el cliente A2A, no el gateway").isEmpty();
+        var gateway = new HybridAgentGateway(null, null, new FakeRemote());
+        assertThat(gateway.transportOf(AgentIds.VISUAL)).isEqualTo("LOCAL");
+        assertThat(gateway.transportOf(AgentIds.INVESTIGATOR)).isEqualTo("LOCAL");
+        assertThat(gateway.transportOf(AgentIds.AUDITOR)).isEqualTo("A2A");
     }
 
     @Test
     void discoveryDistinguishesInternalCapabilitiesFromRemoteAgents() {
-        var gateway = new HybridAgentGateway(null, null, new FakeRemote(), config(true));
+        var gateway = new HybridAgentGateway(null, null, new FakeRemote());
 
         List<AgentStatus> agents = gateway.discover();
 

@@ -54,11 +54,26 @@ public class SoloAnalysisServiceImpl implements SoloAnalysisService {
             throw DomainException.conflict("Ya hay un análisis de una IA sola en curso para este caso.");
         }
         try {
-            Evidence target = items.get(items.size() - 1);
+            EvidenceService.AnalysisInput input;
+            String evidenceName;
+            if (items.size() > 1 && items.stream().map(evidence::prepareAnalysis).allMatch(i -> i.image() == null)) {
+                // Varias evidencias de texto: Gemma sola las ve TODAS juntas (si no, la comparacion con el equipo no seria entre iguales).
+                StringBuilder all = new StringBuilder();
+                for (int i = 0; i < items.size(); i++) {
+                    all.append("--- Evidencia ").append(i + 1).append(" (").append(items.get(i).originalName()).append(") ---\n")
+                            .append(evidence.prepareAnalysis(items.get(i)).text()).append("\n\n");
+                }
+                input = new EvidenceService.AnalysisInput(all.toString(), null, null);
+                evidenceName = items.stream().map(Evidence::originalName).collect(java.util.stream.Collectors.joining(", "));
+            } else {
+                Evidence target = items.get(items.size() - 1);
+                input = evidence.prepareAnalysis(target);
+                evidenceName = target.originalName();
+            }
             Instant start = clock.instant();
-            SoloModel.Answer answer = model.ask(evidence.prepareAnalysis(target), target.originalName());
+            SoloModel.Answer answer = model.ask(input, evidenceName);
             Instant end = clock.instant();
-            SoloAnalysis result = new SoloAnalysis(caseId, target.originalName(), answer.model(), answer.risk(), answer.summary(),
+            SoloAnalysis result = new SoloAnalysis(caseId, evidenceName, answer.model(), answer.risk(), answer.summary(),
                     answer.reasons(), answer.actions(), Duration.between(start, end).toMillis(), end);
             last.put(caseId, result);
             return result;

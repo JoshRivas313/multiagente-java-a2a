@@ -1,7 +1,6 @@
 package pe.devfest.scam.core.investigation.a2a;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,8 +24,6 @@ import io.a2a.client.transport.jsonrpc.JSONRPCTransport;
 import io.a2a.client.transport.jsonrpc.JSONRPCTransportConfigBuilder;
 import io.a2a.spec.AgentCard;
 import io.a2a.spec.AgentSkill;
-import io.a2a.spec.FilePart;
-import io.a2a.spec.FileWithBytes;
 import io.a2a.spec.Message;
 import io.a2a.spec.Part;
 import io.a2a.spec.Task;
@@ -39,13 +36,14 @@ import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.AuditRequest;
 import pe.devfest.scam.contracts.AuditResponse;
-import pe.devfest.scam.contracts.InvestigationRequest;
-import pe.devfest.scam.contracts.InvestigationResponse;
 import pe.devfest.scam.contracts.Json;
-import pe.devfest.scam.contracts.VisualResponse;
-import pe.devfest.scam.contracts.VisualRequest;
 import pe.devfest.scam.core.common.model.LogSanitizer;
 import pe.devfest.scam.core.config.ScamConfig;
+import pe.devfest.scam.core.investigation.service.AgentGateway.AgentCall;
+import pe.devfest.scam.core.investigation.service.AgentGateway.AgentStatus;
+import pe.devfest.scam.core.investigation.service.AgentGateway.AgentTaskFailedException;
+import pe.devfest.scam.core.investigation.service.AgentGateway.AgentUnavailableException;
+import pe.devfest.scam.core.investigation.service.AgentGateway.TaskObservation;
 import pe.devfest.scam.core.investigation.service.RemoteAgentGateway;
 
 /**
@@ -68,37 +66,10 @@ public class A2aAgentGateway implements RemoteAgentGateway {
 
     @Override
     public AgentStatus status(String agentId) {
-        return switch (agentId) {
-            case AgentIds.VISUAL -> statusOf(agentId, config.agents().visualUrl());
-            case AgentIds.INVESTIGATOR -> statusOf(agentId, config.agents().investigatorUrl());
-            case AgentIds.AUDITOR -> statusOf(agentId, config.agents().auditorUrl());
-            default -> throw new IllegalArgumentException("Agente desconocido: " + agentId);
-        };
-    }
-
-    @Override
-    public List<AgentStatus> discover() {
-        List<AgentStatus> out = new ArrayList<>();
-        out.add(statusOf(AgentIds.VISUAL, config.agents().visualUrl()));
-        out.add(statusOf(AgentIds.INVESTIGATOR, config.agents().investigatorUrl()));
-        out.add(statusOf(AgentIds.AUDITOR, config.agents().auditorUrl()));
-        return out;
-    }
-
-    @Override
-    public VisualResponse extract(AgentCall call, VisualRequest request, byte[] image) {
-        List<Part<?>> parts = new ArrayList<>();
-        parts.add(new TextPart(Json.write(request)));
-        if (image != null) {
-            parts.add(new FilePart(new FileWithBytes(request.mimeType(), request.fileName(), Base64.getEncoder().encodeToString(image))));
+        if (!AgentIds.AUDITOR.equals(agentId)) {
+            throw new IllegalArgumentException("Solo el auditor es un agente remoto: " + agentId);
         }
-        return Json.read(run(AgentIds.VISUAL, config.agents().visualUrl(), parts, call), VisualResponse.class);
-    }
-
-    @Override
-    public InvestigationResponse investigate(AgentCall call, InvestigationRequest request) {
-        String json = run(AgentIds.INVESTIGATOR, config.agents().investigatorUrl(), List.of(new TextPart(Json.write(request))), call);
-        return Json.read(json, InvestigationResponse.class);
+        return statusOf(agentId, config.agents().auditorUrl());
     }
 
     @Override

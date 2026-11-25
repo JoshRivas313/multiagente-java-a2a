@@ -28,26 +28,37 @@ public class ModelProducers {
     @ConfigProperty(name = "agent.extraction.timeout-seconds", defaultValue = "600")
     long extractionTimeoutSeconds;
 
+    /**
+     * Tope de tokens de salida. Sin limite, una generacion degenerada (bucle de repeticion) puede durar horas y bloquear a Ollama:
+     * en una medicion real una sola llamada tardo 1 h 24 min. Las salidas legitimas (una decision JSON, un resumen) son cortas.
+     */
+    @ConfigProperty(name = "agent.model.max-tokens", defaultValue = "400")
+    int fastMaxTokens;
+
+    @ConfigProperty(name = "agent.extraction.max-tokens", defaultValue = "2048")
+    int extractionMaxTokens;
+
     @Produces
     @FastModel
     @ApplicationScoped
     public ChatModel fastModel() {
-        return build(0.1, fastTimeoutSeconds);
+        return build(0.1, fastTimeoutSeconds, fastMaxTokens);
     }
 
     @Produces
     @ExtractionModel
     @ApplicationScoped
     public ChatModel extractionModel() {
-        return build(0.0, extractionTimeoutSeconds);
+        return build(0.0, extractionTimeoutSeconds, extractionMaxTokens);
     }
 
-    private ChatModel build(double temperature, long timeoutSeconds) {
+    private ChatModel build(double temperature, long timeoutSeconds, int maxTokens) {
         return OllamaChatModel.builder()
                 .baseUrl(baseUrl)
                 .modelName(modelId)
                 .temperature(temperature)
                 .think(false)
+                .numPredict(maxTokens)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
                 .build();
     }

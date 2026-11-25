@@ -11,8 +11,7 @@ param(
   [string]$Model = 'gemma4:e2b',
   [int]$OllamaPort = 11435,
   [switch]$SkipOllama,
-  [switch]$SkipWarmup,
-  [switch]$Legacy
+  [switch]$SkipWarmup
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -47,20 +46,11 @@ if (-not $SkipOllama) {
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:$OllamaPort"
 $env:OLLAMA_MODEL = $Model
 
-# Topologia por defecto: Rastro Core (extraccion e investigacion integradas) + Argos como agente A2A independiente.
-# -Legacy reproduce la arquitectura original: Lumen y Nexo como servicios A2A aparte (Core los llama por la red).
+# Topologia: Rastro Core (extraccion e investigacion integradas) + Argos como agente A2A independiente.
 $services = @(
   @{ Name = 'agent-auditor'; Port = 8083; Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
   @{ Name = 'app-core';      Port = 8080; Health = 'http://127.0.0.1:8080/api/agents' }
 )
-if ($Legacy) {
-  $env:INVESTIGATION_LOCAL_AGENTS = 'false'
-  $env:INVESTIGATION_SOURCES = 'basicas'
-  $services = @(
-    @{ Name = 'agent-visual';       Port = 8081; Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
-    @{ Name = 'agent-investigator'; Port = 8082; Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' }
-  ) + $services
-}
 foreach ($s in $services) {
   if (Test-Url $s.Health) { Write-Host "$($s.Name) ya esta en ejecucion"; continue }
   $jar = Join-Path $root "$($s.Name)\target\quarkus-app\quarkus-run.jar"
