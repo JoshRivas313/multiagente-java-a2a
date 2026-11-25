@@ -73,7 +73,7 @@ Estados finales: `COMPLETED`; `PARTIAL` (algún agente falló pero hay hallazgos
 
 ```
 casefile/  evidence/  investigation/  report/   (funcionalidades)   common/  config/
-   ├── controller/        endpoints Jakarta REST  (*Controller)
+   ├── controller/        endpoints Spring MVC  (*Controller)
    ├── dto/               entrada/salida HTTP
    ├── model/             dominio puro (sin frameworks)
    ├── service/           interfaces: casos de uso y puertos (AgentGateway, EventPublisher, PdfContentExtractor…)
@@ -82,7 +82,7 @@ casefile/  evidence/  investigation/  report/   (funcionalidades)   common/  con
    ├── repository/        puertos de persistencia
    │   ├── impl/          adaptadores JPA / sistema de archivos
    │   └── entity/        entidades JPA (único lugar con jakarta.persistence)
-   └── config/            configuración y cableado CDI
+   └── config/            configuración y cableado Spring
 ```
 
 Solo se crean las capas que una funcionalidad necesita (p. ej. `casefile` no tiene `a2a`; `report` no tiene `repository`).
@@ -97,7 +97,7 @@ Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una
 | Puerto (interfaz) | Adaptador | Notas |
 |---|---|---|
 | `AgentGateway` (app-core) | `A2aAgentGateway` | descubre a los tres agentes por Agent Card, cliente JSON‑RPC con streaming, traduce estados de tarea |
-| `EventPublisher` / `EventStream` | `EventPublisherImpl` | persiste cada evento y lo difunde por SSE (`BroadcastProcessor`) |
+| `EventPublisher` / `EventStream` | `EventPublisherImpl` | persiste cada evento y lo difunde por SSE (suscripciones propias + `SseEmitter`) |
 | `*Repository` | `Jpa*Repository` | SQLite vía Hibernate ORM; el dominio no conoce las entidades |
 | `EvidenceFileStore` | `FileSystemEvidenceFileStore` | solo acepta nombres generados por el servidor |
 | `PdfContentExtractor` | `PdfBoxContentExtractor` | texto o, si no hay, primera página renderizada |
@@ -123,7 +123,7 @@ Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una
 
 Pruebas **centinela**: comprueban que se importaron >100 clases, que cada capa y cada funcionalidad tienen clases, que hay
 exactamente 7 entidades, y que una regla que *debe* fallar falla (el motor detecta violaciones).
-Adaptadas a Jakarta REST y CDI (`@Path`, `@ApplicationScoped`), no a Spring.
+Adaptadas a Spring MVC y a la inyección de Spring (`@RestController`, `@Component`).
 
 ## Modelo de datos (SQLite, Flyway `V1__init.sql`)
 
@@ -165,7 +165,7 @@ como metadato del mensaje A2A y del artefacto.
 
 ## Frontend
 
-HTML5 + JavaScript nativo (módulos ES) servido por Core (Quarkus). Tailwind compilado localmente con **variables CSS** (`--c-*`), por lo
+HTML5 + JavaScript nativo (módulos ES) servido por Core (Spring Boot, desde `META-INF/resources`). Tailwind compilado localmente con **variables CSS** (`--c-*`), por lo
 que los dos temas comparten componentes (paletas pedidas: oscuro `#0B1220/#111D30/#182942/#60A5FA/#F1F6FF`, claro
 `#F5F8FD/#FFFFFF/#EAF1FB/#2563EB/#15243B`). Tema: sistema → preferencia guardada (`localStorage`) → conmutador manual; `theme-init.js`
 evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos ≥44 px, `aria-live` en la actividad, tablas con
@@ -173,11 +173,10 @@ evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos �
 
 ## Decisiones y desviaciones
 
-1. **Versiones.** A2A SDK 0.3.4 (último estable; 1.0.0.Alpha* descartado). Core (Quarkus 3.28.5) usa el SDK A2A 0.3.4; los agentes (Spring Boot 4.1.1, Spring AI 2.0.1) usan el starter `spring-ai-a2a` 0.3.0, que trae el SDK 0.3.3.Final: misma generación del protocolo (0.3.0), y Core consume a los tres agentes con su cliente real (verificado con pruebas y e2e).
+1. **Versiones.** Todo el sistema usa Spring Boot 4.1.1 y Spring AI 2.0.1. Core usa el SDK A2A 0.3.4 y los agentes el 0.3.3.Final que trae el starter `spring-ai-a2a`: misma generación del protocolo (0.3.0); Core consume a los tres agentes con su cliente real (verificado con pruebas y e2e). La línea 1.0.0.Alpha* del SDK se descartó.
 2. **Panache no se usa.** Se usa Hibernate ORM + `EntityManager` detrás de puertos: los repositorios exponen nombres de dominio y Panache
    (activo o repositorio base) filtraría su API (`find`, `persist`) a esos puertos.
-3. **Flyway programático.** no se probó la extensión `quarkus-flyway` con SQLite (no figura entre sus bases de datos documentadas); se aplica
-   `Flyway.configure()` en el arranque (`DatabaseMigration`), tras crear la carpeta del archivo `.db`, y funciona.
+3. **Flyway y SQLite.** Flyway aplica `db/migration` al arrancar, antes de que JPA se inicialice (`spring-boot-starter-flyway`). `DatabaseConfig` crea la carpeta del archivo `.db` (SQLite no crea directorios) y limita Hikari a **una conexión** con `transaction_mode=IMMEDIATE`, porque SQLite admite un solo escritor.
 4. **ReAct con guardas.** Gemma (`OllamaReActPlanner`, puerto `ReActPlannerPort`, `think=false`) elige la siguiente herramienta; el motor
    (`ReactLoop`) la ejecuta con las herramientas Java reales (`InvestigationToolbox`, `AuditToolbox`) y devuelve la observación. Guardas:
    argumentos solo numéricos, lista cerrada de acciones, máximo de pasos, corte de repeticiones, fuente no autorizada rechazada por Java y
@@ -196,4 +195,6 @@ evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos �
 8. **`think: false` y tope de tokens.** Spring AI lo expone en `OllamaChatOptions` (`disableThinking()`, `numPredict`): los tres agentes lo aplican en `ModelConfig`/`VisualConfig`/`InvestigatorConfig`.
 
 9. **Streaming A2A en Spring.** El starter `spring-ai-a2a` (0.3.0 y 0.4.0) solo implementa `message/send`; los agentes publican sus pasos ReAct en vivo, así que `a2a-spring-support` añade el endpoint `/rpc` con `message/stream` (SSE) sobre el `RequestHandler` del SDK. La Agent Card anuncia esa URL.
-10. **Pila mixta.** Los agentes son Spring Boot y Core es Quarkus. Los módulos Spring no heredan del pom raíz para no mezclar BOMs; A2A es un protocolo, así que Core los consume sin saber con qué framework se hicieron. Migrar Core a Spring Boot no se hizo.
+10. **Una sola pila.** Core y los tres agentes son Spring Boot. Los agentes no heredan del pom raíz y Core tampoco: el raíz es un agregador con las versiones de `shared-contracts` (Java puro). Core se migró de Quarkus conservando la API y el frontend; se comparó llamada por llamada contra el Core anterior.
+11. **Jackson.** Spring Boot 4 usa Jackson 3 en la capa web; el SDK de A2A y `shared-contracts` usan Jackson 2. Por eso `OllamaSoloModel` usa el mapper de Jackson 2 del contrato (`Json.mapper()`) en vez de inyectar un `ObjectMapper`.
+12. **Cargador de clases del SDK de A2A.** El SDK localiza su cliente HTTP con `ServiceLoader`; en el jar ejecutable de Spring Boot el hilo asíncrono del *common pool* no ve las librerías anidadas, así que `A2aAgentGateway.fetchCard` propaga el cargador de clases del llamador.

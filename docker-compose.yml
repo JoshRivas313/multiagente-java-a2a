@@ -1,7 +1,7 @@
 # Alternativa a scripts/start-all.ps1: Ollama + los 4 servicios en contenedores.
 # NO se pudo probar en la maquina de desarrollo (no habia Docker); los comandos equivalentes sin Docker si estan validados.
 #
-#   1) mvn -DskipTests package                      (agentes: jar de Spring Boot en target/; Core: target/quarkus-app)
+#   1) mvn -DskipTests package                      (jar de Spring Boot ejecutable en target/ de cada modulo)
 #   2) docker compose up -d
 #   3) docker compose exec ollama ollama pull gemma4:e2b
 #   4) abrir http://127.0.0.1:8080
@@ -59,12 +59,12 @@ services:
   app-core:
     image: eclipse-temurin:21-jre
     working_dir: /app
-    command: ["java", "-jar", "/app/quarkus-run.jar"]
+    command: ["java", "-jar", "/app/core.jar"]
     volumes:
-      - "./app-core/target/quarkus-app:/app:ro"
+      - "./app-core/target/app-core-1.0.0-SNAPSHOT.jar:/app/core.jar:ro"
       - "core-data:/data"
     environment:
-      QUARKUS_HTTP_HOST: "0.0.0.0"
+      SERVER_ADDRESS: "0.0.0.0"
       SCAM_DB_FILE: "/data/devfest.db"
       SCAM_EVIDENCE_DIR: "/data/evidence"
       AGENT_VISUAL_URL: "http://agent-visual:8081"

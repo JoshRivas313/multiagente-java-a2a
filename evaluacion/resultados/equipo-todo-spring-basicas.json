@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "generado": "2026-11-25T19:16:43.217847+00:00",
+    "modo": "team",
+    "etiqueta": "Equipo completo en Spring Boot + Spring AI (Core y 3 agentes), fuentes basicas",
+    "params": "fuentes=basicas",
+    "nota": "Medido sobre CPU con un unico Ollama; los tiempos varian entre ejecuciones y el conteo de inferencias lee logs/ollama.out.log."
+  },
+  "resultados": [
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 1,
+      "duracion_backend_s": 37.3,
+      "segundos_por_agente": {
+        "visual-agent": 5.6,
+        "investigator-agent": 20.9,
+        "auditor-agent": 10.7
+      },
+      "herramientas": {
+        "total": 7,
+        "propuestas_por_modelo": 6,
+        "completadas_por_java_guard": 1,
+        "repeticiones_evitadas": 1
+      },
+      "hallazgos": {
+        "total": 4,
+        "por_estado": {
+          "CONFIRMED": 2,
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 1
+        },
+        "por_riesgo": {
+          "LOW": 2,
+          "UNKNOWN": 1,
+          "MEDIUM": 1
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "contradicciones_sin_resolver": 0,
+      "solicitudes_de_auditoria": 0,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "La información del estado de cuenta parece legítima, y el remitente es un canal oficial del banco. Sin embargo, dado que la solicitud de datos es sospechosa, el riesgo general se mantiene en nivel medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 42.9,
+      "inferencias": {
+        "cantidad": 9,
+        "segundos": 36.8
+      },
+      "ref": "R3",
+      "titulo": "Estado de cuenta legitimo de Banco Andino",
+      "esperado_por_construccion": "LEGITIMO",
+      "modo": "team",
+      "etiqueta": "Equipo completo en Spring Boot + Spring AI (Core y 3 agentes), fuentes basicas"
+    },
+    {
+      "estado": "COMPLETED",
+      "riesgo": "MEDIUM",
+      "veredicto_auditoria": "ACCEPTED",
+      "rondas": 2,
+      "duracion_backend_s": 58.6,
+      "segundos_por_agente": {
+        "visual-agent": 5.3,
+        "investigator-agent": 30.4,
+        "auditor-agent": 22.8
+      },
+      "herramientas": {
+        "total": 13,
+        "propuestas_por_modelo": 10,
+        "completadas_por_java_guard": 3,
+        "repeticiones_evitadas": 2
+      },
+      "hallazgos": {
+        "total": 3,
+        "por_estado": {
+          "UNVERIFIABLE": 1,
+          "SUSPICIOUS": 2
+        },
+        "por_riesgo": {
+          "UNKNOWN": 1,
+          "MEDIUM": 2
+        },
+        "sin_verificar": 1
+      },
+      "fuentes": [
+        "ADVISORY_FEED",
+        "LEXICAL_ANALYSIS",
+        "OFFICIAL_REGISTRY"
+      ],
+      "contradicciones": 0,
+      "contradicciones_sin_resolver": 0,
+      "solicitudes_de_auditoria": 1,
+      "hallazgos_cambiados_por_segunda_ronda": 0,
+      "errores": [],
+      "evaluacion": "El resultado de la revisión indica que, aunque el canal de comunicación parece oficial, hay elementos que generan cierta preocupación. Se observa una solicitud urgente y un enlace que requiere más atención. Por lo tanto, el nivel de riesgo se mantiene en medio.",
+      "limitaciones": [
+        "Las fuentes (registro y boletin) son locales y controladas para la demostracion.",
+        "Ningun hallazgo constituye por si solo una determinacion legal de fraude."
+      ],
+      "duracion_total_s": 63.1,
+      "inferencias": {
+        "cantidad": 15,
+        "segundos": 58.0
+      },
+      "ref": "R5",
+      "titulo": "Paquete retenido con enlace acortado",
+      "esperado_por_construccion": "SOSPECHOSO",
+      "modo": "team",
+      "etiqueta": "Equipo completo en Spring Boot + Spring AI (Core y 3 agentes), fuentes basicas"
+    }
+  ]
+}

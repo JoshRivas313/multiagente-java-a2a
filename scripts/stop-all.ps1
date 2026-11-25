@@ -4,7 +4,7 @@
 #>
 param([switch]$IncludeOllama)
 Get-CimInstance Win32_Process -Filter "Name='java.exe'" |
-  Where-Object { $_.CommandLine -match 'devfest-multiagent' -and $_.CommandLine -match '(quarkus-run\.jar|agent-(visual|investigator|auditor)-1\.0\.0-SNAPSHOT\.jar)' } |
+  Where-Object { $_.CommandLine -match 'devfest-multiagent' -and $_.CommandLine -match '(quarkus-run\.jar|(agent-(visual|investigator|auditor)|app-core)-1\.0\.0-SNAPSHOT\.jar)' } |
   ForEach-Object { Write-Host "Deteniendo PID $($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Force }
 if ($IncludeOllama) {
   Get-CimInstance Win32_Process -Filter "Name='ollama.exe'" | Where-Object { $_.CommandLine -match 'serve' } | ForEach-Object {
