@@ -46,10 +46,11 @@ if (-not $SkipOllama) {
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:$OllamaPort"
 $env:OLLAMA_MODEL = $Model
 
-# Topologia: Rastro Core (extraccion e investigacion integradas) + Argos como agente A2A independiente.
 $services = @(
-  @{ Name = 'agent-auditor'; Port = 8083; Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
-  @{ Name = 'app-core';      Port = 8080; Health = 'http://127.0.0.1:8080/api/agents' }
+  @{ Name = 'agent-visual';       Port = 8081; Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
+  @{ Name = 'agent-investigator'; Port = 8082; Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' },
+  @{ Name = 'agent-auditor';      Port = 8083; Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
+  @{ Name = 'app-core';           Port = 8080; Health = 'http://127.0.0.1:8080/api/agents' }
 )
 foreach ($s in $services) {
   if (Test-Url $s.Health) { Write-Host "$($s.Name) ya esta en ejecucion"; continue }

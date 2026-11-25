@@ -25,6 +25,10 @@ public interface ScamConfig {
     }
 
     interface Agents {
+        String visualUrl();
+
+        String investigatorUrl();
+
         String auditorUrl();
 
         int taskTimeoutSeconds();
