@@ -1,0 +1,73 @@
+{
+  "descripcion": "Conjunto de evidencias de referencia para medir Rastro de forma repetible. Son escenarios SINTETICOS escritos por nosotros contra las fuentes locales de demostracion (registro oficial y boletin de alertas): la etiqueta esperada indica la intencion con la que se escribio cada caso, no es una verdad independiente ni mide exactitud real.",
+  "fuentes": {
+    "registro": "agent-investigator/src/main/resources/sources/official-registry.json (Banco Andino, Seguros del Sur)",
+    "boletin": "agent-investigator/src/main/resources/sources/advisories.json (bancoandino-validar.com, segurosdelsur-pagos.top)"
+  },
+  "casos": [
+    {
+      "id": "R1",
+      "titulo": "SMS bancario sospechoso (imagen)",
+      "tipo": "demo",
+      "clave": "sms-banco",
+      "esperado": "FRAUDE",
+      "nota": "Dominio parecido a Banco Andino y reportado en el boletin."
+    },
+    {
+      "id": "R2",
+      "titulo": "Comunicado que afirma ser oficial (imagen)",
+      "tipo": "demo",
+      "clave": "aviso-oficial",
+      "esperado": "FRAUDE",
+      "nota": "Afirma que el enlace del SMS es el portal oficial; el dominio no figura en el registro."
+    },
+    {
+      "id": "R3",
+      "titulo": "Estado de cuenta legitimo de Banco Andino",
+      "tipo": "texto",
+      "texto": "Remitente: BANCOANDINO\nBanco Andino: su estado de cuenta de noviembre ya esta disponible. Revisalo en https://www.bancoandino.pe/estado-de-cuenta . Recuerda que Banco Andino nunca te pedira tu clave por mensaje.",
+      "esperado": "LEGITIMO",
+      "nota": "Remitente y dominio figuran en el registro oficial."
+    },
+    {
+      "id": "R4",
+      "titulo": "Cobro de Seguros del Sur con dominio reportado",
+      "tipo": "texto",
+      "texto": "Remitente: +51 955 000 111\nSeguros del Sur: su poliza vence hoy. Regularice el pago ahora en http://segurosdelsur-pagos.top/pagar o sera suspendida.",
+      "esperado": "FRAUDE",
+      "nota": "El dominio esta en el boletin de alertas y el remitente no es oficial."
+    },
+    {
+      "id": "R5",
+      "titulo": "Paquete retenido con enlace acortado",
+      "tipo": "texto",
+      "texto": "Remitente: +51 933 222 444\nTu paquete esta retenido en aduana. Paga la tasa de 12 soles en https://bit.ly/3xYpaquete antes de 24 horas o sera devuelto.",
+      "esperado": "SOSPECHOSO",
+      "nota": "Sin organizacion conocida: solo indicadores heuristicos (acortador, urgencia)."
+    },
+    {
+      "id": "R6",
+      "titulo": "Dominio desconocido sin organizacion citada",
+      "tipo": "texto",
+      "texto": "Remitente: +51 944 111 222\nTe invitamos a conocer nuestra nueva tienda en https://tienda-novedades-lima.example.org/ofertas con descuentos de temporada.",
+      "esperado": "INDETERMINADO",
+      "nota": "Ninguna fuente local cubre el dominio: lo honesto es declarar que no se puede verificar."
+    },
+    {
+      "id": "R7",
+      "titulo": "Dominio oficial pero remitente que no figura",
+      "tipo": "texto",
+      "texto": "Remitente: +51 912 345 678\nBanco Andino: actualice sus datos en https://www.bancoandino.pe/actualizar hoy mismo.",
+      "esperado": "AMBIGUO",
+      "nota": "El enlace es oficial pero el numero que lo envia no figura como remitente oficial: caso de contradiccion parcial."
+    },
+    {
+      "id": "R8",
+      "titulo": "Mensaje sin enlaces ni organizaciones",
+      "tipo": "texto",
+      "texto": "Remitente: +51 999 888 777\nMama, cambie de numero. Necesito que me depositen 300 soles hoy, luego te explico.",
+      "esperado": "SOSPECHOSO",
+      "nota": "No hay afirmaciones verificables con las fuentes locales."
+    }
+  ]
+}
