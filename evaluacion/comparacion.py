@@ -75,7 +75,7 @@ def main():
         out.append(f"| {k} · {n} | {len(rs)} | {statistics.median(t):.1f} s | {sum(t):.0f} s | {statistics.median(inf):.0f} | {sum(inf)} |")
 
     out += ["", "## Qué añade la auditoría (N3 frente a N2, mismas fuentes)", "",
-            "| Ref | Δ tiempo | Δ inferencias | Rondas N2 → N3 | Veredicto de Argos | Contradicciones | Solicitudes de verificación | ¿Cambió el riesgo? | ¿Cambiaron los hallazgos por estado? |", "|---|---|---|---|---|---|---|---|---|"]
+            "| Ref | Δ tiempo | Δ inferencias | Rondas N2 → N3 | Veredicto de Argos | Contradicciones sin resolver al final | Solicitudes de verificación | ¿Cambió el riesgo? | ¿Cambiaron los hallazgos por estado? |", "|---|---|---|---|---|---|---|---|---|"]
     cambios_riesgo = cambios_hall = solicitudes = contradicciones = 0
     for ref in refs:
         a, b = data["N2"].get(ref), data["N3"].get(ref)
@@ -92,7 +92,7 @@ def main():
         out.append(f"| {ref} | {dt:+} s | {di:+} | {a.get('rondas')} → {b.get('rondas')} | {b.get('veredicto_auditoria') or '—'} | {b.get('contradicciones')} | {b.get('solicitudes_de_auditoria')} | "
                    f"{'sí: ' + str(a.get('riesgo')) + ' → ' + str(b.get('riesgo')) if riesgo else 'no'} | {'sí' if hall else 'no'} |")
     out += ["", f"En los casos comparados: la auditoría cambió el riesgo en **{cambios_riesgo}**, cambió la distribución de hallazgos en **{cambios_hall}**, "
-            f"detectó **{contradicciones}** contradicción(es) y pidió **{solicitudes}** verificación(es) adicional(es)."]
+            f"dejó **{contradicciones}** contradicción(es) sin resolver y pidió **{solicitudes}** verificación(es) adicional(es) (con todas las fuentes en la ronda 1)."]
 
     out += ["", "## Con la compuerta de corroboración (N3b: el boletín solo si Argos lo pide)", "",
             "| Ref | Rondas | Veredicto | Solicitudes de Argos | Hallazgos cambiados por la 2.ª ronda | Riesgo N3b | Riesgo N3 (todas las fuentes) |", "|---|---|---|---|---|---|---|"]
@@ -101,6 +101,19 @@ def main():
         if not b:
             continue
         out.append(f"| {ref} | {b.get('rondas')} | {b.get('veredicto_auditoria') or '—'} | {b.get('solicitudes_de_auditoria')} | {b.get('hallazgos_cambiados_por_segunda_ronda')} | {b.get('riesgo')} | {a.get('riesgo') if a else '—'} |")
+
+    out += ["", "## Contradicciones detectadas (recuento con el arnés corregido)", "",
+            "Se cuentan los eventos `CONTRADICTION` de cada ejecución; una ronda posterior puede resolverlas, y entonces ya no figuran en la auditoría final. "
+            "Una versión anterior de este informe contaba solo las finales y concluyó erróneamente que nunca se detectaban.", "",
+            "| Ref | Fuentes básicas (compuerta): detectadas | rondas | Todas las fuentes: detectadas | rondas |", "|---|---|---|---|---|"]
+    rb, rt = load("fase-e-recuento-basicas.json"), load("fase-e-recuento-todas.json")
+    for ref in refs:
+        b, t = rb.get(ref), rt.get(ref)
+        if b or t:
+            out.append(f"| {ref} | {fmt((b or {}).get('contradicciones'))} | {fmt((b or {}).get('rondas'))} | {fmt((t or {}).get('contradicciones'))} | {fmt((t or {}).get('rondas'))} |")
+    out += ["", f"Con fuentes básicas se detectaron **{sum((r.get('contradicciones') or 0) for r in rb.values())}** contradicción(es) en {sum(1 for r in rb.values() if r.get('contradicciones'))} caso(s); "
+            f"con todas las fuentes, **{sum((r.get('contradicciones') or 0) for r in rt.values())}**: Nexo ya refutó la afirmación en la ronda 1 y no queda nada pendiente que contradecir. "
+            "Una ejecución por caso: los tiempos de estas tandas no sustituyen a los de las tablas anteriores."]
 
     out += ["", "## Gemma sola frente al investigador (N2)", "", "| Ref | Gemma sola | Investigador | Hallazgos del investigador | Sin verificar | Fuentes |", "|---|---|---|---|---|---|"]
     for ref in refs:

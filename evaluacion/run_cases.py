@@ -119,7 +119,10 @@ def metrics_from(base, case_id, started_at):
         },
         "hallazgos": {"total": len(findings), "por_estado": by_status, "por_riesgo": by_risk, "sin_verificar": by_status.get("UNVERIFIABLE", 0)},
         "fuentes": sorted(sources),
-        "contradicciones": len(inv.get("contradictions") or []),
+        # Detectadas = eventos CONTRADICTION durante la ejecucion (una ronda posterior puede resolverlas, y entonces ya no figuran en la
+        # auditoria final). Sin resolver = las que quedan en la auditoria final. Medir solo estas ultimas oculta las detecciones resueltas.
+        "contradicciones": sum(1 for e in own if e["type"] == "CONTRADICTION"),
+        "contradicciones_sin_resolver": len(inv.get("contradictions") or []),
         "solicitudes_de_auditoria": sum(1 for e in own if e["type"] == "REINVESTIGATION_REQUESTED"),
         "hallazgos_cambiados_por_segunda_ronda": changed,
         "errores": inv.get("errors") or [],

@@ -28,7 +28,7 @@ Mismas evidencias y mismas herramientas de investigación en todas las configura
 
 ## Qué añade la auditoría (N3 frente a N2, mismas fuentes)
 
-| Ref | Δ tiempo | Δ inferencias | Rondas N2 → N3 | Veredicto de Argos | Contradicciones | Solicitudes de verificación | ¿Cambió el riesgo? | ¿Cambiaron los hallazgos por estado? |
+| Ref | Δ tiempo | Δ inferencias | Rondas N2 → N3 | Veredicto de Argos | Contradicciones sin resolver al final | Solicitudes de verificación | ¿Cambió el riesgo? | ¿Cambiaron los hallazgos por estado? |
 |---|---|---|---|---|---|---|---|---|
 | R1 | +20.3 s | +3 | 1 → 1 | ACCEPTED | 0 | 0 | no | no |
 | R2 | +56.7 s | +9 | 1 → 1 | ACCEPTED | 0 | 0 | no | no |
@@ -41,7 +41,7 @@ Mismas evidencias y mismas herramientas de investigación en todas las configura
 | R9 | -32.9 s | +3 | 1 → 1 | ACCEPTED | 0 | 0 | no | no |
 | R10 | -20.9 s | +5 | 1 → 1 | ACCEPTED | 0 | 0 | no | no |
 
-En los casos comparados: la auditoría cambió el riesgo en **0**, cambió la distribución de hallazgos en **0**, detectó **0** contradicción(es) y pidió **0** verificación(es) adicional(es).
+En los casos comparados: la auditoría cambió el riesgo en **0**, cambió la distribución de hallazgos en **0**, dejó **0** contradicción(es) sin resolver y pidió **0** verificación(es) adicional(es) (con todas las fuentes en la ronda 1).
 
 ## Con la compuerta de corroboración (N3b: el boletín solo si Argos lo pide)
 
@@ -57,6 +57,25 @@ En los casos comparados: la auditoría cambió el riesgo en **0**, cambió la di
 | R8 | 1 | ACCEPTED | 0 | 0 | MEDIUM | MEDIUM |
 | R9 | 2 | ACCEPTED | 1 | 3 | HIGH | HIGH |
 | R10 | 1 | ACCEPTED | 0 | 0 | MEDIUM | MEDIUM |
+
+## Contradicciones detectadas (recuento con el arnés corregido)
+
+Se cuentan los eventos `CONTRADICTION` de cada ejecución; una ronda posterior puede resolverlas, y entonces ya no figuran en la auditoría final. Una versión anterior de este informe contaba solo las finales y concluyó erróneamente que nunca se detectaban.
+
+| Ref | Fuentes básicas (compuerta): detectadas | rondas | Todas las fuentes: detectadas | rondas |
+|---|---|---|---|---|
+| R1 | 0 | 2 | 0 | 1 |
+| R2 | 1 | 2 | 0 | 1 |
+| R3 | 0 | 1 | 0 | 1 |
+| R4 | 0 | 2 | 0 | 1 |
+| R5 | 0 | 2 | 0 | 1 |
+| R6 | 0 | 2 | 0 | 1 |
+| R7 | 0 | 1 | 0 | 1 |
+| R8 | 0 | 1 | 0 | 1 |
+| R9 | 1 | 2 | 0 | 1 |
+| R10 | 0 | 1 | 0 | 1 |
+
+Con fuentes básicas se detectaron **2** contradicción(es) en 2 caso(s); con todas las fuentes, **0**: Nexo ya refutó la afirmación en la ronda 1 y no queda nada pendiente que contradecir. Una ejecución por caso: los tiempos de estas tandas no sustituyen a los de las tablas anteriores.
 
 ## Gemma sola frente al investigador (N2)
 
