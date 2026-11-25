@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- Los agentes Spring no heredan del pom raiz (importa el BOM de Quarkus): usan el parent de Spring Boot. -->
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.1.1</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>pe.devfest</groupId>
+  <artifactId>a2a-spring-support</artifactId>
+  <version>1.0.0-SNAPSHOT</version>
+  <name>a2a-spring-support (JSON-RPC A2A con streaming SSE para agentes Spring Boot)</name>
+
+  <properties>
+    <java.version>21</java.version>
+    <spring-ai.version>2.0.1</spring-ai.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <!-- Agent Card, RequestHandler y SDK de A2A (0.3.3). El starter solo implementa message/send: el streaming lo aporta este modulo. -->
+    <dependency>
+      <groupId>org.springaicommunity</groupId>
+      <artifactId>spring-ai-a2a-server-autoconfigure</artifactId>
+      <version>0.3.0</version>
+    </dependency>
+  </dependencies>
+</project>

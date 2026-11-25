@@ -11,6 +11,7 @@
 
   <modules>
     <module>shared-contracts</module>
+    <module>a2a-spring-support</module>
     <module>agent-visual</module>
     <module>agent-investigator</module>
     <module>agent-auditor</module>
