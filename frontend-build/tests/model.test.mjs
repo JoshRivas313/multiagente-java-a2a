@@ -555,3 +555,36 @@ test('laboratorio: la comparacion de enfoques no declara ganador y conserva el r
   assert.equal(compareApproaches(team, { risk: 'UNKNOWN', durationMs: 150000, evidenceName: 'b.png' }).sameInput, 'different');
   assert.equal(compareApproaches({ ...team, risk: 'HIGH' }, { risk: 'HIGH', durationMs: 150000, evidenceName: 'a.png' }).faster, null);
 });
+
+test('llamadas internas de Core: se distinguen de las delegaciones A2A en el modelo y en el Inspector', () => {
+  let n = 0;
+  const e = (type, agent, extra = {}) => ({ id: ++n, type, agent, at: `2026-01-01T00:00:${String(n).padStart(2, '0')}.000Z`, ...extra });
+  const events = [
+    e('INVESTIGATION_STARTED', 'coordinator'),
+    e('TASK_CREATED', 'investigator-agent', { correlationId: 'i#r1-investigate', payload: { transport: 'LOCAL', kind: 'INVESTIGATION', round: 1 } }),
+    e('LOCAL_CALL', 'investigator-agent', { correlationId: 'i#r1-investigate', message: 'Llamada interna a investigator-agent: verificar 2 afirmacion(es) (ronda 1)', payload: { round: 1, transport: 'LOCAL' } }),
+    e('TASK_UPDATE', 'investigator-agent', { correlationId: 'i#r1-investigate', payload: { state: 'WORKING', transport: 'LOCAL' } }),
+    e('TASK_UPDATE', 'investigator-agent', { correlationId: 'i#r1-investigate', payload: { state: 'COMPLETED', transport: 'LOCAL' } }),
+    e('TASK_CREATED', 'auditor-agent', { correlationId: 'i#r1-audit', payload: { transport: 'A2A', kind: 'AUDIT', round: 1 } }),
+    e('A2A_DELEGATION', 'auditor-agent', { correlationId: 'i#r1-audit', message: 'Delegacion A2A a auditor-agent: auditar 3 hallazgo(s) (ronda 1)', payload: { round: 1, transport: 'A2A' } }),
+    e('TASK_UPDATE', 'auditor-agent', { correlationId: 'i#r1-audit', payload: { state: 'COMPLETED', a2aTaskId: 'x', transport: 'A2A' } }),
+  ];
+  const vs = deriveVisualState(events);
+  assert.equal(vs.agents['investigator-agent'].transport, 'LOCAL');
+  assert.equal(vs.agents['investigator-agent'].task, 'verificar 2 afirmacion(es) (ronda 1)');     // sin el prefijo tecnico
+  assert.equal(vs.agents['auditor-agent'].transport, 'A2A');
+  assert.equal(vs.edges.find((x) => x.to === 'investigator-agent').transport, 'LOCAL');
+  assert.equal(vs.edges.find((x) => x.to === 'auditor-agent').transport, 'A2A');
+  assert.equal(edgeLabel(vs.edges.find((x) => x.to === 'investigator-agent')), 'Llamada interna');
+  assert.equal(edgeLabel(vs.edges.find((x) => x.to === 'auditor-agent')), 'Delegación A2A');
+  assert.equal(agentLine(vs, 'investigator-agent').includes('A2A'), false);                       // no se presenta como tarea A2A
+
+  const mk = (id, agent, correlationId) => ({ id, investigationId: 'i', agent, kind: 'X', round: 1, state: 'COMPLETED', correlationId, a2aTaskId: null, contextId: null, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:05.000Z' });
+  const traces = buildTraces([mk('t1', 'investigator-agent', 'i#r1-investigate'), mk('t2', 'auditor-agent', 'i#r1-audit')], events, 'i');
+  assert.deepEqual(traces.map((t) => t.transport), ['LOCAL', 'A2A']);
+  assert.equal(traces[0].delegation.type, 'LOCAL_CALL');
+  assert.equal(purposeOf(traces[0]), 'Verificar 2 afirmacion(es) (ronda 1)');
+  // historico: un evento A2A_DELEGATION sin transporte registrado sigue siendo A2A
+  const old = buildTraces([mk('t3', 'visual-agent', 'old')], [e('A2A_DELEGATION', 'visual-agent', { correlationId: 'old', message: 'Delegacion A2A a visual-agent: x', payload: {} })], 'i');
+  assert.equal(old[0].transport, 'A2A');
+});
