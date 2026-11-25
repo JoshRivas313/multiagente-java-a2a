@@ -1,0 +1,17 @@
+{
+  "sourceName": "Registro local de canales oficiales (datos ficticios de demostracion, actualizado 2026-11-01)",
+  "organizations": [
+    {
+      "name": "Banco Andino",
+      "aliases": ["BANCO ANDINO", "Banco Andino S.A."],
+      "officialDomains": ["bancoandino.pe"],
+      "officialSenders": ["BANCOANDINO", "7070"]
+    },
+    {
+      "name": "Seguros del Sur",
+      "aliases": ["SEGUROS DEL SUR"],
+      "officialDomains": ["segurosdelsur.com.pe"],
+      "officialSenders": ["SEGSUR"]
+    }
+  ]
+}
