@@ -1,46 +1,42 @@
 package pe.devfest.scam.auditor.ai.impl;
 
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
 import java.util.Set;
 
-import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.request.ResponseFormat;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import pe.devfest.scam.auditor.config.FastModel;
 import pe.devfest.scam.auditor.model.AuditorPrompt;
 import pe.devfest.scam.auditor.service.ReActPlannerPort;
 import pe.devfest.scam.auditor.contract.Json;
 import pe.devfest.scam.auditor.react.ReactLoop;
 
 /** Gemma (Ollama, think=false) elige la siguiente accion del auditor. Solo se acepta una accion de la lista cerrada. */
-@ApplicationScoped
+@Component
 public class OllamaReActPlanner implements ReActPlannerPort {
 
-    private static final Logger LOG = Logger.getLogger(OllamaReActPlanner.class);
+    private static final Logger LOG = LoggerFactory.getLogger(OllamaReActPlanner.class);
     private static final Set<String> ACTIONS = Set.of(AuditorPrompt.CONTRADICTIONS, AuditorPrompt.COVERAGE, AuditorPrompt.REQUEST, ReactLoop.FINISH);
 
-    private final ChatModel model;
+    private final ChatClient chat;
 
-    @Inject
-    public OllamaReActPlanner(@FastModel ChatModel model) {
-        this.model = model;
+    public OllamaReActPlanner(@Qualifier("fastJson") ChatClient chat) {
+        this.chat = chat;
     }
 
     @Override
     public Optional<ReactLoop.Decision> decide(String prompt) {
         try {
-            String raw = model.chat(ChatRequest.builder().messages(UserMessage.from(prompt)).responseFormat(ResponseFormat.JSON).build())
-                    .aiMessage().text();
+            String raw = chat.prompt().user(prompt).call().content();
             return parse(raw);
         } catch (RuntimeException e) {
-            LOG.warnf("El modelo no pudo decidir la siguiente accion ReAct (%s)", e.getMessage());
+            LOG.warn("El modelo no pudo decidir la siguiente accion ReAct ({})", e.getMessage());
             return Optional.empty();
         }
     }

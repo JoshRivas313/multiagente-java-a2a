@@ -10,8 +10,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import pe.devfest.scam.auditor.service.AuditUseCase;
 import pe.devfest.scam.auditor.support.FakeAssessmentModel;
 import pe.devfest.scam.auditor.support.FakeReActPlanner;
@@ -26,14 +26,14 @@ import pe.devfest.scam.auditor.contract.RiskLevel;
 import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 /** ReAct del auditor: el "modelo" (guion) elige comprobaciones y solicitudes; Java ejecuta las reglas reales. */
-@QuarkusTest
+@SpringBootTest(properties = "agent.public-url=http://127.0.0.1:18083")
 class ReactAuditTest {
 
     private static final String DOMAIN = "bancoandino-validar.com";
 
-    @Inject AuditUseCase useCase;
-    @Inject FakeReActPlanner planner;
-    @Inject FakeAssessmentModel assessment;
+    @Autowired AuditUseCase useCase;
+    @Autowired FakeReActPlanner planner;
+    @Autowired FakeAssessmentModel assessment;
 
     @BeforeEach
     @AfterEach

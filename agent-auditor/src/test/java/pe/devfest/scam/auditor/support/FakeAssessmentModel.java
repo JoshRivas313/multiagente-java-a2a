@@ -2,15 +2,13 @@ package pe.devfest.scam.auditor.support;
 
 import java.util.Optional;
 
-import jakarta.annotation.Priority;
-import jakarta.enterprise.inject.Alternative;
-import jakarta.inject.Singleton;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import pe.devfest.scam.auditor.service.AssessmentModelPort;
 
 /** Sustituye a Gemma solo en las pruebas; permite comprobar el guardia de narrativa. */
-@Alternative
-@Priority(1)
-@Singleton
+@Component
+@Primary
 public class FakeAssessmentModel implements AssessmentModelPort {
 
     public volatile Optional<String> answer = Optional.empty();

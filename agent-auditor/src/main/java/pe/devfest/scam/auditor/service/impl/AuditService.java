@@ -4,10 +4,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.auditor.model.AuditPolicy;
 import pe.devfest.scam.auditor.model.AuditorPrompt;
 import pe.devfest.scam.auditor.model.NarrativeGuard;
@@ -22,13 +19,15 @@ import pe.devfest.scam.auditor.contract.AuditResponse;
 import pe.devfest.scam.auditor.contract.FindingDto;
 import pe.devfest.scam.auditor.contract.ReactStep;
 import pe.devfest.scam.auditor.react.ReactLoop;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 /**
  * Auditor con ciclo ReAct: Gemma decide que comprobacion ejecutar y que verificaciones adicionales solicitar; Java ejecuta las
  * reglas reales. Las comprobaciones obligatorias que el modelo omita las completa Java (paso GUARD). El veredicto, el riesgo y
  * las solicitudes finales salen siempre de {@link AuditPolicy}.
  */
-@ApplicationScoped
+@Service
 public class AuditService implements AuditUseCase {
 
     private final AssessmentModelPort model;
@@ -36,9 +35,8 @@ public class AuditService implements AuditUseCase {
     private final Clock clock;
     private final int maxSteps;
 
-    @Inject
     public AuditService(AssessmentModelPort model, ReActPlannerPort planner, Clock clock,
-            @ConfigProperty(name = "agent.react.max-steps", defaultValue = "6") int maxSteps) {
+            @Value("${agent.react.max-steps:6}") int maxSteps) {
         this.model = model;
         this.planner = planner;
         this.clock = clock;

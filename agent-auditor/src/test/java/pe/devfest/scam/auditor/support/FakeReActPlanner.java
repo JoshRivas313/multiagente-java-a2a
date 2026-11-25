@@ -6,16 +6,14 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import jakarta.annotation.Priority;
-import jakarta.enterprise.inject.Alternative;
-import jakarta.inject.Singleton;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import pe.devfest.scam.auditor.service.ReActPlannerPort;
 import pe.devfest.scam.auditor.react.ReactLoop.Decision;
 
 /** Sustituye a Gemma como planificador SOLO en pruebas: el guion simula lo que el modelo decidiria. Sin guion = modelo no disponible. */
-@Alternative
-@Priority(1)
-@Singleton
+@Component
+@Primary
 public class FakeReActPlanner implements ReActPlannerPort {
 
     public final Queue<Decision> script = new ConcurrentLinkedQueue<>();

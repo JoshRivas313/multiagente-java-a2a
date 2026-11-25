@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import io.a2a.spec.TaskState;
 import io.a2a.spec.TextPart;
-import io.quarkus.test.junit.QuarkusTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import pe.devfest.scam.auditor.support.A2aTestClient;
 import pe.devfest.scam.auditor.contract.AgentIds;
 import pe.devfest.scam.auditor.contract.AuditRequest;
@@ -23,7 +24,7 @@ import pe.devfest.scam.auditor.contract.RiskLevel;
 import pe.devfest.scam.auditor.contract.VerificationStatus;
 
 /** Contrato A2A real del agente auditor: rechaza una conclusion insuficiente y devuelve solicitudes de verificacion. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {"server.port=18083", "agent.public-url=http://127.0.0.1:18083"})
 class AuditorAgentA2ATest {
 
     private static final String URL = "http://127.0.0.1:18083";
@@ -59,7 +60,7 @@ class AuditorAgentA2ATest {
         assertThat(task.getArtifacts().get(0).metadata()).containsEntry(AgentIds.META_CORRELATION, "case-1#r1");
     }
 
-    @jakarta.inject.Inject pe.devfest.scam.auditor.support.FakeReActPlanner planner;
+    @Autowired pe.devfest.scam.auditor.support.FakeReActPlanner planner;
 
     @Test
     void reactStepsTravelAsLiveA2AStatusUpdates() throws Exception {
