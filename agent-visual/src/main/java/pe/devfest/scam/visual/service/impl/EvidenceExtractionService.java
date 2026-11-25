@@ -2,8 +2,6 @@ package pe.devfest.scam.visual.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import pe.devfest.scam.contracts.Json;
 import pe.devfest.scam.contracts.VisualResponse;
 import pe.devfest.scam.contracts.VisualRequest;
@@ -12,8 +10,9 @@ import pe.devfest.scam.visual.model.ModelDraft;
 import pe.devfest.scam.visual.service.EvidenceExtractionUseCase;
 import pe.devfest.scam.visual.service.EvidenceModelPort;
 import pe.devfest.scam.visual.service.ExtractionException;
+import org.springframework.stereotype.Service;
 
-@ApplicationScoped
+@Service
 public class EvidenceExtractionService implements EvidenceExtractionUseCase {
 
     static final String INSTRUCTIONS = """
@@ -28,7 +27,6 @@ public class EvidenceExtractionService implements EvidenceExtractionUseCase {
 
     private final EvidenceModelPort model;
 
-    @Inject
     public EvidenceExtractionService(EvidenceModelPort model) {
         this.model = model;
     }

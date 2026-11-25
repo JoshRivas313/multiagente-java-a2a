@@ -1,15 +1,13 @@
 package pe.devfest.scam.visual.support;
 
-import jakarta.annotation.Priority;
-import jakarta.enterprise.inject.Alternative;
-import jakarta.inject.Singleton;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
 import pe.devfest.scam.visual.service.EvidenceModelPort;
 import pe.devfest.scam.visual.service.ExtractionException;
 
 /** Sustituye a Gemma SOLO en las pruebas del servidor A2A; la inferencia real se valida con el script e2e. */
-@Alternative
-@Priority(1)
-@Singleton
+@Component
+@Primary
 public class FakeEvidenceModel implements EvidenceModelPort {
 
     public volatile String answer = "{\"extractedText\":\"BANCO ANDINO valide en https://bancoandino-validar.com/acceso\","

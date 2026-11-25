@@ -12,8 +12,8 @@ import io.a2a.spec.FilePart;
 import io.a2a.spec.FileWithBytes;
 import io.a2a.spec.TaskState;
 import io.a2a.spec.TextPart;
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import pe.devfest.scam.contracts.AgentIds;
 import pe.devfest.scam.contracts.ClaimType;
 import pe.devfest.scam.contracts.Json;
@@ -23,12 +23,12 @@ import pe.devfest.scam.visual.support.A2aTestClient;
 import pe.devfest.scam.visual.support.FakeEvidenceModel;
 
 /** Contrato A2A real del agente visual: Agent Card publica y tareas enviadas con el cliente oficial del SDK. */
-@QuarkusTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {"server.port=18081", "agent.public-url=http://127.0.0.1:18081"})
 class VisualAgentA2ATest {
 
     private static final String URL = "http://127.0.0.1:18081";
 
-    @Inject FakeEvidenceModel model;
+    @Autowired FakeEvidenceModel model;
 
     @BeforeEach
     void reset() {
@@ -39,7 +39,7 @@ class VisualAgentA2ATest {
     void publishesAValidAgentCard() throws Exception {
         var card = A2aTestClient.card(URL);
         assertThat(card.name()).isEqualTo("Agente visual");
-        assertThat(card.url()).isEqualTo(URL);
+        assertThat(card.url()).isEqualTo(URL + "/rpc");   // la card anuncia el endpoint JSON-RPC con streaming
         assertThat(card.protocolVersion()).isEqualTo("0.3.0");
         assertThat(card.capabilities().streaming()).isTrue();
         assertThat(card.skills()).extracting(s -> s.id()).containsExactly(AgentIds.SKILL_EXTRACT);

@@ -31,13 +31,13 @@ class AgentArchitectureTest {
     @Test
     void modelHasNoFrameworkDependencies() {
         noClasses().that().resideInAPackage("..model..").should().dependOnClassesThat()
-                .resideInAnyPackage("jakarta..", "io.a2a..", "dev.langchain4j..", "io.quarkus..", "org.eclipse..", "..service..", "..ai..", "..a2a..").check(classes);
+                .resideInAnyPackage("jakarta..", "io.a2a..", "org.springframework..", "..service..", "..ai..", "..a2a..").check(classes);
     }
 
     @Test
     void modelsAreAccessedOnlyThroughPortInterfaces() {
-        noClasses().that().resideInAPackage("..service.impl..").should().dependOnClassesThat().resideInAnyPackage("..ai.impl..", "dev.langchain4j..").check(classes);
-        noClasses().that().resideInAPackage("..a2a..").should().dependOnClassesThat().resideInAnyPackage("..service.impl..", "..ai..", "dev.langchain4j..").check(classes);
+        noClasses().that().resideInAPackage("..service.impl..").should().dependOnClassesThat().resideInAnyPackage("..ai.impl..", "org.springframework.ai..").check(classes);
+        noClasses().that().resideInAPackage("..a2a..").should().dependOnClassesThat().resideInAnyPackage("..service.impl..", "..ai..", "org.springframework.ai..").check(classes);
         classes().that().implement(pe.devfest.scam.visual.service.EvidenceModelPort.class).should().resideInAPackage("..ai.impl..").check(classes);
     }
 
