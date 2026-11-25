@@ -40,6 +40,11 @@ public class SoloAnalysisServiceImpl implements SoloAnalysisService {
     }
 
     @Override
+    public boolean isRunning(String caseId) {
+        return running.contains(caseId);
+    }
+
+    @Override
     public SoloAnalysis run(String caseId) {
         CaseFile file = cases.get(caseId);                                   // 404 si no existe
         if (file.status() == CaseStatus.INVESTIGATING) {

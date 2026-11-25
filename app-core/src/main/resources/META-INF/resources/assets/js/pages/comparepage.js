@@ -142,14 +142,14 @@ export async function renderCompare(root, caseId) {
     return panel({
       kind: 'team', title: 'Equipo Rastro', sub: AGENTS.map((id) => displayName(id)).join(' · '), visuals, status: TEAM_STATUS[s], evaluation,
       time: has ? fmtMs(team.durationMs) : '—', audit: has ? (team.config && team.config.audit === false ? 'Sin auditor' : auditText(team.verdict, team.rounds)) : '—',
-      counters: [['Fuentes consultadas', has ? team.sources : '—'], ['Pasos Java', has ? team.steps : '—'], ['Hallazgos verificados', has ? team.findings : '—']],
+      counters: [['Fuentes de contraste', has ? team.sources : '—'], ['Pasos Java', has ? team.steps : '—'], ['Hallazgos verificados', has ? team.findings : '—']],
       caption: has && team.run ? `${configLabel(team.run)}. Actividad registrada; no mide la calidad del resultado.` : 'Actividad registrada; no mide la calidad del resultado.', caps: ['Investigador con Gemma', 'Herramientas Java', team.config && team.config.audit === false ? 'Sin auditor' : 'Auditor Argos (A2A)'],
       footer: teamFooter(s) });
   }
 
   /** Acciones del equipo: los niveles 2 y 3 de la comparacion se ejecutan sobre la misma evidencia. */
   function teamFooter(s) {
-    const blocked = s === 'running' || ui.teamStarting || (ui.report.evidences || []).length === 0;
+    const blocked = s === 'running' || ui.teamStarting || ui.soloBusy || (ui.report.evidences || []).length === 0;   // dos cargas a la vez falsearian los tiempos
     return el('div', { class: 'space-y-1.5' },
       ui.teamError ? el('p', { class: 'text-sm font-semibold text-bad', role: 'alert', text: ui.teamError }) : null,
       el('div', { class: 'flex flex-wrap gap-2' },
@@ -179,7 +179,7 @@ export async function renderCompare(root, caseId) {
     return panel({
       kind: 'solo', title: 'Gemma sola', sub: done ? `${solo.model} · una sola llamada` : 'Un modelo, una llamada', visuals, status: SOLO_STATUS[ss], evaluation,
       time: done ? fmtMs(solo.durationMs) : '—', audit: done ? 'No disponible' : '—',
-      counters: [['Fuentes consultadas', done ? 0 : '—'], ['Pasos Java', done ? 0 : '—'], ['Hallazgos verificados', done ? 'no aplica' : '—']],
+      counters: [['Fuentes de contraste', done ? 0 : '—'], ['Pasos Java', done ? 0 : '—'], ['Hallazgos verificados', done ? 'no aplica' : '—']],
       caption: 'Sin fuentes ni herramientas por diseño: no es una falla del modelo.', caps: ['Solo el modelo', 'Sin herramientas externas', 'Sin auditoría'],
       footer });
   }
@@ -237,7 +237,7 @@ export async function renderCompare(root, caseId) {
           row('Evaluación de riesgo', riskChip(team.risk), riskChip(solo.risk), !c.riskMatch),
           row('Duración total', el('span', {}, fmtMs(team.durationMs), fastTag('team')), el('span', {}, fmtMs(solo.durationMs), fastTag('solo')), c.faster != null),
           group('Capacidades (difieren por diseño)'),
-          row('Fuentes externas consultadas', String(team.sources), 'Ninguna', false),
+          row('Fuentes de contraste consultadas (locales de demostración)', String(team.sources), 'Ninguna', false),
           row('Herramientas ejecutadas', String(team.steps), 'Ninguna', false),
           row('Hallazgos identificados', String(team.findings), 'No estructura hallazgos', false),
           row('Disponibilidad de auditoría', auditText(team.verdict, team.rounds), 'No disponible', false),

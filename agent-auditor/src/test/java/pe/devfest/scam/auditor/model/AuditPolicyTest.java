@@ -126,6 +126,29 @@ class AuditPolicyTest {
     }
 
     @Test
+    void contradictionIsDetectedWhateverTheOrderOfTheIds() {
+        // El hallazgo confirmado tiene el ID MAYOR: antes el par solo se detectaba si el confirmado tenia el ID menor.
+        var suspicious = finding("a-sospechoso", ClaimType.URL, "x.com", VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, true);
+        var confirmed = finding("z-confirmado", ClaimType.URL, "x.com", VerificationStatus.CONFIRMED, RiskLevel.LOW, true);
+        var o = AuditPolicy.evaluate(request(1, 3, suspicious, confirmed));
+        assertThat(o.contradictions()).singleElement().satisfies(k -> {
+            assertThat(k.claimIds()).containsExactly("z-confirmado", "a-sospechoso");
+            assertThat(k.description()).contains("confirmado").contains("SUSPICIOUS");
+        });
+    }
+
+    @Test
+    void aFailedAdvisoryLookupDoesNotCountAsCorroboration() {
+        // El boletin se intento consultar pero fallo (tiempo agotado): no es una segunda fuente, asi que Argos sigue pidiendola.
+        var failed = new FindingDto("a", "ev-a", ClaimType.URL, DOMAIN, "claim a", VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, List.of(),
+                "investigator-agent", T, "exp", List.of(), List.of(new VerificationRecord("DomainInspectionTool", DOMAIN, "x", true, null, T),
+                        new VerificationRecord("AdvisoryFeedTool.lookup", DOMAIN, "ERROR", false, "tiempo agotado", T)));
+        var o = AuditPolicy.evaluate(request(1, 3, failed));
+        assertThat(o.verdict()).isEqualTo(AuditVerdict.NEEDS_MORE_EVIDENCE);
+        assertThat(o.requests()).singleElement().satisfies(r -> assertThat(r.requestedSources()).containsExactly(AgentIds.SRC_ADVISORY));
+    }
+
+    @Test
     void roundLimitTurnsARejectionIntoAnInconclusiveVerdict() {
         var f = finding("a", ClaimType.URL, DOMAIN, VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, false);
         var o = AuditPolicy.evaluate(request(3, 3, f));

@@ -138,15 +138,21 @@ def run_team(base, case_id, params):
     if status >= 300:
         return {"error_http": status, "detalle": body}
     deadline = t0 + 900
+    finished = False
     while time.time() < deadline:
         time.sleep(2)
         _, rep = http(base, "GET", f"/api/cases/{case_id}/report")
         latest = rep.get("latest") or {}
         if latest and iso(latest["startedAt"]) >= started and latest.get("status") != "RUNNING" and not rep.get("running"):
+            finished = True
             break
     wall = round(time.time() - t0, 1)
     out = metrics_from(base, case_id, started)
     out["duracion_total_s"] = wall
+    if not finished:
+        # La ejecucion no termino dentro del plazo: se marca explicitamente para que no se use como una medicion normal.
+        out["timeout"] = True
+        out["nota_timeout"] = "La ejecucion no termino en 900 s; excluir de los resumenes y repetir."
     return out
 
 

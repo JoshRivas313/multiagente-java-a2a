@@ -124,12 +124,20 @@ public final class AuditPolicy {
                     "una evidencia afirma que " + assertion.subject() + " es oficial, pero otro hallazgo lo marca como "
                             + strongest.status() + " con riesgo " + strongest.risk()));
         }
-        for (FindingDto a : findings) {
-            for (FindingDto b : findings) {
-                if (a.claimId().compareTo(b.claimId()) < 0 && a.claimType() == ClaimType.URL && b.claimType() == ClaimType.URL
-                        && sameSubject(a, b) && a.status() == VerificationStatus.CONFIRMED && NOT_LEGIT.contains(b.status())) {
-                    out.add(new Contradiction("k" + n++, a.subject(), List.of(a.claimId(), b.claimId()),
-                            "el mismo dominio aparece confirmado y a la vez " + b.status()));
+        // Un mismo dominio confirmado en un hallazgo y sospechoso/refutado en otro: se revisa cada par una sola vez, sin depender del orden de los IDs.
+        for (int i = 0; i < findings.size(); i++) {
+            for (int j = i + 1; j < findings.size(); j++) {
+                FindingDto a = findings.get(i);
+                FindingDto b = findings.get(j);
+                if (a.claimType() != ClaimType.URL || b.claimType() != ClaimType.URL || !sameSubject(a, b)) {
+                    continue;
+                }
+                FindingDto confirmed = a.status() == VerificationStatus.CONFIRMED && NOT_LEGIT.contains(b.status()) ? a
+                        : b.status() == VerificationStatus.CONFIRMED && NOT_LEGIT.contains(a.status()) ? b : null;
+                if (confirmed != null) {
+                    FindingDto other = confirmed == a ? b : a;
+                    out.add(new Contradiction("k" + n++, confirmed.subject(), List.of(confirmed.claimId(), other.claimId()),
+                            "el mismo dominio aparece confirmado y a la vez " + other.status()));
                 }
             }
         }
@@ -141,7 +149,7 @@ public final class AuditPolicy {
     }
 
     private static boolean advisoryConsulted(FindingDto f) {
-        return f.verifications() != null && f.verifications().stream().anyMatch(v -> v.tool() != null && v.tool().startsWith("AdvisoryFeedTool"));
+        return f.verifications() != null && f.verifications().stream().anyMatch(v -> v.tool() != null && v.tool().startsWith("AdvisoryFeedTool") && v.success());
     }
 
     private static FindingDto byClaim(List<FindingDto> findings, String claimId) {

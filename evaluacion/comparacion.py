@@ -45,7 +45,7 @@ def main():
     for k, rep_file in REPETICIONES.items():
         for ref, rep in load(rep_file).items():
             orig = data[k].get(ref)
-            if orig and (orig.get("estado") == "RUNNING" or (orig.get("duracion_total_s") or 0) > LIMITE_ANOMALO_S):
+            if orig and (orig.get("timeout") or orig.get("estado") == "RUNNING" or (orig.get("duracion_total_s") or 0) > LIMITE_ANOMALO_S):
                 anomalas.append((k, ref, orig, rep))
                 data[k][ref] = {**rep, "repeticion": True}
     names = {k: n for k, _, n in CONFIGS}

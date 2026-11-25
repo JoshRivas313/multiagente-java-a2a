@@ -159,7 +159,7 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
         Optional<OrganizationRecord> owner = st.owner != null && st.owner.ok() ? st.owner.value() : Optional.empty();
         Optional<AdvisoryEntry> hit = st.advisory != null && st.advisory.ok() ? st.advisory.value() : Optional.empty();
         Lookalike look = DomainAnalyzer.lookalike(h, officialDomains());
-        Verdict v = FindingPolicy.url(h, owner, look, hit, st.advisory != null);
+        Verdict v = FindingPolicy.url(h, owner, look, hit, st.advisory != null && st.advisory.ok());
         return finding(claim, h.registrableDomain(), "Legitimidad del enlace " + claim.value(), v, st.sources, st.records);
     }
 
@@ -203,7 +203,7 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
                 true, null, clock.instant()));
         Optional<OrganizationRecord> owner = st.owner != null && st.owner.ok() ? st.owner.value() : Optional.empty();
         Optional<AdvisoryEntry> hit = st.advisory != null && st.advisory.ok() ? st.advisory.value() : Optional.empty();
-        Verdict v = FindingPolicy.officialAssertion(h, owner, hit, circular, st.advisory != null);
+        Verdict v = FindingPolicy.officialAssertion(h, owner, hit, circular, st.advisory != null && st.advisory.ok());
         return finding(claim, h.registrableDomain(), claim.text(), v, st.sources, records);
     }
 

@@ -11,4 +11,7 @@ public interface SoloAnalysisService {
 
     /** Ultimo analisis de esta sesion del servidor (se guarda en memoria, no en la base de datos). */
     Optional<SoloAnalysis> last(String caseId);
+
+    /** Si hay un analisis de una IA sola en curso para el caso (el equipo no debe arrancar a la vez: competirian por el mismo modelo). */
+    boolean isRunning(String caseId);
 }
