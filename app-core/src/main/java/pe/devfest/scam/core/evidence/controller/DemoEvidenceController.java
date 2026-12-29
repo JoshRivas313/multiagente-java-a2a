@@ -1,9 +1,9 @@
 package pe.devfest.scam.core.evidence.controller;
 
+import java.net.URI;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,6 +33,7 @@ public class DemoEvidenceController {
 
     @PostMapping("/{key}")
     public ResponseEntity<EvidenceResponse> attach(@PathVariable("caseId") String caseId, @PathVariable("key") String key) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(EvidenceResponse.from(catalog.attach(caseId, key)));
+        EvidenceResponse response = EvidenceResponse.from(catalog.attach(caseId, key));
+        return ResponseEntity.created(URI.create("/api/cases/" + caseId + "/evidences/" + response.id())).body(response);
     }
 }

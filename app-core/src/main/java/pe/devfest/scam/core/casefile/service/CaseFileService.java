@@ -12,7 +12,10 @@ public interface CaseFileService {
 
     CaseFile get(String id);
 
-    List<CaseFile> recent(int limit);
+    /** Pagina de casos, del mas reciente al mas antiguo ({@code limit} de 1 a 100, {@code offset} desde 0). */
+    List<CaseFile> recent(int limit, int offset);
+
+    long count();
 
     CaseFile changeStatus(String id, CaseStatus status, String detail);
 

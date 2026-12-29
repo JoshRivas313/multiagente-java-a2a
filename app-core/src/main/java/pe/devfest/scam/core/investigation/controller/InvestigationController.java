@@ -1,5 +1,6 @@
 package pe.devfest.scam.core.investigation.controller;
 
+import java.net.URI;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,12 +48,18 @@ public class InvestigationController {
             throw DomainException.invalid(e.getMessage());
         }
         var inv = coordinator.start(caseId, coordinator.list(caseId).isEmpty() ? "investigación inicial" : "nueva evidencia", options);
-        return ResponseEntity.accepted().body(InvestigationResponse.from(inv));
+        return ResponseEntity.accepted().location(URI.create("/api/cases/" + caseId + "/investigations/" + inv.id()))
+                .body(InvestigationResponse.from(inv));
     }
 
     @GetMapping("/investigations")
     public List<InvestigationResponse> list(@PathVariable("caseId") String caseId) {
         return coordinator.list(caseId).stream().map(InvestigationResponse::from).toList();
+    }
+
+    @GetMapping("/investigations/{investigationId}")
+    public InvestigationResponse get(@PathVariable("caseId") String caseId, @PathVariable("investigationId") String investigationId) {
+        return InvestigationResponse.from(coordinator.get(caseId, investigationId));
     }
 
     @GetMapping("/tasks")

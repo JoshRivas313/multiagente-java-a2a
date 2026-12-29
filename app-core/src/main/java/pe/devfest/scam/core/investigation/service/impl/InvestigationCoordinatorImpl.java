@@ -138,6 +138,13 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
     }
 
     @Override
+    public Investigation get(String caseId, String investigationId) {
+        cases.get(caseId);
+        return investigations.findById(investigationId).filter(i -> i.caseId().equals(caseId))
+                .orElseThrow(() -> DomainException.notFound("No existe la investigación solicitada."));
+    }
+
+    @Override
     public List<AgentTask> tasks(String caseId) {
         cases.get(caseId);
         return taskRepository.findByCase(caseId);

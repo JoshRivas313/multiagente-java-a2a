@@ -18,6 +18,9 @@ public interface InvestigationCoordinator {
 
     List<Investigation> list(String caseId);
 
+    /** @throws pe.devfest.scam.core.common.model.DomainException si no existe o no pertenece al caso */
+    Investigation get(String caseId, String investigationId);
+
     List<AgentTask> tasks(String caseId);
 
     boolean isRunning(String caseId);

@@ -65,7 +65,7 @@ class PersistenceTest {
         });
         cases.save(cases.findById(id).orElseThrow().withStatus(CaseStatus.PARTIAL, "detalle", T.plusSeconds(5)));
         assertThat(cases.findById(id).orElseThrow()).extracting(CaseFile::status, CaseFile::statusDetail).containsExactly(CaseStatus.PARTIAL, "detalle");
-        assertThat(cases.findRecent(100_000)).extracting(CaseFile::id).contains(id);
+        assertThat(cases.findRecent(100_000, 0)).extracting(CaseFile::id).contains(id);
         assertThat(cases.findById("nope")).isEmpty();
     }
 

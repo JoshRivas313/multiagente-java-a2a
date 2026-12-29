@@ -168,7 +168,7 @@ export async function renderA2A(root, caseId) {
       'aria-label': `Coordinador delega a ${NAME(tk.agent)}${purpose ? `: ${purpose}` : ''}. Estado A2A: ${stateName || 'sin respuesta todavía'}.` },
     el('div', { class: 'insp-actor', 'data-role': 'coordinator', 'data-active': String(phase === 'ready' || phase === 'delegating') },
       el('span', { class: 'insp-coord-icon' }, icon('radar', 'h-12 w-12')),
-      el('strong', { class: 'insp-actor-name', text: 'Coordinador' }), el('span', { class: 'insp-actor-sub', text: 'app-core · Quarkus' })),
+      el('strong', { class: 'insp-actor-name', text: 'Coordinador' }), el('span', { class: 'insp-actor-sub', text: 'app-core · Spring Boot' })),
     el('div', { class: 'insp-lanes' },
       lane('out', outActive,
         el('span', { class: 'insp-lane-k', text: 'Delegación A2A →' }),

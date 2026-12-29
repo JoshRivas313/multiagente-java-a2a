@@ -49,9 +49,15 @@ public class JpaCaseFileRepository implements CaseFileRepository {
 
     @Override
     @Transactional
-    public List<CaseFile> findRecent(int limit) {
-        return em.createQuery("from CaseFileEntity order by updatedAt desc", CaseFileEntity.class)
-                .setMaxResults(limit).getResultList().stream().map(JpaCaseFileRepository::toModel).toList();
+    public List<CaseFile> findRecent(int limit, int offset) {
+        return em.createQuery("from CaseFileEntity order by updatedAt desc, id", CaseFileEntity.class)
+                .setFirstResult(offset).setMaxResults(limit).getResultList().stream().map(JpaCaseFileRepository::toModel).toList();
+    }
+
+    @Override
+    @Transactional
+    public long count() {
+        return em.createQuery("select count(c) from CaseFileEntity c", Long.class).getSingleResult();
     }
 
     static CaseFile toModel(CaseFileEntity e) {

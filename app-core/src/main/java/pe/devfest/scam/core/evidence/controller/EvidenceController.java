@@ -1,10 +1,10 @@
 package pe.devfest.scam.core.evidence.controller;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,7 +47,7 @@ public class EvidenceController {
         }
         try {
             Evidence e = evidence.addFile(caseId, file.getOriginalFilename(), file.getBytes());
-            return ResponseEntity.status(HttpStatus.CREATED).body(EvidenceResponse.from(e));
+            return created(e);
         } catch (IOException ex) {
             throw DomainException.invalid("No se pudo leer el archivo recibido.");
         }
@@ -56,7 +56,16 @@ public class EvidenceController {
     @PostMapping(path = "/text", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<EvidenceResponse> addText(@PathVariable("caseId") String caseId, @RequestBody(required = false) AddTextRequest request) {
         Evidence e = evidence.addText(caseId, request == null ? null : request.text());
-        return ResponseEntity.status(HttpStatus.CREATED).body(EvidenceResponse.from(e));
+        return created(e);
+    }
+
+    @GetMapping(path = "/{evidenceId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public EvidenceResponse get(@PathVariable("caseId") String caseId, @PathVariable("evidenceId") String evidenceId) {
+        return EvidenceResponse.from(evidence.get(caseId, evidenceId));
+    }
+
+    private static ResponseEntity<EvidenceResponse> created(Evidence e) {
+        return ResponseEntity.created(URI.create("/api/cases/" + e.caseId() + "/evidences/" + e.id())).body(EvidenceResponse.from(e));
     }
 
     /** Vista previa: se sirve con el tipo detectado por el servidor y bloqueada para ejecucion en el navegador. */

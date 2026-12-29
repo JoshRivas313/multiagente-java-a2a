@@ -6,8 +6,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import pe.devfest.scam.core.common.dto.ErrorResponse;
@@ -27,6 +29,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ErrorResponse> tooLarge(MaxUploadSizeExceededException e) {
         return json(HttpStatus.CONTENT_TOO_LARGE, new ErrorResponse("request_error", "El archivo supera el tamano permitido."));
+    }
+
+    /** Parametro con un tipo incorrecto (p. ej. limit=abc) o cuerpo JSON mal escrito: es un error del cliente, no del servidor. */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
+    ResponseEntity<ErrorResponse> malformed(Exception e) {
+        return json(HttpStatus.BAD_REQUEST, new ErrorResponse("request_error", "Solicitud no valida."));
     }
 
     @ExceptionHandler(Exception.class)

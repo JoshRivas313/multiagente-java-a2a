@@ -12,7 +12,9 @@ public interface CaseFileRepository {
 
     Optional<CaseFile> findById(String id);
 
-    List<CaseFile> findRecent(int limit);
+    List<CaseFile> findRecent(int limit, int offset);
+
+    long count();
 
     void deleteById(String id);
 }

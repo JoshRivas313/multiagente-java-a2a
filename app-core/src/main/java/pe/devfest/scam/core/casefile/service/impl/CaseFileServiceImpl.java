@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class CaseFileServiceImpl implements CaseFileService {
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final CaseFileRepository repository;
     private final Clock clock;
 
@@ -35,8 +37,19 @@ public class CaseFileServiceImpl implements CaseFileService {
     }
 
     @Override
-    public List<CaseFile> recent(int limit) {
-        return repository.findRecent(Math.max(1, Math.min(limit, 100)));
+    public List<CaseFile> recent(int limit, int offset) {
+        if (limit < 1 || limit > MAX_PAGE_SIZE) {
+            throw DomainException.invalid("El parámetro limit debe estar entre 1 y " + MAX_PAGE_SIZE + ".");
+        }
+        if (offset < 0) {
+            throw DomainException.invalid("El parámetro offset no puede ser negativo.");
+        }
+        return repository.findRecent(limit, offset);
+    }
+
+    @Override
+    public long count() {
+        return repository.count();
     }
 
     @Override
