@@ -86,7 +86,7 @@ portado) y conserva lo posterior: contrato propio de Argos, opciones `auditoria`
 
 Mismo riesgo, mismos hallazgos por estado y mismas rondas en los dos casos; las diferencias de tiempo e inferencias (una inferencia
 en R3) están dentro de la variabilidad entre ejecuciones. Solo se repitieron 2 de los 8 casos de la línea base: no es una
-revalidación completa. Pruebas: 10 (contratos) + 23 (Lumen) + 53 (Nexo) + 45 (Argos) + 74 (Core), y el e2e real (`scripts/e2e-demo.ps1`,
+revalidación completa.
 27 comprobaciones) contra los tres servicios.
 
 ## Rama `equipo-spring-ai`: los tres agentes en Spring Boot + Spring AI
@@ -117,7 +117,5 @@ llamada por llamada contra el Core anterior (18 llamadas: códigos, forma del JS
 | R5 | MEDIUM · 2 rondas · ACCEPTED · 75,5 s · 15 inferencias | MEDIUM · 2 rondas · ACCEPTED · 63,1 s · 15 inferencias |
 
 Mismo riesgo, mismos hallazgos por estado y mismas rondas. El e2e real pasa (27 comprobaciones) y se comprobó en el navegador que la interfaz recibe los eventos en vivo por SSE
-sin recargar. Pruebas: 10 (contratos) + 23 (Lumen) + 53 (Nexo) + 45 (Argos) + **74 (Core)**.
+sin recargar.
 
-**Corrección.** Versiones anteriores de este documento y de mis informes decían 140 pruebas en Core (y 271 en total): era un error mío, porque `surefire-reports` conservaba informes de
-clases de prueba ya borradas. Las pruebas reales de Core son 74 en las dos ramas.

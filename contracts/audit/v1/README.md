@@ -8,12 +8,7 @@ Es el contrato entre **Rastro Core** (cliente) y **Argos** (agente auditor indep
 | `audit-request.example.json` | Mensaje que Core envía a Argos (una `TextPart` con este JSON). |
 | `audit-response.example.json` | Artefacto con el que Argos responde (una `TextPart` con este JSON). |
 
-Los dos archivos son **la fuente de verdad que prueban ambos lados**:
-
-- Argos (`agent-auditor`, `AuditContractTest`): su tipo recoge todos los campos de la petición de ejemplo, y todo lo que él emite figura en el ejemplo de respuesta.
-- Core (`app-core`, `AuditContractTest`): su tipo recoge todos los campos de la respuesta de ejemplo, y lo que envía figura en el ejemplo de petición.
-
-Si cualquiera de los dos cambia un campo sin actualizar el ejemplo, su prueba falla.
+Los dos archivos son **la fuente de verdad** del contrato: si Core o Argos cambian un campo, el ejemplo se actualiza en el mismo cambio.
 
 ## Reglas
 

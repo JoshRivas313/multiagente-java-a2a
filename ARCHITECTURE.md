@@ -16,7 +16,7 @@ Cada agente es **un proceso aparte** (Lumen :8081, Nexo :8082, Argos :8083) que 
 (`/.well-known/agent-card.json`) y atiende JSON‑RPC con streaming. Core los descubre y los invoca por A2A; no contiene su lógica.
 
 Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](contracts/audit/v1/README.md),
-que prueban los dos lados (`AuditContractTest`) y un tercer auditor en Python (`demo/auditor-alternativo`, en la rama `equipo-spring-ai`). Lumen y Nexo sí
+que también cumple un tercer auditor en Python (`demo/auditor-alternativo`, en la rama `equipo-spring-ai`). Lumen y Nexo sí
 comparten `shared-contracts` con Core: son independientes como procesos, no como contrato.
 
 ## Flujo (secuencia real)
@@ -105,25 +105,21 @@ Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una
 | `SummaryModelPort` / `AssessmentModelPort` | `OllamaSummaryModel` / `OllamaAssessmentModel` | Gemma solo **redacta** |
 | `OfficialRegistryPort` / `AdvisoryFeedPort` | `JsonOfficialRegistry` / `JsonAdvisoryFeed` | fuentes autorizadas locales (ficticias) |
 
-## Reglas de arquitectura (`ArchitectureRulesTest`, ArchUnit)
+## Reglas de arquitectura
 
-| # | Regla | Prueba |
-|---|---|---|
-| 1 | `model` no depende de frameworks, controladores, persistencia ni adaptadores | `model_hasNoFrameworkOrAdapterDependencies` |
-| 2 | `service` solo tiene interfaces (excepto `service/impl`) | `service_containsOnlyInterfaces` |
-| 3 | Implementaciones de casos de uso y puertos en `impl` (o `a2a`) | `implementationsOfPortsLiveInImplPackages` |
-| 4 | Controladores sin repositorios, JPA ni modelos de IA | `controllers_doNotTouchPersistenceOrAi` |
-| 5 | Los agentes acceden a modelos y fuentes solo por interfaces; ninguna clase de verificación usa clientes HTTP (nunca se navega a un enlace sospechoso) | `AgentArchitectureTest` (×3) |
-| 6 | A2A no contamina dominio/servicios | `a2aIsConfinedToItsAdapter` |
-| 7 | Entidades JPA solo en `repository/entity` | `jpaEntitiesOnlyInRepositoryEntity` |
-| 8 | Endpoints `*Controller` | `restEndpointsFollowControllerConvention` |
-| 9 | `Clock` inyectado (nada de `Instant.now()`) | `timeComesFromInjectedClock` |
-| 10 | Sin ciclos entre funcionalidades | `noCyclesBetweenFeatures` |
-| 11 | Dependencias hacia abstracciones (capas; nadie referencia `impl`) | `dependenciesPointTowardsAbstractions` |
-
-Pruebas **centinela**: comprueban que se importaron >100 clases, que cada capa y cada funcionalidad tienen clases, que hay
-exactamente 7 entidades, y que una regla que *debe* fallar falla (el motor detecta violaciones).
-Adaptadas a Spring MVC y a la inyección de Spring (`@RestController`, `@Component`).
+| # | Regla |
+|---|---|
+| 1 | `model` no depende de frameworks, controladores, persistencia ni adaptadores |
+| 2 | `service` solo tiene interfaces (excepto `service/impl`) |
+| 3 | Implementaciones de casos de uso y puertos en `impl` (o `a2a`) |
+| 4 | Controladores sin repositorios, JPA ni modelos de IA |
+| 5 | Los agentes acceden a modelos y fuentes solo por interfaces; ninguna clase de verificación usa clientes HTTP (nunca se navega a un enlace sospechoso) |
+| 6 | A2A no contamina dominio/servicios |
+| 7 | Entidades JPA solo en `repository/entity` |
+| 8 | Endpoints `*Controller` |
+| 9 | `Clock` inyectado (nada de `Instant.now()`) |
+| 10 | Sin ciclos entre funcionalidades |
+| 11 | Dependencias hacia abstracciones (capas; nadie referencia `impl`) |
 
 ## Modelo de datos (SQLite, Flyway `V1__init.sql`)
 
@@ -154,12 +150,12 @@ Coordinador ──A2A message/stream──▶ Nexo
 Coordinador: TaskTracker.observe → evento TOOL_CALL (persistido) → SSE → etapa A2A e Inspector A2A
 ```
 
-Los pasos A2A pueden llegar desordenados; cada `ReactStep` lleva su número `n` y la interfaz y las pruebas ordenan por él.
+Los pasos A2A pueden llegar desordenados; cada `ReactStep` lleva su número `n` y la interfaz ordena por él.
 
 ## Tiempo real
 
 `GET /api/cases/{id}/events` (SSE). El primer elemento (`HEARTBEAT: connected`) se emite **después** de suscribirse al flujo vivo, así
-el cliente no puede perder eventos (hay prueba de esa carrera). El cliente consulta además `/events/history` y deduplica por `id`.
+el cliente no puede perder eventos. El cliente consulta además `/events/history` y deduplica por `id`.
 Cada evento lleva `correlationId` (`{investigación}#r{ronda}-{investigate|audit}` o `#extract-{evidencia}`), también enviado
 como metadato del mensaje A2A y del artefacto.
 
