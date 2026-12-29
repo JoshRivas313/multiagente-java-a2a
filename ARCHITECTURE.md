@@ -16,7 +16,7 @@ Cada agente es **un proceso aparte** (Lumen :8081, Nexo :8082, Argos :8083) que 
 (`/.well-known/agent-card.json`) y atiende JSON‑RPC con streaming. Core los descubre y los invoca por A2A; no contiene su lógica.
 
 Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](contracts/audit/v1/README.md),
-que también cumple un tercer auditor en Python (`demo/auditor-alternativo`, en la rama `equipo-spring-ai`). Lumen y Nexo sí
+que también cumple un tercer auditor en Python (`demo/auditor-alternativo`, en la etiqueta `equipo-spring-ai`). Lumen y Nexo sí
 comparten `shared-contracts` con Core: son independientes como procesos, no como contrato.
 
 ## Flujo (secuencia real)
@@ -57,7 +57,7 @@ sequenceDiagram
 
 **Transporte de cada llamada.** Las tres delegaciones son A2A reales (evento `A2A_DELEGATION`, ids de tarea y de contexto A2A) y
 el Inspector A2A muestra las tres. El campo `transport` de los eventos y de `/api/agents` se conserva: la variante integrada
-(rama `evolucion/monolito-a2a`) registraba `LOCAL_CALL` para las llamadas internas, y las ejecuciones de esa rama se siguen
+(etiqueta `monolito-a2a`) registraba `LOCAL_CALL` para las llamadas internas, y las ejecuciones de esa versión se siguen
 mostrando correctamente. Las anteriores a esa evolución no registran el transporte y se tratan como A2A.
 
 **Opciones de ejecución.** `auditoria=false` ejecuta solo Lumen y Nexo (resultado `COMPLETED` que declara «sin auditoría

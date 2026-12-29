@@ -48,14 +48,14 @@ $env:OLLAMA_MODEL = $Model
 
 # Los cuatro servicios son Spring Boot (jar ejecutable en target\<modulo>-1.0.0-SNAPSHOT.jar).
 $services = @(
-  @{ Name = 'agent-visual';       Port = 8081; Spring = $true;  Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
-  @{ Name = 'agent-investigator'; Port = 8082; Spring = $true;  Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' },
-  @{ Name = 'agent-auditor';      Port = 8083; Spring = $true;  Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
-  @{ Name = 'app-core';           Port = 8080; Spring = $true;  Health = 'http://127.0.0.1:8080/api/agents' }
+  @{ Name = 'agent-visual';       Port = 8081; Health = 'http://127.0.0.1:8081/.well-known/agent-card.json' },
+  @{ Name = 'agent-investigator'; Port = 8082; Health = 'http://127.0.0.1:8082/.well-known/agent-card.json' },
+  @{ Name = 'agent-auditor';      Port = 8083; Health = 'http://127.0.0.1:8083/.well-known/agent-card.json' },
+  @{ Name = 'app-core';           Port = 8080; Health = 'http://127.0.0.1:8080/api/agents' }
 )
 foreach ($s in $services) {
   if (Test-Url $s.Health) { Write-Host "$($s.Name) ya esta en ejecucion"; continue }
-  $jar = if ($s.Spring) { Join-Path $root "$($s.Name)\target\$($s.Name)-1.0.0-SNAPSHOT.jar" } else { Join-Path $root "$($s.Name)\target\quarkus-app\quarkus-run.jar" }
+  $jar = Join-Path $root "$($s.Name)\target\$($s.Name)-1.0.0-SNAPSHOT.jar"
   if (-not (Test-Path $jar)) { throw "Falta $jar. Ejecuta primero: mvn -DskipTests package" }
   Write-Host "Iniciando $($s.Name) ..."
   Start-Process -FilePath 'java' -ArgumentList @('-jar', $jar) -WorkingDirectory $root -WindowStyle Hidden `

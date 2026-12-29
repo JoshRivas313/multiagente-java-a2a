@@ -70,10 +70,10 @@ honesto; al volver, la auditoría se completa; y un auditor alternativo en Pytho
 
 **Límites.** Una ejecución por caso, escenarios sintéticos contra fuentes locales ficticias (2 organizaciones, 2 alertas), un único Ollama en CPU. No demuestra que el equipo sea más o menos preciso que Gemma sola.
 
-## Rama `equipo-a2a`: vuelta al equipo de tres agentes independientes
+## Vuelta al equipo de tres agentes independientes
 
 La variante integrada (Fase B) dio los mismos resultados que la original, así que mantener a Lumen y Nexo como servicios no cuesta
-precisión ni latencia, y es lo que promete la charla («un equipo de agentes»). `equipo-a2a` restaura `agent-visual` y
+precisión ni latencia, y es lo que promete la charla («un equipo de agentes»). Esta versión restaura `agent-visual` y
 `agent-investigator` como servicios A2A (el código es el de la etiqueta `arquitectura-3-agentes`, con el tope de tokens de Gemma
 portado) y conserva lo posterior: contrato propio de Argos, opciones `auditoria`/`fuentes`, Comparar y este arnés.
 
@@ -89,7 +89,7 @@ en R3) están dentro de la variabilidad entre ejecuciones. Solo se repitieron 2 
 revalidación completa.
 27 comprobaciones) contra los tres servicios.
 
-## Rama `equipo-spring-ai`: los tres agentes en Spring Boot + Spring AI
+## Los tres agentes en Spring Boot + Spring AI
 
 Lumen, Nexo y Argos se migraron de Quarkus + LangChain4j a **Spring Boot 4.1.1 + Spring AI 2.0.1** (Core también se migró a Spring Boot 4.1.1; ver más abajo). Solo cambiaron los
 adaptadores de Gemma, la inyección y el arranque; reglas, herramientas, `ReactLoop` y contratos no se tocaron, y las pruebas de lógica son las mismas

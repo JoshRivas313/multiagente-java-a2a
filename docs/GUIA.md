@@ -19,7 +19,7 @@ Usuario ─▶ Rastro Core :8080 (API REST + SSE + UI + SQLite; coordinador y cl
 ```
 
 **Historia y decisiones.** La medición ([`evaluacion/`](../evaluacion/README.md)) comparó este equipo de tres servicios con una
-variante que integraba Lumen y Nexo en Core (rama `evolucion/monolito-a2a`): con las mismas evidencias dio los mismos resultados y
+variante que integraba Lumen y Nexo en Core (etiqueta `monolito-a2a`): con las mismas evidencias dio los mismos resultados y
 la misma latencia (el 93 % del tiempo es inferencia de Gemma; las herramientas Java tardan milisegundos). Esta rama conserva el
 equipo de agentes independientes y suma lo aprendido: contrato propio de Argos ([`contracts/audit/v1`](../contracts/audit/v1/README.md)),
 opciones de ejecución (`auditoria`, `fuentes`), tope de tokens de Gemma, comparación de tres niveles y el arnés de evaluación.
@@ -203,7 +203,7 @@ Ver [`evaluacion/README.md`](../evaluacion/README.md). Resumen de las fases, con
 | Fase | Qué se hizo | Documento |
 |---|---|---|
 | A | Línea base de la arquitectura original (etiqueta `arquitectura-3-agentes`) | `evaluacion/linea-base.md` |
-| B | Variante con Lumen y Nexo integrados en Core (rama `evolucion/monolito-a2a`): mismos resultados y misma latencia que la original | `evaluacion/fase-b.md` |
+| B | Variante con Lumen y Nexo integrados en Core (etiqueta `monolito-a2a`): mismos resultados y misma latencia que la original | `evaluacion/fase-b.md` |
 | C | Argos con contrato propio | `contracts/audit/v1/README.md` |
 | D | Caída, reconexión y sustitución de Argos por un auditor en Python sin recompilar Core | `evaluacion/fase-d.md` |
 | E | Gemma sola, investigador e investigador + Argos con las mismas evidencias | `evaluacion/comparacion-fase-e.md` |

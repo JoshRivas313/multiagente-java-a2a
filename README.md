@@ -12,6 +12,10 @@ La IA corre en tu computadora: ningún archivo sale de ella.
 
 ![Pantalla de inicio de Rastro](docs/capturas/inicio.png)
 
+> **In English:** Rastro is a team of three AI agents that investigates suspicious messages. One reads the evidence, one checks every
+> claim against trusted sources and one audits the result. Built with Java 21, Spring Boot, Spring AI and the A2A protocol, running
+> Gemma locally with Ollama. The model proposes, Java code decides.
+
 ## Cómo funciona
 
 | Agente | Qué hace |
