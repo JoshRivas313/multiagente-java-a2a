@@ -1,5 +1,16 @@
 # Arquitectura
 
+Módulos, capas, reglas y decisiones de diseño. El recorrido de una investigación está en [FLUJOS.md](FLUJOS.md) y los datos en [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
+
+## Contenido
+
+- [Módulos Maven](#módulos-maven)
+- [Estructura del repositorio](#estructura-del-repositorio)
+- [Capas por funcionalidad (puertos y adaptadores)](#capas-por-funcionalidad-puertos-y-adaptadores)
+- [Reglas de arquitectura](#reglas-de-arquitectura)
+- [Decisiones y desviaciones](#decisiones-y-desviaciones)
+- [Versiones](#versiones)
+
 ## Módulos Maven
 
 | Módulo | Responsabilidad | Depende de |
@@ -15,59 +26,27 @@
 Cada agente es **un proceso aparte** (Lumen :8081, Nexo :8082, Argos :8083) que publica su Agent Card
 (`/.well-known/agent-card.json`) y atiende JSON‑RPC con streaming. Core los descubre y los invoca por A2A; no contiene su lógica.
 
-Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](contracts/audit/v1/README.md),
+Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](../contracts/audit/v1/README.md),
 que también cumple un tercer auditor en Python (`demo/auditor-alternativo`, en la etiqueta `equipo-spring-ai`). Lumen y Nexo sí
 comparten `shared-contracts` con Core: son independientes como procesos, no como contrato.
 
-## Flujo (secuencia real)
+## Estructura del repositorio
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Usuario
-    participant F as Frontend (JS)
-    participant C as Rastro Core (coordinador)
-    participant L as Lumen (A2A)
-    participant N as Nexo (A2A)
-    participant A as Argos (A2A)
-    U->>F: sube evidencia / "Iniciar investigación"
-    F->>C: POST /api/cases/{id}/investigations?auditoria=&fuentes= (202)
-    F-->>C: GET /events (SSE)
-    C->>L: A2A message/stream (evidencia; Gemma multimodal extrae)
-    L-->>C: Task SUBMITTED → WORKING → COMPLETED + afirmaciones, enlaces, remitentes
-    C-->>F: SSE: TASK_CREATED, A2A_DELEGATION, TASK_UPDATE, PARTIAL_RESULT
-    loop ronda 1..3
-        C->>N: A2A message/stream (afirmaciones; Gemma elige herramientas Java; Java verifica)
-        N-->>C: pasos ReAct en vivo + hallazgos (estado, riesgo, fuentes, verificaciones)
-        C-->>F: SSE: TOOL_CALL…, FINDING…
-        opt auditoria=true
-            C->>A: A2A message/stream (hallazgos vigentes + afirmaciones)
-            A-->>C: Task SUBMITTED → WORKING → COMPLETED + artefacto JSON (veredicto, contradicciones, solicitudes, auditor)
-            alt NEEDS_MORE_EVIDENCE y ronda < 3
-                C-->>F: SSE: A2A_DELEGATION, CONTRADICTION / REINVESTIGATION_REQUESTED
-            else ACCEPTED / INCONCLUSIVE
-                C-->>F: SSE: AUDIT_COMPLETED
-            end
-        end
-    end
-    C->>C: consolidar y persistir (Investigation, Findings, Tasks, Events)
-    C-->>F: SSE: INVESTIGATION_COMPLETED
-    F->>C: GET /api/cases/{id}/report
 ```
-
-**Transporte de cada llamada.** Las tres delegaciones son A2A reales (evento `A2A_DELEGATION`, ids de tarea y de contexto A2A) y
-el Inspector A2A muestra las tres. El campo `transport` de los eventos y de `/api/agents` se conserva: la variante integrada
-(etiqueta `monolito-a2a`) registraba `LOCAL_CALL` para las llamadas internas, y las ejecuciones de esa versión se siguen
-mostrando correctamente. Las anteriores a esa evolución no registran el transporte y se tratan como A2A.
-
-**Opciones de ejecución.** `auditoria=false` ejecuta solo Lumen y Nexo (resultado `COMPLETED` que declara «sin auditoría
-independiente»); `fuentes=todas|basicas` decide si el boletín de alertas se consulta desde la ronda 1 o solo si el auditor lo pide.
-
-El coordinador es **lógica Java determinista** (`InvestigationCoordinatorImpl`): decide delegaciones, límites de rondas,
-reintentos (auditor no disponible: 1 + 2 intentos con *backoff*), resultados parciales y estado final. No usa el modelo.
-
-Estados finales: `COMPLETED`; `PARTIAL` (algún agente falló pero hay hallazgos; p. ej. auditor caído → sin veredicto);
-`FAILED` (sin hallazgos). En ningún caso se rellena un resultado que un agente no produjo.
+multiagente-java-a2a/
+├── pom.xml                 BOM y versiones
+├── shared-contracts/       records JSON de Core (sin framework) y ReactLoop
+├── agent-visual/           Lumen: extracción con Gemma multimodal + servidor A2A (:8081)
+├── agent-investigator/     Nexo: investigación ReAct con herramientas Java + servidor A2A (:8082)
+├── agent-auditor/          Argos: reglas de auditoría + servidor A2A (:8083), con sus propios tipos de contrato
+├── app-core/               API REST, SSE, coordinador, cliente A2A, SQLite, frontend (:8080)
+├── contracts/audit/v1/     contrato JSON entre Core y Argos
+├── evaluacion/             medición: línea base, comparación de tres niveles, independencia de Argos
+├── frontend-build/         Tailwind (npm run build)
+├── scripts/                start-all, stop-all, e2e-demo
+├── docs/                   documentación por temas
+└── docker-compose.yml
+```
 
 ## Capas por funcionalidad (puertos y adaptadores)
 
@@ -121,52 +100,6 @@ Cada agente (`agent-visual`, `agent-investigator`, `agent-auditor`) conserva una
 | 10 | Sin ciclos entre funcionalidades |
 | 11 | Dependencias hacia abstracciones (capas; nadie referencia `impl`) |
 
-## Modelo de datos (SQLite, Flyway `V1__init.sql`)
-
-```mermaid
-erDiagram
-    case_file ||--o{ evidence : tiene
-    case_file ||--o{ investigation : ejecuta
-    investigation ||--o{ agent_task : delega
-    investigation ||--o{ finding : produce
-    finding ||--o{ verification : "registra (llamadas a herramientas)"
-    case_file ||--o{ investigation_event : traza
-```
-
-* Instantes como *epoch millis* (`INTEGER`) para evitar ambigüedades de SQLite.
-* `finding.superseded`: una nueva verificación de la misma afirmación crea un hallazgo nuevo y marca el anterior; así se conserva el
-  **historial** y se calcula "qué cambió y por qué" (`ChangeDetector`).
-* `investigation_event` es el origen único de lo que el frontend ve por SSE y en el historial.
-* Una única conexión JDBC (`max-size=1`) + `transaction_mode=IMMEDIATE` serializa el acceso: SQLite admite un solo escritor.
-* Al arrancar, `InterruptedRunRecovery` cierra como `FAILED` las investigaciones que quedaron "en ejecución" por un reinicio.
-
-## ReAct y observabilidad
-
-```
-Coordinador ──A2A message/stream──▶ Nexo
-                                      ├─ ReActPlannerPort (Gemma): {objetivo, accion, claim}
-                                      ├─ ReactLoop → InvestigationToolbox → DomainInspectionTool / OfficialRegistryTool / AdvisoryFeedTool
-                                      └─ cada ReactStep ──A2A TaskStatusUpdate(WORKING, kind=react-step)──▶ Coordinador
-Coordinador: TaskTracker.observe → evento TOOL_CALL (persistido) → SSE → etapa A2A e Inspector A2A
-```
-
-Los pasos A2A pueden llegar desordenados; cada `ReactStep` lleva su número `n` y la interfaz ordena por él.
-
-## Tiempo real
-
-`GET /api/cases/{id}/events` (SSE). El primer elemento (`HEARTBEAT: connected`) se emite **después** de suscribirse al flujo vivo, así
-el cliente no puede perder eventos. El cliente consulta además `/events/history` y deduplica por `id`.
-Cada evento lleva `correlationId` (`{investigación}#r{ronda}-{investigate|audit}` o `#extract-{evidencia}`), también enviado
-como metadato del mensaje A2A y del artefacto.
-
-## Frontend
-
-HTML5 + JavaScript nativo (módulos ES) servido por Core (Spring Boot, desde `META-INF/resources`). Tailwind compilado localmente con **variables CSS** (`--c-*`), por lo
-que los dos temas comparten componentes (paletas pedidas: oscuro `#0B1220/#111D30/#182942/#60A5FA/#F1F6FF`, claro
-`#F5F8FD/#FFFFFF/#EAF1FB/#2563EB/#15243B`). Tema: sistema → preferencia guardada (`localStorage`) → conmutador manual; `theme-init.js`
-evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos ≥44 px, `aria-live` en la actividad, tablas con
-`caption`, estados no solo por color (icono + texto), `prefers-reduced-motion`.
-
 ## Decisiones y desviaciones
 
 1. **Versiones.** Todo el sistema usa Spring Boot 4.1.1 y Spring AI 2.0.1. Core usa el SDK A2A 0.3.4 y los agentes el 0.3.3.Final que trae el starter `spring-ai-a2a`: misma generación del protocolo (0.3.0); Core consume a los tres agentes con su cliente real (verificado con pruebas y e2e). La línea 1.0.0.Alpha* del SDK se descartó.
@@ -194,3 +127,22 @@ evita el parpadeo. Accesibilidad: salto al contenido, foco visible, objetivos �
 10. **Una sola pila.** Core y los tres agentes son Spring Boot. Los agentes no heredan del pom raíz y Core tampoco: el raíz es un agregador con las versiones de `shared-contracts` (Java puro). Core se migró de Quarkus conservando la API y el frontend; se comparó llamada por llamada contra el Core anterior.
 11. **Jackson.** Spring Boot 4 usa Jackson 3 en la capa web; el SDK de A2A y `shared-contracts` usan Jackson 2. Por eso `OllamaSoloModel` usa el mapper de Jackson 2 del contrato (`Json.mapper()`) en vez de inyectar un `ObjectMapper`.
 12. **Cargador de clases del SDK de A2A.** El SDK localiza su cliente HTTP con `ServiceLoader`; en el jar ejecutable de Spring Boot el hilo asíncrono del *common pool* no ve las librerías anidadas, así que `A2aAgentGateway.fetchCard` propaga el cargador de clases del llamador.
+
+## Versiones
+
+| Componente | Versión | Nota |
+|---|---|---|
+| Java | 21 (`release 21`; probado con JDK 22) | |
+| Spring Boot (Core y agentes) | **4.1.1** | cada módulo declara el parent de Spring Boot; el pom raíz es solo un agregador |
+| Spring AI (`spring-ai-starter-model-ollama`) | **2.0.1** | Gemma por Ollama con `ChatClient`; `think=false` (`disableThinking()`) y tope de tokens (`numPredict`) |
+| Spring AI A2A (`spring-ai-a2a-server-autoconfigure`) | **0.3.0** (SDK A2A 0.3.3.Final) | solo implementa `message/send`; el streaming SSE lo aporta `a2a-spring-support` |
+| A2A Java SDK (`io.github.a2asdk`) | **0.3.4** en Core, **0.3.3.Final** en los agentes (protocolo A2A 0.3.0) | La línea 1.0.0.Alpha* es pre-release y no se usó |
+| SQLite | `sqlite-jdbc` + `hibernate-community-dialects` (versiones gestionadas por Spring Boot), Hikari con 1 conexión | |
+| Migraciones | Flyway (al arrancar, antes de JPA) | |
+| PDF | Apache PDFBox 3.0.8 | |
+| Frontend | Tailwind CSS 3.4.17 (compilado) | sin CDN en ejecución |
+| Modelo | `gemma4:e2b` (multimodal) vía Ollama 0.40.x | `gemma4:e4b` también sirve (`-Model gemma4:e4b`) |
+
+---
+
+[Volver al README](../README.md)

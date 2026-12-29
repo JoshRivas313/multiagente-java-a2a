@@ -29,7 +29,7 @@ La IA corre en tu computadora: ningún archivo sale de ella.
   - [Variables principales](#variables-principales)
 - [API](#api)
 - [Límites](#límites)
-- [Más información](#más-información)
+- [Documentación detallada](#documentación-detallada)
 - [Autor](#autor)
 
 ## Cómo funciona
@@ -142,7 +142,7 @@ El método, los datos y sus límites están en [`evaluacion/`](evaluacion/README
 
 ## Ejecutarlo
 
-Necesitas JDK 21, Maven 3.9 y [Ollama](https://ollama.com). Los scripts son para Windows; en la [guía](docs/GUIA.md) están los comandos para otros sistemas.
+Necesitas JDK 21, Maven 3.9 y [Ollama](https://ollama.com). Los scripts son para Windows; en [INSTALACION.md](docs/INSTALACION.md) están los comandos para otros sistemas.
 
 ```powershell
 ollama pull gemma4:e2b
@@ -163,7 +163,7 @@ La pantalla de evidencias trae dos ejemplos ficticios listos para probar. Para a
 | `INVESTIGATION_SOURCES` | `todas` | `basicas` consulta el boletín solo si Argos lo pide |
 | `SCAM_DB_FILE` | `data/devfest.db` | Archivo de SQLite |
 
-El resto está en la [guía](docs/GUIA.md).
+El resto está en [INSTALACION.md](docs/INSTALACION.md).
 
 ## API
 
@@ -191,7 +191,7 @@ HTTP/1.1 201
 Location: /api/cases/b26741f8-136b-4be8-91af-4fb6d66d3e46
 ```
 
-Los errores comparten un formato: `{"error": "request_error", "message": "..."}`.
+Referencia completa en [API.md](docs/API.md). Los errores comparten un formato: `{"error": "request_error", "message": "..."}`.
 
 ## Límites
 
@@ -199,11 +199,19 @@ Los errores comparten un formato: `{"error": "request_error", "message": "..."}`
 - No hay autenticación; está pensado para ejecutarse en tu propia computadora.
 - `docker-compose.yml` está incluido, pero no se ha probado.
 
-## Más información
+## Documentación detallada
 
-- [Guía completa](docs/GUIA.md): interfaz, configuración y detalles
-- [Arquitectura](ARCHITECTURE.md): módulos, flujo y decisiones
-- [Evaluación](evaluacion/README.md): mediciones y comparaciones
+| Documento | Qué encuentras |
+|---|---|
+| [**ARQUITECTURA.md**](docs/ARQUITECTURA.md) | Módulos, capas y reglas. Puertos y adaptadores. Decisiones de diseño y versiones |
+| [**AGENTES.md**](docs/AGENTES.md) | Qué hace cada agente y qué herramientas usa. Cómo se decide un hallazgo y un veredicto. Cómo reemplazar a Argos |
+| [**FLUJOS.md**](docs/FLUJOS.md) | Una investigación, paso a paso. Qué ocurre si falla un agente. Eventos en vivo |
+| [**API.md**](docs/API.md) | Todos los endpoints, con ejemplos. Eventos SSE. Códigos de error |
+| [**BASE_DE_DATOS.md**](docs/BASE_DE_DATOS.md) | Tablas y relaciones. Migraciones y archivos |
+| [**INSTALACION.md**](docs/INSTALACION.md) | Windows, Linux, macOS y Docker. Demo guiada. Variables de entorno |
+| [**SEGURIDAD.md**](docs/SEGURIDAD.md) | Archivos, enlaces y contenido hostil. Lo que no cubre |
+| [**INTERFAZ.md**](docs/INTERFAZ.md) | Pantallas y accesibilidad. Organización del código |
+| [**Evaluación**](evaluacion/README.md) | Método, mediciones y límites |
 
 ## Autor
 
