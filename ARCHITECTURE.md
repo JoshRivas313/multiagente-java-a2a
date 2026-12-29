@@ -16,7 +16,7 @@ Cada agente es **un proceso aparte** (Lumen :8081, Nexo :8082, Argos :8083) que 
 (`/.well-known/agent-card.json`) y atiende JSON‑RPC con streaming. Core los descubre y los invoca por A2A; no contiene su lógica.
 
 Core y Argos **no comparten código**: su contrato es el JSON versionado de [`contracts/audit/v1`](contracts/audit/v1/README.md),
-que prueban los dos lados (`AuditContractTest`) y un tercer auditor en Python (`demo/auditor-alternativo`). Lumen y Nexo sí
+que prueban los dos lados (`AuditContractTest`) y un tercer auditor en Python (`demo/auditor-alternativo`, en la rama `equipo-spring-ai`). Lumen y Nexo sí
 comparten `shared-contracts` con Core: son independientes como procesos, no como contrato.
 
 ## Flujo (secuencia real)

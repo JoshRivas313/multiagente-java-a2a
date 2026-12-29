@@ -43,7 +43,7 @@ La arquitectura original está en `main` y en la etiqueta `arquitectura-3-agente
 * **Comparar** (`#/case/<id>/compare`): laboratorio con dos experimentos separados que no mezclan resultados. **01 · Equipo de agentes vs. una IA sola** (`POST /api/cases/{id}/solo-analysis` hace UNA llamada a Gemma con la evidencia, sin herramientas, fuentes ni auditoría; `GET` devuelve el último resultado, solo en memoria): dos paneles simétricos con evaluación, duración, auditoría y contadores, bajo una evidencia compartida, y —cuando ambos existen— una tabla «¿Qué cambió entre los enfoques?» sin ganador, que separa *Resultado* de *Capacidades por diseño* y no atribuye al número de agentes lo que pueden explicar las fuentes y herramientas. **02 · ¿Qué cambia entre ejecuciones?**: elige ejecución A y B y muestra fecha, duración, riesgo, hallazgos, herramientas, pasos propuestos por Gemma (`MODEL`), intervenciones de Java (`GUARD`) y repeticiones evitadas; distingue *misma evidencia* (variabilidad del modelo; la configuración no se registra por ejecución) de *evidencias distintas*. Con menos de dos ejecuciones terminadas, el experimento 02 no se muestra. Estados del experimento 01: sin ejecutar, en ejecución, completado, error y datos insuficientes. El experimento 01 no crea investigaciones ni cambia el caso, y se rechaza con 409 si hay una investigación en curso (dos consumidores de CPU falsearían los tiempos). Configuración: `solo-analysis.base-url` / `model-id` / `timeout-seconds` (por defecto `OLLAMA_BASE_URL` y `OLLAMA_MODEL`).
 * **Estado real vs vista seleccionada:** se puede revisar una etapa anterior sin alterar la ejecución («Seguir en vivo» vuelve a la etapa real) y **repetir solo la animación** de los eventos ya registrados (no llama al modelo).
 * **Navegación del caso en dos niveles:** nivel 1 (siempre) = nombre y estado real del caso + vistas *Recorrido · Inspector A2A · Comparar* (enlaces con `aria-current="page"`); nivel 2 (solo en Recorrido) = etapas *Evidencia · Extracción · Investigación y auditoría · Resultado* (`aria-current="step"`; completada y actual son indicadores distintos). La etapa elegida se conserva al cambiar de vista. Se eliminó la vista «Detalles técnicos»: el Inspector A2A cubre sus partes redundantes.
-* Arquitectura del frontend: `visual/model.js` (capa pura eventos → estado y agrupaciones; `cd frontend-build && npm test`, 24 pruebas), `visual/components.js` (componentes compartidos), `visual/diagram.js`, `pages/stagepage.js` (estado y navegación), `pages/stages.js` (las etapas), `pages/casenav.js` (pestañas del caso), `pages/a2apage.js` (Inspector A2A), `pages/comparepage.js` (Comparar). Sin librerías nuevas. Respeta `prefers-reduced-motion`.
+* Arquitectura del frontend: `visual/model.js` (capa pura eventos → estado y agrupaciones; `cd frontend-build && npm test`, 62 pruebas), `visual/components.js` (componentes compartidos), `visual/diagram.js`, `pages/stagepage.js` (estado y navegación), `pages/stages.js` (las etapas), `pages/casenav.js` (pestañas del caso), `pages/a2apage.js` (Inspector A2A), `pages/comparepage.js` (Comparar). Sin librerías nuevas. Respeta `prefers-reduced-motion`.
 * Limitación: el backend no entrega coordenadas de extracción, por eso no se resaltan zonas de la imagen; los elementos extraídos se muestran agrupados junto a la evidencia.
 
 ## Qué incluye
@@ -121,7 +121,7 @@ También hay un `docker-compose.yml` (no probado: la máquina de desarrollo no t
 
 ## Demo reproducible (escenario del DevFest)
 
-Las dos evidencias de ejemplo están en `demo/evidence/` (generadas con `demo/generate_demo_evidence.py`, datos ficticios) y
+Las dos evidencias de ejemplo están en `app-core/src/main/resources/demo/` (datos ficticios) y
 se ofrecen como botones en la interfaz; pasan por **la misma validación** que una carga real.
 
 1. **Nueva investigación** → título → agrega **"SMS bancario sospechoso"** → **Iniciar investigación**.
@@ -135,7 +135,7 @@ se ofrecen como botones en la interfaz; pasan por **la misma validación** que u
    pide una nueva verificación y el panel **"Qué cambió y por qué"** muestra qué hallazgos cambiaron de estado y el
    motivo. La contradicción queda marcada como *resuelta*.
 
-Fuentes autorizadas (controladas y locales, **datos ficticios**): `app-core/src/main/resources/sources/`
+Fuentes autorizadas (controladas y locales, **datos ficticios**): `agent-investigator/src/main/resources/sources/`
 (`official-registry.json`, `advisories.json`). Con `investigation.sources=basicas` el boletín solo se consulta cuando el auditor lo pide.
 
 Tiempos con Gemma en CPU (`gemma4:e2b`, sin GPU): ver `evaluacion/` (mediana de la arquitectura original 73 s con 15 inferencias; el tiempo es ≈ 93 % inferencia de Gemma).
@@ -143,7 +143,7 @@ Tiempos con Gemma en CPU (`gemma4:e2b`, sin GPU): ver `evaluacion/` (mediana de 
 ## Validación
 
 ```powershell
-mvn test                                          # 176 pruebas, ~4 min (no necesita Ollama ni servicios levantados)
+mvn test                                          # 208 pruebas, ~4 min (no necesita Ollama ni servicios levantados)
 powershell -File scripts\e2e-demo.ps1             # e2e REAL con Gemma + A2A (requiere start-all.ps1), ~5 min
 ```
 
@@ -208,7 +208,6 @@ devfest-multiagent/
 ├── agent-auditor/          Argos: reglas de auditoría + servidor A2A (:8083), con sus propios tipos de contrato
 ├── app-core/               API REST, SSE, coordinador, cliente A2A, SQLite, frontend (:8080)
 ├── contracts/audit/v1/     contrato JSON entre Core y Argos (los prueban ambos lados)
-├── demo/                   evidencias de ejemplo y el auditor alternativo en Python (prueba de sustitución)
 ├── evaluacion/             medición: línea base, comparación de tres niveles, independencia de Argos
 ├── frontend-build/         Tailwind (npm run build)
 ├── scripts/                start-all, stop-all, e2e-demo
