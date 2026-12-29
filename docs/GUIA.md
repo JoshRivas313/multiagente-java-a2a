@@ -23,7 +23,7 @@ variante que integraba Lumen y Nexo en Core (rama `evolucion/monolito-a2a`): con
 la misma latencia (el 93 % del tiempo es inferencia de Gemma; las herramientas Java tardan milisegundos). Esta rama conserva el
 equipo de agentes independientes y suma lo aprendido: contrato propio de Argos ([`contracts/audit/v1`](../contracts/audit/v1/README.md)),
 opciones de ejecución (`auditoria`, `fuentes`), tope de tokens de Gemma, comparación de tres niveles y el arnés de evaluación.
-La arquitectura original está en `main` y en la etiqueta `arquitectura-3-agentes`.
+La arquitectura original está en la etiqueta `arquitectura-3-agentes`.
 
 ## ReAct + A2A (dos mecanismos distintos)
 
