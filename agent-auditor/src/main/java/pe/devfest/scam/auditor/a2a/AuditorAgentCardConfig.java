@@ -30,7 +30,7 @@ public class AuditorAgentCardConfig {
                 .skills(List.of(new AgentSkill.Builder()
                         .id(AgentIds.SKILL_AUDIT)
                         .name("Auditar hallazgos")
-                        .description("Detecta contradicciones, exige corroboracion independiente y produce una valoracion sustentada.")
+                        .description("Detecta contradicciones, exige corroboración independiente y produce una valoracion sustentada.")
                         .tags(List.of("audit", "contradictions", "quality"))
                         .examples(List.of("Auditar los hallazgos de un caso de phishing bancario", "Contrato JSON: contracts/audit/v1 (audit-request / audit-response)"))
                         .build()))

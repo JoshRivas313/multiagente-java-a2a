@@ -37,7 +37,7 @@ class FindingPolicyTest {
         Verdict v = FindingPolicy.url(h, Optional.empty(), DomainAnalyzer.lookalike(h, List.of("bancoandino.pe")), Optional.empty(), false);
         assertThat(v.status()).isEqualTo(VerificationStatus.SUSPICIOUS);   // nunca REFUTED sin fuente
         assertThat(v.risk()).isEqualTo(RiskLevel.HIGH);
-        assertThat(v.limitations()).anyMatch(l -> l.contains("corroboracion independiente"));
+        assertThat(v.limitations()).anyMatch(l -> l.contains("corroboración independiente"));
     }
 
     @Test

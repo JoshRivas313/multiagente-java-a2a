@@ -20,7 +20,7 @@ public record RunOptions(Boolean audit, Sources sources) {
         Boolean a = null;
         if (audit != null && !audit.isBlank()) {
             if (!audit.equalsIgnoreCase("true") && !audit.equalsIgnoreCase("false")) {
-                throw new IllegalArgumentException("El parametro auditoria debe ser true o false.");
+                throw new IllegalArgumentException("El parámetro auditoría debe ser true o false.");
             }
             a = Boolean.parseBoolean(audit);
         }
@@ -34,7 +34,7 @@ public record RunOptions(Boolean audit, Sources sources) {
         return switch (sources.trim().toLowerCase()) {
             case "todas" -> Sources.TODAS;
             case "basicas" -> Sources.BASICAS;
-            default -> throw new IllegalArgumentException("El parametro fuentes debe ser todas o basicas.");
+            default -> throw new IllegalArgumentException("El parámetro fuentes debe ser todas o basicas.");
         };
     }
 

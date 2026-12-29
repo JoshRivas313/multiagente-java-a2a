@@ -3,8 +3,9 @@
 import { api } from '../api.js';
 import { el, clear, icon, toast, confirmDialog, stateBox, statusChip, riskChip, RISK, VERDICT, STATUS, CLAIM_TYPES, fmtBytes } from '../ui.js';
 import { renderDiagram } from '../visual/diagram.js';
-import { agentPanel, chatFeed, liveNow } from '../visual/components.js';
+import { agentPanel, chatFeed, liveNow, javaLedger, glossaryBox } from '../visual/components.js';
 import { buildDialogue } from '../visual/dialogue.js';
+import { buildTimeline } from '../visual/javaledger.js';
 import { character, characterState, STATE, IDENTITY, displayName } from '../visual/agents.js';
 import { shortName } from '../visual/prefs.js';
 import { agentLine, keyFindings, liveFindings, highestRisk } from '../visual/narrative.js';
@@ -222,14 +223,30 @@ export function createStages(ctx) {
     const lines = buildDialogue(st.events, st.replay ? st.replay.upTo : Infinity).filter((l) => l.stage !== 5 && (showTools || l.kind !== 'tool'));
     const toolsToggle = el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', 'aria-pressed': String(showTools), title: 'Muestra u oculta los pasos de herramientas Java dentro de la conversación',
       onclick: () => { st.showTools = !showTools; ctx.render(); } }, showTools ? 'Ocultar pasos Java' : 'Mostrar pasos Java');
-    return el('div', { class: 'space-y-3' }, head(3, 'Investigación y auditoría'),
+    const talk = st.talk === true;                 // modo charla: solo el equipo y el panel Java, en grande, para proyector
+    const talkBtn = el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', 'aria-pressed': String(talk),
+      title: 'Muestra solo el equipo de agentes y el panel Gemma propone · Java ejecuta, en tamaño grande',
+      onclick: () => { st.talk = !talk; ctx.render(); } }, talk ? 'Salir del modo charla' : 'Modo charla');
+    const ledgerPanel = el('section', { class: `panel ledger-panel ${talk ? 'ledger-talk' : ''}`, 'aria-labelledby': 'ledger-title' },
+      el('div', { class: 'mb-2' }, el('h3', { id: 'ledger-title', class: 'panel-title !mb-0', text: 'Gemma propone · Java ejecuta' }),
+        el('p', { class: 'text-sm text-muted', text: 'El modelo solo propone el siguiente paso. Java decide si se ejecuta, lo rechaza o lo completa. Cada fila es un evento real.' }),
+        glossaryBox()),
+      javaLedger(buildTimeline(st.events, st.replay ? st.replay.upTo : Infinity, Boolean(st.console && st.console.messages)), st, () => ctx.render()));
+    const stageHead = el('div', { class: 'flex flex-wrap items-start justify-between gap-2' }, head(3, 'Investigación y auditoría'), talkBtn);
+    if (talk) {
+      return el('div', { class: 'space-y-3' }, stageHead,
+        el('section', { class: 'panel' }, el('h3', { class: 'panel-title', text: 'Equipo de agentes' }), diagram(vs)),
+        liveNow(vs, { replay: Boolean(st.replay) }), ledgerPanel);
+    }
+    return el('div', { class: 'space-y-3' }, stageHead,
       el('section', { class: 'panel' }, el('h3', { class: 'panel-title', text: 'Equipo de agentes' }), diagram(vs)),
       el('div', { class: 'grid gap-3 lg:grid-cols-[1.75fr_1fr]' },
         el('section', { class: 'panel' },
           el('div', { class: 'mb-2 flex flex-wrap items-center justify-between gap-2' }, el('h3', { class: 'panel-title !mb-0', text: 'Conversación de los agentes' }), toolsToggle),
           liveNow(vs, { replay: Boolean(st.replay) }),
           chatFeed(lines, vs, st, { typingFor: [] })),
-        detailPanel || findingsPanel));
+        detailPanel || findingsPanel),
+      ledgerPanel);
   }
 
   // ------------------------------------------------------------ etapa 4: resultado (informe visual)

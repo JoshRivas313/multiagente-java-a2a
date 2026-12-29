@@ -60,15 +60,15 @@ public class AuditService implements AuditUseCase {
 
         // Comprobaciones obligatorias que el modelo no pidio: las completa Java y quedan marcadas como GUARD.
         if (!box.contradictionsDone()) {
-            sink.accept(ReactLoop.perform(AgentIds.AUDITOR, steps.size() + 1, "Completar la comprobacion obligatoria de contradicciones",
+            sink.accept(ReactLoop.perform(AgentIds.AUDITOR, steps.size() + 1, "Completar la comprobación obligatoria de contradicciones",
                     AuditorPrompt.CONTRADICTIONS, "", ReactStep.ORIGIN_GUARD, box::execute, clock));
         }
         if (!box.coverageDone()) {
-            sink.accept(ReactLoop.perform(AgentIds.AUDITOR, steps.size() + 1, "Completar la comprobacion obligatoria de cobertura de fuentes",
+            sink.accept(ReactLoop.perform(AgentIds.AUDITOR, steps.size() + 1, "Completar la comprobación obligatoria de cobertura de fuentes",
                     AuditorPrompt.COVERAGE, "", ReactStep.ORIGIN_GUARD, box::execute, clock));
         }
         for (String alias : box.pendingRequestAliases()) {
-            sink.accept(ReactLoop.perform(AgentIds.AUDITOR, steps.size() + 1, "Solicitar la verificacion adicional que exigen las reglas",
+            sink.accept(ReactLoop.perform(AgentIds.AUDITOR, steps.size() + 1, "Solicitar la verificación adicional que exigen las reglas",
                     AuditorPrompt.REQUEST, alias, ReactStep.ORIGIN_GUARD, box::execute, clock));
         }
 
@@ -95,10 +95,10 @@ public class AuditService implements AuditUseCase {
 
     private static String deterministic(AuditPolicy.Outcome o) {
         String base = switch (o.verdict()) {
-            case ACCEPTED -> "Las conclusiones estan sustentadas por las fuentes consultadas.";
-            case NEEDS_MORE_EVIDENCE -> "La auditoria rechaza la conclusion actual por evidencia insuficiente o contradictoria y solicita "
-                    + o.requests().size() + " verificacion(es) adicional(es).";
-            case INCONCLUSIVE -> "La evidencia disponible no permite una conclusion firme; el caso queda como no concluyente.";
+            case ACCEPTED -> "Las conclusiones están sustentadas por las fuentes consultadas.";
+            case NEEDS_MORE_EVIDENCE -> "La auditoría rechaza la conclusión actual por evidencia insuficiente o contradictoria y solicita "
+                    + o.requests().size() + " verificación(es) adicional(es).";
+            case INCONCLUSIVE -> "La evidencia disponible no permite una conclusión firme; el caso queda como no concluyente.";
         };
         return base + " Riesgo global estimado: " + o.overallRisk() + ".";
     }

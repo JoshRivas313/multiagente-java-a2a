@@ -159,9 +159,9 @@ class CoordinatorFlowTest {
         Investigation inv = run(id);
 
         assertThat(inv.status()).isEqualTo(InvestigationStatus.PARTIAL);
-        assertThat(inv.verdict()).as("sin auditoria no hay veredicto").isNull();
+        assertThat(inv.verdict()).as("sin auditoría no hay veredicto").isNull();
         assertThat(inv.assessment()).contains("no fueron auditados");
-        assertThat(inv.limitations()).anyMatch(l -> l.contains("Sin auditoria"));
+        assertThat(inv.limitations()).anyMatch(l -> l.contains("Sin auditoría"));
         assertThat(findings.findCurrentByCase(id)).isNotEmpty();
         assertThat(cases.get(id).status()).isEqualTo(CaseStatus.PARTIAL);
         assertThat(reports.build(id).recommendations()).anyMatch(r -> r.contains("parcial"));
@@ -212,7 +212,7 @@ class CoordinatorFlowTest {
                 .allMatch(c -> c.value().contains("segundo.example"));
         assertThat(second.status()).isEqualTo(InvestigationStatus.COMPLETED);
         assertThat(coordinator.list(id)).hasSize(2);
-        assertThat(reports.build(id).changes()).anyMatch(c -> c.startsWith("Nueva afirmacion investigada"));
+        assertThat(reports.build(id).changes()).anyMatch(c -> c.startsWith("Nueva afirmación investigada"));
     }
 
     @Test

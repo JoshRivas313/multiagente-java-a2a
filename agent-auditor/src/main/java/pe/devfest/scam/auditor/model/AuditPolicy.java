@@ -55,7 +55,7 @@ public final class AuditPolicy {
         } else {
             verdict = AuditVerdict.ACCEPTED;
         }
-        limitations.add("Las fuentes (registro y boletin) son locales y controladas para la demostracion.");
+        limitations.add("Las fuentes (registro y boletín) son locales y controladas para la demostración.");
         limitations.add("Ningun hallazgo constituye por si solo una determinacion legal de fraude.");
 
         RiskLevel risk = RiskLevel.UNKNOWN;
@@ -91,8 +91,8 @@ public final class AuditPolicy {
             if (riskyConclusion || noSource) {
                 requests.putIfAbsent(f.claimId(), new VerificationRequestItem(claimOf(req, f),
                         riskyConclusion
-                                ? "La conclusion de riesgo " + f.risk() + " se apoya en una sola categoria de fuente (registro y analisis lexico). Falta corroboracion independiente."
-                                : "No hay fuente que cubra esta afirmacion; se solicita consultar el boletin de alertas.",
+                                ? "La conclusión de riesgo " + f.risk() + " se apoya en una sola categoría de fuente (registro y análisis léxico). Falta corroboración independiente."
+                                : "No hay fuente que cubra esta afirmación; se solicita consultar el boletín de alertas.",
                         List.of(AgentIds.SRC_ADVISORY)));
             }
         }

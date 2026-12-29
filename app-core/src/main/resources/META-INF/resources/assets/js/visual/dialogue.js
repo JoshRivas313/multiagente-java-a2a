@@ -89,7 +89,7 @@ export function buildDialogue(events, upTo = Infinity, prefs = null) {
         if (p.status) { const c = byRound.get(p.round ?? r) || {}; c[p.status] = (c[p.status] || 0) + 1; byRound.set(p.round ?? r, c); }
         break;
       case 'CONTRADICTION':
-        say(e, 'auditor-agent', pick(VOICE.argos.contradiction(o('auditor-agent'), (e.message || '').replace(/^Contradiccion detectada: /i, '')), e.id), 'warn');
+        say(e, 'auditor-agent', pick(VOICE.argos.contradiction(o('auditor-agent'), (e.message || '').replace(/^Contradicci[oó]n detectada: /i, '')), e.id), 'warn');
         break;
       case 'AUDIT_COMPLETED':
         if (p.verdict === 'NEEDS_MORE_EVIDENCE') say(e, 'auditor-agent', pick(VOICE.argos.needMore(o('auditor-agent')), e.id), 'warn');

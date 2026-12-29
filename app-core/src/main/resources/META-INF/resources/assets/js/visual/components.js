@@ -4,6 +4,9 @@ import { IDENTITY, character, displayName } from './agents.js';
 import { shortName } from './prefs.js';
 import { agentLine } from './narrative.js';
 import { characterState as stateOf } from './agents.js';
+import { KINDS, summarizeLedger, headline } from './javaledger.js';
+import { GLOSSARY } from './glossary.js';
+import { toast } from '../ui.js';
 
 export const EVENT_LABEL = {
   INVESTIGATION_STARTED: 'Inicio', TASK_CREATED: 'Tarea creada', AGENT_STARTED: 'Agente en marcha', A2A_DELEGATION: 'Delegación A2A', LOCAL_CALL: 'Llamada interna',
@@ -204,4 +207,107 @@ export function liveNow(vs, { replay = false } = {}) {
     el('div', { class: 'flex shrink-0 flex-col items-end gap-1' },
       a.calls.length ? el('span', { class: 'chip chip-muted', text: `Paso ${a.calls.length}` }) : null,
       a.startedAt ? el('span', { class: 'chip chip-info font-mono live-timer', 'data-start': String(new Date(a.startedAt).getTime()), 'data-live': live ? '1' : null, text: `⏱ ${fmtElapsed(elapsedMs)}` }) : null));
+}
+
+/**
+ * Panel "Gemma propone · Java ejecuta": cada fila muestra lo que pidio Gemma (izquierda) y lo que Java hizo con ello (derecha).
+ * `rows` sale de javaledger.js (eventos TOOL_CALL reales). Las filas nuevas entran con animacion una sola vez (st.revealed).
+ */
+const SHORT = {
+  executed: { icon: '✓', text: 'Java ejecutó', filter: 'Ejecutados' },
+  rejected: { icon: '✕', text: 'Rechazado: repetido', filter: 'Rechazados' },
+  failed: { icon: '!', text: 'Falló al ejecutar', filter: 'Fallidos' },
+  completed: { icon: '+', text: 'Completado por Java', filter: 'Completados' },
+};
+
+export function javaLedger(items, st, rerender) {
+  st.console = st.console || { messages: false, json: false };
+  const ui = st.console;
+  ui.filter = ui.filter || 'all';
+  st.rowOpen = st.rowOpen || new Set();
+  const rows = items.filter((i) => i.item === 'step');
+  const c = summarizeLedger(rows);
+
+  const chip = (key, label, n) => el('button', { type: 'button', class: 'ledger-chip', 'data-kind': key, 'aria-pressed': String(ui.filter === key),
+    onclick: () => { ui.filter = ui.filter === key ? 'all' : key; rerender(); } }, label, el('strong', { text: String(n) }));
+  const filters = el('div', { class: 'ledger-filters', role: 'group', 'aria-label': 'Filtrar pasos' },
+    chip('all', 'Todos', rows.length),
+    Object.keys(SHORT).filter((k) => c[k] || k !== 'failed').map((k) => chip(k, SHORT[k].filter, c[k])));
+
+  const toggle = (label, on, fn, hint) => el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', 'aria-pressed': String(on), title: hint, onclick: fn }, label);
+  const bar = el('div', { class: 'console-bar' },
+    el('div', { class: 'flex flex-wrap gap-2' },
+      toggle('Mostrar JSON', ui.json, () => { ui.json = !ui.json; rerender(); }, 'Abre cada fila con el evento original tal como lo registró el backend'),
+      toggle('Incluir mensajes A2A', ui.messages, () => { ui.messages = !ui.messages; rerender(); }, 'Mezcla en la línea de tiempo los mensajes entre el coordinador y los agentes')),
+    el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', onclick: () => copyJson(JSON.stringify(items.map((i) => i.raw || JSON.parse(i.json)), null, 2)) }, 'Copiar todo (JSON)'));
+
+  const json = (key, text) => (ui.json
+    ? el('pre', { class: 'json-pre json-inline', tabindex: '0', text })
+    : jsonToggle(key, text, st, 'Ver JSON'));
+  const feed = el('ol', { class: 'ledger-feed', 'aria-label': 'Pasos propuestos por Gemma, respuesta de Java y mensajes A2A', tabindex: '0' });
+  let lastRound = 0;
+  let shown = 0;
+  items.forEach((r) => {
+    if (r.item === 'step' && ui.filter !== 'all' && r.kind !== ui.filter) return;
+    const isNew = !st.revealed.has(r.key);
+    st.revealed.add(r.key);
+    if (r.item === 'msg') {
+      feed.append(el('li', { class: `ledger-msg ${isNew ? 'reveal' : ''}` },
+        el('div', { class: 'console-head' },
+          el('time', { text: fmtTime(r.at) }), el('span', { class: 'chip chip-muted !py-0', text: EVENT_LABEL[r.type] || r.type }),
+          el('span', { class: 'console-agent', text: IDENTITY[r.agent] ? shortName(r.agent) : (r.agent || '') }), el('code', { class: 'console-brief', text: r.brief })),
+        json(r.key, r.json)));
+      return;
+    }
+    if (r.round > 1 && r.round > lastRound) feed.append(el('li', { class: 'round-divider', role: 'separator' }, el('span', { text: `Ronda ${r.round}` })));
+    if (r.round) lastRound = Math.max(lastRound, r.round);
+    shown += 1;
+    feed.append(ledgerStepRow(r, isNew, json, st));
+  });
+  if (!shown) feed.append(el('li', { class: 'p-2 text-sm text-muted', text: rows.length ? 'Ningún paso de este tipo.' : 'Aún no hay pasos: aparecerán cuando un agente use una herramienta Java.' }));
+  return el('div', { class: 'ledger' }, el('p', { class: 'ledger-headline', text: headline(c) }), filters, bar, feed);
+}
+
+/** Un paso en una sola linea; el detalle (objetivo, observacion y JSON) se despliega al pulsarla. */
+function ledgerStepRow(r, isNew, json, st) {
+  const s = SHORT[r.kind];
+  const call = r.target === '' ? r.tool : `${r.tool}(${r.target})`;
+  const open = st.console.json || st.rowOpen.has(r.key);
+  return el('li', { class: `ledger-row ${isNew ? 'reveal' : ''}`, 'data-kind': r.kind, 'data-agent': IDENTITY[r.agent] ? r.agent : null },
+    el('details', { open: open ? true : null, ontoggle: (e) => {
+      if (e.target !== e.currentTarget || st.console.json) return;
+      if (e.currentTarget.open) st.rowOpen.add(r.key); else st.rowOpen.delete(r.key);
+    } },
+    el('summary', {},
+      el('span', { class: 'ledger-who', text: IDENTITY[r.agent] ? shortName(r.agent) : (r.agent || '') }),
+      el('span', { class: 'ledger-ask', text: r.kind === 'completed' ? 'No lo pidió' : 'Gemma pidió' }),
+      el('code', { class: 'ledger-call', text: call }),
+      el('span', { class: 'ledger-verdict' }, el('span', { 'aria-hidden': 'true', text: s.icon }), s.text)),
+    el('div', { class: 'ledger-detail' },
+      r.objective ? el('p', {}, el('strong', { text: r.kind === 'completed' ? 'Motivo: ' : 'Objetivo de Gemma: ' }), r.objective) : null,
+      r.observation ? el('p', {}, el('strong', { text: `${KINDS[r.kind].label}. ` }), r.observation) : el('p', {}, el('strong', { text: KINDS[r.kind].label })),
+      r.durationMs > 0 ? el('p', { class: 'ledger-ms', text: fmtMs(r.durationMs) }) : null,
+      json(r.key, JSON.stringify(r.raw, null, 2)))));
+}
+
+/** Glosario plegable con los terminos tecnicos de la etapa 3 (A2A, ReAct, ronda...). */
+export function glossaryBox() {
+  return el('details', { class: 'ledger-help' },
+    el('summary', { text: '¿Qué significa cada término?' }),
+    el('dl', {}, GLOSSARY.map((g) => el('div', {}, el('dt', { text: g.term }), el('dd', { text: g.text })))));
+}
+
+// ---------------------------------------------------------------------------------------------- JSON real
+async function copyJson(text) {
+  try { await navigator.clipboard.writeText(text); toast('Copiado', 'ok'); } catch (e) { toast('No se pudo copiar', 'error'); }
+}
+
+/** Despliega el JSON original de un evento. El estado abierto vive en `st.jsonOpen` para sobrevivir a cada repintado. */
+export function jsonToggle(key, text, st, label) {
+  st.jsonOpen = st.jsonOpen || new Set();
+  return el('details', { class: 'json-toggle', open: st.jsonOpen.has(key) ? true : null, ontoggle: (e) => { if (e.target.open) st.jsonOpen.add(key); else st.jsonOpen.delete(key); } },
+    el('summary', { text: label }),
+    el('div', { class: 'json-toggle-body' },
+      el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-2.5 !py-1', 'aria-label': 'Copiar JSON', onclick: () => copyJson(text) }, 'Copiar'),
+      el('pre', { class: 'json-pre', tabindex: '0', text })));
 }

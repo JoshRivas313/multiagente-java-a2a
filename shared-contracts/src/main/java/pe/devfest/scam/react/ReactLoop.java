@@ -68,7 +68,7 @@ public final class ReactLoop {
             if (!done.add(key)) {
                 repeats++;
                 step = new ReactStep(n, agent, d.objective(), d.action(), d.target(),
-                        "Accion repetida: ya se ejecuto con el mismo objetivo; no se vuelve a ejecutar.", false, 0, ReactStep.ORIGIN_MODEL, clock.instant());
+                        "Acción repetida: ya se ejecutó con el mismo objetivo; no se vuelve a ejecutar.", false, 0, ReactStep.ORIGIN_MODEL, clock.instant());
                 record(history, step, listener);
                 // Un modelo que repite una accion ya hecha esta atascado: cada intento extra cuesta una llamada completa (~4 s en CPU).
                 // Se corta al primer repetido y Java completa lo obligatorio que falte (pasos GUARD).

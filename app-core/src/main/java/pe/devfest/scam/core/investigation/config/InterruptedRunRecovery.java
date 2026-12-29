@@ -24,7 +24,7 @@ import org.springframework.boot.ApplicationRunner;
 public class InterruptedRunRecovery implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(InterruptedRunRecovery.class);
-    private static final String MESSAGE = "La investigacion se interrumpio porque la aplicacion se reinicio. Vuelve a investigar.";
+    private static final String MESSAGE = "La investigación se interrumpió porque la aplicación se reinicio. Vuelve a investigar.";
 
     private final InvestigationRepository investigations;
     private final CaseFileService cases;
@@ -48,7 +48,7 @@ public class InterruptedRunRecovery implements ApplicationRunner {
             cases.changeStatus(inv.caseId(), CaseStatus.FAILED, MESSAGE);
             events.publish(inv.caseId(), inv.id(), EventType.ERROR, inv.id(), "coordinator", MESSAGE, null);
             events.publish(inv.caseId(), inv.id(), EventType.INVESTIGATION_COMPLETED, inv.id(), "coordinator",
-                    "Investigacion finalizada con estado FAILED.", Map.of("status", "FAILED"));
+                    "Investigación finalizada con estado FAILED.", Map.of("status", "FAILED"));
         });
     }
 }

@@ -64,7 +64,7 @@ public class CaseManagementImpl implements CaseManagement {
         boolean running = cases.get(caseId).status() == CaseStatus.INVESTIGATING
                 || investigations.findByCase(caseId).stream().anyMatch(i -> i.status() == InvestigationStatus.RUNNING);
         if (running) {
-            throw DomainException.conflict("Hay una investigacion en curso: espera a que termine para eliminar.");
+            throw DomainException.conflict("Hay una investigación en curso: espera a que termine para eliminar.");
         }
     }
 }

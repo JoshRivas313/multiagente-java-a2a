@@ -66,7 +66,7 @@ public class AuditToolbox {
         if (contradictions.isEmpty()) {
             return new Observation("Sin contradicciones entre las afirmaciones de las evidencias y los hallazgos verificados.", true);
         }
-        StringBuilder sb = new StringBuilder(contradictions.size() + " contradiccion(es): ");
+        StringBuilder sb = new StringBuilder(contradictions.size() + " contradicción(es): ");
         contradictions.forEach(c -> sb.append(c.description()).append("; "));
         return new Observation(sb.toString(), true);
     }
@@ -74,9 +74,9 @@ public class AuditToolbox {
     private Observation checkCoverage() {
         ensureCoverage();
         if (required.isEmpty()) {
-            return new Observation("Todas las conclusiones cuentan con corroboracion suficiente o no admiten otra fuente.", true);
+            return new Observation("Todas las conclusiones cuentan con corroboración suficiente o no admiten otra fuente.", true);
         }
-        StringBuilder sb = new StringBuilder(required.size() + " hallazgo(s) necesitan verificacion adicional: ");
+        StringBuilder sb = new StringBuilder(required.size() + " hallazgo(s) necesitan verificación adicional: ");
         for (int i = 0; i < findings.size(); i++) {
             VerificationRequestItem item = required.get(findings.get(i).claimId());
             if (item != null) {
@@ -92,17 +92,17 @@ public class AuditToolbox {
         try {
             idx = Integer.parseInt(alias == null ? "" : alias.trim()) - 1;
         } catch (NumberFormatException e) {
-            return new Observation("Indica el numero de un hallazgo de la lista.", false);
+            return new Observation("Indica el número de un hallazgo de la lista.", false);
         }
         if (idx < 0 || idx >= findings.size()) {
-            return new Observation("Hallazgo inexistente: usa un numero de la lista.", false);
+            return new Observation("Hallazgo inexistente: usa un número de la lista.", false);
         }
         String id = findings.get(idx).claimId();
         if (!required.containsKey(id)) {
-            return new Observation("El hallazgo " + (idx + 1) + " no requiere verificacion adicional segun las reglas del auditor.", false);
+            return new Observation("El hallazgo " + (idx + 1) + " no requiere verificación adicional segun las reglas del auditor.", false);
         }
         requested.add(id);
-        return new Observation("Verificacion adicional registrada para el hallazgo " + (idx + 1) + ": se pedira una segunda fuente independiente.", true);
+        return new Observation("Verificación adicional registrada para el hallazgo " + (idx + 1) + ": se pedira una segunda fuente independiente.", true);
     }
 
     private void ensureContradictions() {

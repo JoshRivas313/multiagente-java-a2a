@@ -47,10 +47,10 @@ public final class ChangeDetector {
                 Finding first = inLatest.get(0);
                 boolean changedInsideRun = inLatest.size() > 1 && first.status() != last.status();
                 if (prev != null && changedInsideRun) {
-                    out.add("Nueva afirmacion investigada: \"" + first.claim() + "\" paso de " + first.status() + " a " + last.status()
+                    out.add("Nueva afirmación investigada: \"" + first.claim() + "\" paso de " + first.status() + " a " + last.status()
                             + " (riesgo " + last.risk() + ") al corroborarla con una segunda fuente. Motivo: " + last.explanation());
                 } else if (prev != null) {
-                    out.add("Nueva afirmacion investigada: \"" + first.claim() + "\" quedo " + last.status() + " (riesgo " + last.risk() + ").");
+                    out.add("Nueva afirmación investigada: \"" + first.claim() + "\" quedo " + last.status() + " (riesgo " + last.risk() + ").");
                 } else if (changedInsideRun) {
                     out.add("\"" + last.claim() + "\" fue reverificada con una segunda fuente: de " + first.status() + " a " + last.status()
                             + ". Motivo: " + last.explanation());

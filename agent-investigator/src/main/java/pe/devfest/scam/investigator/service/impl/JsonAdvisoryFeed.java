@@ -29,7 +29,7 @@ public class JsonAdvisoryFeed implements AdvisoryFeedPort {
             this.data = Json.mapper().readValue(in, new TypeReference<AdvisoryFile>() {
             });
         } catch (IOException e) {
-            throw new IllegalStateException("No se pudo leer el boletin de alertas", e);
+            throw new IllegalStateException("No se pudo leer el boletín de alertas", e);
         }
     }
 

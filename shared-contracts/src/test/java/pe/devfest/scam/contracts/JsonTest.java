@@ -13,7 +13,7 @@ class JsonTest {
     @Test
     void contractsRoundTripIncludingInstantsAndEnums() {
         var finding = new FindingDto("c1", "e1", ClaimType.URL, "d.com", "claim", VerificationStatus.REFUTED, RiskLevel.HIGH,
-                List.of(new SourceReference("ADVISORY_FEED", "Boletin", "ADV-1")), AgentIds.INVESTIGATOR, Instant.parse("2026-11-23T12:00:00Z"),
+                List.of(new SourceReference("ADVISORY_FEED", "Boletín", "ADV-1")), AgentIds.INVESTIGATOR, Instant.parse("2026-11-23T12:00:00Z"),
                 "exp", List.of("limite"), List.of(new VerificationRecord("T", "in", "out", true, null, Instant.parse("2026-11-23T12:00:01Z"))));
         var json = Json.write(new InvestigationResponse("case", 2, List.of(finding), List.of(AgentIds.SRC_REGISTRY), "resumen"));
 

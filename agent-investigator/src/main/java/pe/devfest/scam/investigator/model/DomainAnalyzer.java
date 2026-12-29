@@ -66,7 +66,7 @@ public final class DomainAnalyzer {
         boolean risky = RISKY_TLDS.contains(tld);
         boolean forbidden = isForbiddenTarget(host);
         if (ip) {
-            indicators.add("El enlace usa una direccion IP en lugar de un dominio");
+            indicators.add("El enlace usa una dirección IP en lugar de un dominio");
         }
         if (punycode) {
             indicators.add("El dominio usa codificacion punycode (posible suplantacion con caracteres parecidos)");
@@ -75,7 +75,7 @@ public final class DomainAnalyzer {
             indicators.add("Es un acortador de enlaces: oculta el destino real");
         }
         if (risky) {
-            indicators.add("La extension ." + tld + " es frecuente en campanas de phishing");
+            indicators.add("La extension ." + tld + " es frecuente en campañas de phishing");
         }
         if (explicitHttp) {
             indicators.add("El enlace no usa HTTPS");
@@ -87,7 +87,7 @@ public final class DomainAnalyzer {
             indicators.add("Tiene muchos subdominios (" + depth + ")");
         }
         if (forbidden) {
-            indicators.add("Apunta a una direccion interna o reservada; nunca se consulta");
+            indicators.add("Apunta a una dirección interna o reservada; nunca se consulta");
         }
         return new HostAnalysis(raw, host, registrable, label, ip, punycode, shortener, risky, explicitHttp, userInfo, depth, forbidden, indicators);
     }

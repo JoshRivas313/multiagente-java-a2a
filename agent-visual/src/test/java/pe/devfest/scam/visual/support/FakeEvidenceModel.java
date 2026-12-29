@@ -19,7 +19,7 @@ public class FakeEvidenceModel implements EvidenceModelPort {
     public String analyzeImage(String prompt, byte[] image, String mimeType) {
         imageBytesSeen = image.length;
         if (fail) {
-            throw new ExtractionException("Fallo la inferencia con el modelo local: simulado");
+            throw new ExtractionException("Falló la inferencia con el modelo local: simulado");
         }
         return answer;
     }
@@ -27,7 +27,7 @@ public class FakeEvidenceModel implements EvidenceModelPort {
     @Override
     public String analyzeText(String prompt) {
         if (fail) {
-            throw new ExtractionException("Fallo la inferencia con el modelo local: simulado");
+            throw new ExtractionException("Falló la inferencia con el modelo local: simulado");
         }
         return answer;
     }

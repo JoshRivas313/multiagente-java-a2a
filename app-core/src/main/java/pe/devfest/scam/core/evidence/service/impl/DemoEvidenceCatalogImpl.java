@@ -18,7 +18,7 @@ public class DemoEvidenceCatalogImpl implements DemoEvidenceCatalog {
             new DemoItem("sms-banco", "SMS bancario sospechoso",
                     "Captura de un mensaje que amenaza con suspender la cuenta y pide validar datos en un enlace.", "01-sms-banco.png"),
             new DemoItem("aviso-oficial", "Comunicado que afirma ser oficial",
-                    "Segunda evidencia: un aviso que asegura que el enlace del SMS es el portal oficial (contradice la conclusion inicial).",
+                    "Segunda evidencia: un aviso que asegura que el enlace del SMS es el portal oficial (contradice la conclusión inicial).",
                     "02-aviso-oficial.png"));
 
     private final EvidenceService evidence;

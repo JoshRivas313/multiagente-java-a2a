@@ -119,7 +119,7 @@ export function deriveVisualState(events, upTo = Infinity) {
         }
         break;
       case 'CONTRADICTION':
-        s.contradictions.push({ id: e.payload && e.payload.id, subject: e.payload && e.payload.subject, message: e.message.replace(/^Contradiccion detectada: /, ''), round: r, eventId: e.id });
+        s.contradictions.push({ id: e.payload && e.payload.id, subject: e.payload && e.payload.subject, message: e.message.replace(/^Contradicci[oó]n detectada: /, ''), round: r, eventId: e.id });
         break;
       case 'REINVESTIGATION_REQUESTED':
         if (r != null) round(r).requestedMore = true;

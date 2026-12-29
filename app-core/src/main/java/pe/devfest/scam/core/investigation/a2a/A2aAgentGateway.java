@@ -193,7 +193,7 @@ public class A2aAgentGateway implements AgentGateway {
             if (cause instanceof AgentTaskFailedException failed) {
                 throw failed;
             }
-            throw new AgentUnavailableException("Fallo la comunicacion A2A con " + agentId + ": " + rootMessage(cause), cause);
+            throw new AgentUnavailableException("Falló la comunicación A2A con " + agentId + ": " + rootMessage(cause), cause);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new AgentUnavailableException("Comunicacion interrumpida con " + agentId, e);

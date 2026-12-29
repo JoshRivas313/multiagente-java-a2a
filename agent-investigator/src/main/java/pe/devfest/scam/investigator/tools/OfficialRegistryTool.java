@@ -33,7 +33,7 @@ public class OfficialRegistryTool {
     public ToolResult<List<OrganizationRecord>> organizationsNamed(List<String> names) {
         return runner.run("OfficialRegistryTool.organizationsNamed", String.join(", ", names),
                 () -> registry.organizations().stream().filter(o -> names.stream().anyMatch(o::matchesName)).toList(),
-                l -> l.isEmpty() ? "Organizacion desconocida para el registro" : l.size() + " organizacion(es) conocida(s)");
+                l -> l.isEmpty() ? "Organizacion desconocida para el registro" : l.size() + " organización(es) conocida(s)");
     }
 
     public ToolResult<Boolean> isOfficialSender(String sender, List<OrganizationRecord> organizations) {

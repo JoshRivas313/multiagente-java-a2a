@@ -43,7 +43,7 @@ public class OllamaEvidenceModel implements EvidenceModelPort {
         try {
             return inference.get();
         } catch (RuntimeException e) {
-            throw new ExtractionException("Fallo la inferencia con el modelo local: " + e.getMessage(), e);
+            throw new ExtractionException("Falló la inferencia con el modelo local: " + e.getMessage(), e);
         }
     }
 }

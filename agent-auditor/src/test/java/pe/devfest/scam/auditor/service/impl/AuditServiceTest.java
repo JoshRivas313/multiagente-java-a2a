@@ -45,7 +45,7 @@ class AuditServiceTest {
     @Test
     void fallsBackToDeterministicTextWhenTheModelInventsDomains() {
         var result = new AuditService(model("Todo es seguro, visita https://sitio-inventado.example"), NO_PLANNER, java.time.Clock.systemUTC(), 6).audit(suspiciousRequest());
-        assertThat(result.assessment()).doesNotContain("inventado").contains("rechaza la conclusion actual");
+        assertThat(result.assessment()).doesNotContain("inventado").contains("rechaza la conclusión actual");
     }
 
     @Test

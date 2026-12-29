@@ -30,7 +30,7 @@ public class InvestigatorAgentCardConfig {
                 .skills(List.of(new AgentSkill.Builder()
                         .id(AgentIds.SKILL_INVESTIGATE)
                         .name("Investigar afirmaciones")
-                        .description("Analiza dominios, remitentes y aserciones contra el registro oficial y el boletin de alertas.")
+                        .description("Analiza dominios, remitentes y aserciones contra el registro oficial y el boletín de alertas.")
                         .tags(List.of("investigation", "domains", "verification"))
                         .examples(List.of("Verificar si bancoandino-validar.com es un canal oficial"))
                         .build()))

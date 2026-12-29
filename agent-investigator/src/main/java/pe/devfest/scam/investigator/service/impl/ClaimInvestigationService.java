@@ -84,7 +84,7 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
             throw new IllegalArgumentException("No hay afirmaciones para investigar");
         }
         if (request.claims().size() > MAX_CLAIMS) {
-            throw new IllegalArgumentException("Demasiadas afirmaciones (maximo " + MAX_CLAIMS + ")");
+            throw new IllegalArgumentException("Demasiadas afirmaciones (máximo " + MAX_CLAIMS + ")");
         }
         boolean advisory = request.round() > 1
                 || (request.requestedSources() != null && request.requestedSources().contains(AgentIds.SRC_ADVISORY));
@@ -115,7 +115,7 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
                     history -> planner.decide(InvestigatorPrompt.build(promptClaims, history, advisory, maxSteps - history.size())),
                     (action, target) -> {
                         ClaimToInvestigate c = byAlias.get(target);
-                        return c == null ? new Observation("Afirmacion inexistente: usa un numero de la lista.", false)
+                        return c == null ? new Observation("Afirmación inexistente: usa un número de la lista.", false)
                                 : box.execute(action, c.claimId());
                     }, clock, sink::onStep);
             modelSummary = outcome.summary();
@@ -123,7 +123,7 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
             for (Map.Entry<String, ClaimToInvestigate> e : byAlias.entrySet()) {
                 for (String tool : box.missing(e.getValue().claimId())) {
                     ReactStep step = ReactLoop.perform(AgentIds.INVESTIGATOR, steps.size() + 1,
-                            "Completar la verificacion obligatoria de la afirmacion " + e.getKey(), tool, e.getKey(),
+                            "Completar la verificación obligatoria de la afirmación " + e.getKey(), tool, e.getKey(),
                             ReactStep.ORIGIN_GUARD, (a, t) -> box.execute(a, e.getValue().claimId()), clock);
                     sink.onStep(step);
                 }
@@ -176,13 +176,13 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
         Verdict v;
         if (match.isEmpty()) {
             v = new Verdict(VerificationStatus.UNVERIFIABLE, RiskLevel.UNKNOWN,
-                    "La organizacion \"" + st.claim.value() + "\" no figura en el registro local.",
-                    List.of("No hay fuente que permita contrastar a esta organizacion."));
+                    "La organización \"" + st.claim.value() + "\" no figura en el registro local.",
+                    List.of("No hay fuente que permita contrastar a esta organización."));
         } else {
             OrganizationRecord o = match.get(0);
             v = new Verdict(VerificationStatus.UNVERIFIABLE, RiskLevel.UNKNOWN,
                     o.name() + " existe en el registro. Sus canales oficiales son: dominios " + o.officialDomains()
-                            + " y remitentes " + o.officialSenders() + ". El registro no prueba que ESTE mensaje provenga de la organizacion.",
+                            + " y remitentes " + o.officialSenders() + ". El registro no prueba que ESTE mensaje provenga de la organización.",
                     List.of("Quien envia el mensaje debe contrastarse con los hallazgos de enlace y remitente."));
         }
         return finding(st.claim, st.claim.value(), "El mensaje proviene de " + st.claim.value(), v, st.sources, st.records);
@@ -241,7 +241,7 @@ public class ClaimInvestigationService implements ClaimInvestigationUseCase {
         long confirmed = findings.stream().filter(f -> f.status() == VerificationStatus.CONFIRMED).count();
         long unverifiable = findings.stream().filter(f -> f.status() == VerificationStatus.UNVERIFIABLE).count();
         RiskLevel max = findings.stream().map(FindingDto::risk).reduce(RiskLevel.UNKNOWN, RiskLevel::max);
-        return String.format(Locale.ROOT, "Se verificaron %d afirmaciones: %d confirmadas, %d refutadas, %d sospechosas y %d no verificables. Riesgo maximo observado: %s.",
+        return String.format(Locale.ROOT, "Se verificaron %d afirmaciones: %d confirmadas, %d refutadas, %d sospechosas y %d no verificables. Riesgo máximo observado: %s.",
                 findings.size(), confirmed, refuted, suspicious, unverifiable, max);
     }
 }

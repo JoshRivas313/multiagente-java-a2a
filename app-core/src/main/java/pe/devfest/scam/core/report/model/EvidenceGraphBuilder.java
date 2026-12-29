@@ -65,7 +65,7 @@ public final class EvidenceGraphBuilder {
             for (String other : k.claimIds().subList(1, k.claimIds().size())) {
                 if (nodes.containsKey("cl:" + other)) {
                     edges.add(new GraphEdge("k-" + n++, "cl:" + k.claimIds().get(0), "cl:" + other,
-                            k.resolved() ? "contradiccion (resuelta)" : "contradiccion", "contradiction"));
+                            k.resolved() ? "contradicción (resuelta)" : "contradicción", "contradiction"));
                 }
             }
         }

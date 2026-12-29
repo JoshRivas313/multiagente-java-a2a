@@ -26,16 +26,16 @@ public final class FindingPolicy {
             return new Verdict(VerificationStatus.CONFIRMED, RiskLevel.LOW,
                     "El dominio " + host.registrableDomain() + " figura en el registro de canales oficiales de "
                             + officialOwner.get().name() + ". Que el dominio sea oficial no prueba que el mensaje que lo contiene lo sea.",
-                    List.of("El registro es una fuente local de demostracion y puede estar incompleto."));
+                    List.of("El registro es una fuente local de demostración y puede estar incompleto."));
         }
         if (host.forbiddenTarget()) {
             return new Verdict(VerificationStatus.SUSPICIOUS, RiskLevel.HIGH,
-                    "El enlace apunta a una direccion interna o reservada (" + host.host() + "). Por seguridad no se consulta.",
+                    "El enlace apunta a una dirección interna o reservada (" + host.host() + "). Por seguridad no se consulta.",
                     List.of("No se realizo ninguna conexion al destino."));
         }
         if (advisory.isPresent()) {
             AdvisoryEntry a = advisory.get();
-            limits.add("La alerta proviene de un boletin local de demostracion.");
+            limits.add("La alerta proviene de un boletín local de demostración.");
             return new Verdict(VerificationStatus.REFUTED, RiskLevel.HIGH,
                     "La fuente " + a.publisher() + " reporta el dominio " + host.registrableDomain() + " (" + a.id() + "): "
                             + a.summary() + ". La legitimidad del enlace queda refutada por una fuente independiente.",
@@ -45,7 +45,7 @@ public final class FindingPolicy {
         if (lookalike != Lookalike.NONE) {
             limits.add("El dominio no figura en ninguna alerta consultada; la sospecha se basa en el parecido con un canal oficial.");
             if (!advisoryConsulted) {
-                limits.add("Solo se uso una categoria de fuente (registro + analisis lexico); falta corroboracion independiente.");
+                limits.add("Solo se usó una categoría de fuente (registro + análisis léxico); falta corroboración independiente.");
             }
             String how = lookalike == Lookalike.EMBEDS_OFFICIAL_NAME
                     ? "incorpora el nombre de un canal oficial sin ser ese dominio"
@@ -72,8 +72,8 @@ public final class FindingPolicy {
     public static Verdict sender(String sender, List<OrganizationRecord> claimedOrganizations, boolean matchesOfficial) {
         if (claimedOrganizations.isEmpty()) {
             return new Verdict(VerificationStatus.UNVERIFIABLE, RiskLevel.UNKNOWN,
-                    "No hay una organizacion conocida con la cual contrastar el remitente " + sender + ".",
-                    List.of("El registro local no cubre a la organizacion citada."));
+                    "No hay una organización conocida con la cual contrastar el remitente " + sender + ".",
+                    List.of("El registro local no cubre a la organización citada."));
         }
         String names = String.join(", ", claimedOrganizations.stream().map(OrganizationRecord::name).toList());
         if (matchesOfficial) {
@@ -91,19 +91,19 @@ public final class FindingPolicy {
         if (officialOwner.isPresent()) {
             return new Verdict(VerificationStatus.CONFIRMED, RiskLevel.LOW,
                     "El registro de canales oficiales respalda que " + asserted.registrableDomain() + " pertenece a "
-                            + officialOwner.get().name() + ".", List.of("El registro es una fuente local de demostracion."));
+                            + officialOwner.get().name() + ".", List.of("El registro es una fuente local de demostración."));
         }
         String circular = sameDomainSource
-                ? " Ademas, el comunicado se aloja en el mismo dominio que afirma ser oficial, por lo que no es una fuente independiente."
+                ? " Además, el comunicado se aloja en el mismo dominio que afirma ser oficial, por lo que no es una fuente independiente."
                 : "";
         if (advisory.isPresent()) {
             AdvisoryEntry a = advisory.get();
             return new Verdict(VerificationStatus.REFUTED, RiskLevel.HIGH,
-                    "La afirmacion de que " + asserted.registrableDomain() + " es oficial queda refutada: " + a.publisher() + " (" + a.id()
+                    "La afirmación de que " + asserted.registrableDomain() + " es oficial queda refutada: " + a.publisher() + " (" + a.id()
                             + ") lo reporta como " + a.summary() + ". El dominio tampoco figura en el registro oficial." + circular,
-                    List.of("La alerta proviene de un boletin local de demostracion."));
+                    List.of("La alerta proviene de un boletín local de demostración."));
         }
-        List<String> limits = new ArrayList<>(List.of("Que el dominio no figure en el registro no basta para refutar la afirmacion."));
+        List<String> limits = new ArrayList<>(List.of("Que el dominio no figure en el registro no basta para refutar la afirmación."));
         if (!advisoryConsulted) {
             limits.add("Falta una segunda fuente independiente para corroborar.");
         }
@@ -126,6 +126,6 @@ public final class FindingPolicy {
     public static Verdict unsupported(ClaimType type) {
         return new Verdict(VerificationStatus.UNVERIFIABLE, RiskLevel.UNKNOWN,
                 "No hay una herramienta ni fuente autorizada para verificar afirmaciones de tipo " + type + ".",
-                List.of("Afirmacion fuera del alcance de las fuentes disponibles."));
+                List.of("Afirmación fuera del alcance de las fuentes disponibles."));
     }
 }

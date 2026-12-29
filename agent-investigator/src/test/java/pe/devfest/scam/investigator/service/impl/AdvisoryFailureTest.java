@@ -29,7 +29,7 @@ class AdvisoryFailureTest {
 
     @Test
     void aFailedAdvisoryLookupIsNotPresentedAsCorroboration() {
-        when(advisory.sourceName()).thenReturn("Boletin de prueba");
+        when(advisory.sourceName()).thenReturn("Boletín de prueba");
         when(advisory.findDomain(anyString())).thenThrow(new IllegalStateException("tiempo agotado"));
         var claim = new ClaimToInvestigate("a", "e1", ClaimType.URL, "https://bancoandino-validar.com/acceso", "texto a");
 
@@ -40,6 +40,6 @@ class AdvisoryFailureTest {
         assertThat(f.verifications()).anyMatch(v -> v.tool().startsWith("AdvisoryFeedTool") && !v.success());
         assertThat(f.status()).isEqualTo(VerificationStatus.SUSPICIOUS);
         // ...y el hallazgo conserva la limitacion: falta una segunda fuente independiente que corrobore.
-        assertThat(f.limitations()).anyMatch(l -> l.contains("falta corroboracion independiente"));
+        assertThat(f.limitations()).anyMatch(l -> l.contains("falta corroboración independiente"));
     }
 }

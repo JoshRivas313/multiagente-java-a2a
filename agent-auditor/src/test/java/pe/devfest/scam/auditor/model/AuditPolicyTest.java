@@ -51,7 +51,7 @@ class AuditPolicyTest {
         assertThat(o.requests()).singleElement().satisfies(r -> {
             assertThat(r.claim().claimId()).isEqualTo("a");
             assertThat(r.requestedSources()).containsExactly(AgentIds.SRC_ADVISORY);
-            assertThat(r.reason()).contains("una sola categoria de fuente");
+            assertThat(r.reason()).contains("una sola categoría de fuente");
         });
         assertThat(o.overallRisk()).isEqualTo(RiskLevel.HIGH);
     }

@@ -35,10 +35,10 @@ public class InvestigationController {
     /** Inicia (o reinicia tras agregar evidencia) la investigacion. Responde 202: el progreso llega por SSE. */
     @PostMapping("/investigations")
     public ResponseEntity<InvestigationResponse> start(@PathVariable("caseId") String caseId,
-            @RequestParam(name = "auditoria", required = false) String auditoria, @RequestParam(name = "fuentes", required = false) String fuentes) {
+            @RequestParam(name = "auditoría", required = false) String auditoria, @RequestParam(name = "fuentes", required = false) String fuentes) {
         if (solo.isRunning(caseId)) {
             // Dos consumidores de CPU a la vez falsearian los tiempos de ambos (igual que a la inversa en SoloAnalysisServiceImpl).
-            throw DomainException.conflict("Hay un analisis de una IA sola en curso. Espera a que termine para investigar con el equipo.");
+            throw DomainException.conflict("Hay un análisis de una IA sola en curso. Espera a que termine para investigar con el equipo.");
         }
         RunOptions options;
         try {
@@ -46,7 +46,7 @@ public class InvestigationController {
         } catch (IllegalArgumentException e) {
             throw DomainException.invalid(e.getMessage());
         }
-        var inv = coordinator.start(caseId, coordinator.list(caseId).isEmpty() ? "investigacion inicial" : "nueva evidencia", options);
+        var inv = coordinator.start(caseId, coordinator.list(caseId).isEmpty() ? "investigación inicial" : "nueva evidencia", options);
         return ResponseEntity.accepted().body(InvestigationResponse.from(inv));
     }
 

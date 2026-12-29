@@ -102,7 +102,7 @@ public class ReportServiceImpl implements ReportService {
             String subject = p.path("subject").asText("");
             List<String> claimIds = new ArrayList<>();
             p.path("claimIds").forEach(n -> claimIds.add(n.asText()));
-            String description = e.message().replaceFirst("^Contradiccion detectada: ", "");
+            String description = e.message().replaceFirst("^Contradicci[oó]n detectada: ", "");
             bySubject.putIfAbsent(subject + "|" + String.join(",", claimIds),
                     new ContradictionRecord(p.path("id").asText(Ids.newId()), subject, description, claimIds, e.at(), !stillOpen.contains(subject)));
         }

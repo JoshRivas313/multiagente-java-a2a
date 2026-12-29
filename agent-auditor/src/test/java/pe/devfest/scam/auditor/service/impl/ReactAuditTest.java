@@ -64,7 +64,7 @@ class ReactAuditTest {
 
         assertThat(steps).extracting(ReactStep::tool).containsExactly("check_contradictions", "check_source_coverage", "request_verification");
         assertThat(steps).allMatch(s -> s.origin().equals("MODEL") && s.success() && s.agent().equals(AgentIds.AUDITOR));
-        assertThat(steps.get(1).observation()).contains("1 hallazgo(s) necesitan verificacion adicional").contains("una sola categoria de fuente");
+        assertThat(steps.get(1).observation()).contains("1 hallazgo(s) necesitan verificación adicional").contains("una sola categoría de fuente");
         assertThat(steps.get(2).observation()).contains("registrada");
         assertThat(result.verdict()).isEqualTo(AuditVerdict.NEEDS_MORE_EVIDENCE);
         assertThat(result.verificationRequests()).singleElement().satisfies(r -> assertThat(r.claim().claimId()).isEqualTo("a"));
@@ -79,7 +79,7 @@ class ReactAuditTest {
         var result = useCase.audit(request(1, finding("e1-c1", ClaimType.URL, VerificationStatus.REFUTED),
                 finding("e2-c4", ClaimType.OFFICIAL_ASSERTION, VerificationStatus.SUSPICIOUS)), steps::add);
 
-        assertThat(steps.get(0).observation()).contains("1 contradiccion(es)").contains(DOMAIN + " es oficial");
+        assertThat(steps.get(0).observation()).contains("1 contradicción(es)").contains(DOMAIN + " es oficial");
         assertThat(result.contradictions()).hasSize(1);
     }
 
@@ -96,7 +96,7 @@ class ReactAuditTest {
         var result = useCase.audit(request(2, corroborated), steps::add);
 
         assertThat(steps.get(1).success()).isFalse();
-        assertThat(steps.get(1).observation()).contains("no requiere verificacion adicional");
+        assertThat(steps.get(1).observation()).contains("no requiere verificación adicional");
         assertThat(result.verdict()).isEqualTo(AuditVerdict.ACCEPTED);
         assertThat(result.verificationRequests()).isEmpty();
     }

@@ -85,7 +85,7 @@ class SseEventsTest {
 
         publisher.publish(other, null, EventType.FINDING, "corr-otro", "investigator-agent", "no debe llegar", null);
         publisher.publish(caseId, "inv-1", EventType.A2A_DELEGATION, "inv-1#r1-investigate", "investigator-agent", "Delegacion A2A de prueba", java.util.Map.of("round", 1));
-        publisher.publish(caseId, "inv-1", EventType.CONTRADICTION, "inv-1#r1-audit", "auditor-agent", "Contradiccion de prueba", null);
+        publisher.publish(caseId, "inv-1", EventType.CONTRADICTION, "inv-1#r1-audit", "auditor-agent", "Contradicción de prueba", null);
 
         assertThat(done.await(10, TimeUnit.SECONDS)).as("eventos recibidos: " + received).isTrue();
         assertThat(received.get(0)).contains("HEARTBEAT"); // primer elemento: abre la conexion

@@ -48,11 +48,11 @@ class ReportModelTest {
         List<Finding> history = List.of(
                 finding("f1", "i1", "a", VerificationStatus.SUSPICIOUS, RiskLevel.MEDIUM, 1, "antes"),
                 finding("f2", "i2", "a", VerificationStatus.REFUTED, RiskLevel.HIGH, 20, "porque la segunda fuente lo refuta"),
-                finding("f3", "i2", "b", VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, 21, "nueva afirmacion"));
+                finding("f3", "i2", "b", VerificationStatus.SUSPICIOUS, RiskLevel.HIGH, 21, "nueva afirmación"));
         List<String> changes = ChangeDetector.detect(List.of(inv("i1", 0, RiskLevel.MEDIUM), inv("i2", 19, RiskLevel.HIGH)), history);
         assertThat(changes).anyMatch(c -> c.contains("riesgo global cambio de MEDIUM a HIGH"));
         assertThat(changes).anyMatch(c -> c.contains("cambio de SUSPICIOUS") && c.contains("a REFUTED") && c.contains("segunda fuente"));
-        assertThat(changes).anyMatch(c -> c.startsWith("Nueva afirmacion investigada"));
+        assertThat(changes).anyMatch(c -> c.startsWith("Nueva afirmación investigada"));
     }
 
     @Test
@@ -63,7 +63,7 @@ class ReportModelTest {
                 finding("f3", "i2", "b", VerificationStatus.REFUTED, RiskLevel.HIGH, 21, "la alerta lo refuta"));
         List<String> changes = ChangeDetector.detect(List.of(inv("i1", 0, RiskLevel.HIGH), inv("i2", 19, RiskLevel.HIGH)), history);
         assertThat(changes).hasSize(1);
-        assertThat(changes.get(0)).startsWith("Nueva afirmacion investigada").contains("paso de SUSPICIOUS a REFUTED").contains("la alerta lo refuta");
+        assertThat(changes.get(0)).startsWith("Nueva afirmación investigada").contains("paso de SUSPICIOUS a REFUTED").contains("la alerta lo refuta");
     }
 
     @Test

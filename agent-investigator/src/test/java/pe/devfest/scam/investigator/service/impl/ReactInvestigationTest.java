@@ -149,7 +149,7 @@ class ReactInvestigationTest {
         List<ReactStep> steps = new ArrayList<>();
         var result = useCase.investigate(request(1, List.of(), url("a", URL)), steps::add);
         assertThat(steps.stream().filter(s -> s.origin().equals("MODEL"))).allMatch(s -> !s.success());
-        assertThat(steps.get(0).observation()).contains("Afirmacion inexistente");
+        assertThat(steps.get(0).observation()).contains("Afirmación inexistente");
         assertThat(result.findings().get(0).status()).isEqualTo(VerificationStatus.SUSPICIOUS);
     }
 

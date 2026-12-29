@@ -113,13 +113,13 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             throw DomainException.invalid("Agrega al menos una evidencia antes de investigar.");
         }
         if (!running.add(caseId)) {
-            throw DomainException.conflict("Ya hay una investigacion en curso para este caso.");
+            throw DomainException.conflict("Ya hay una investigación en curso para este caso.");
         }
         try {
             Investigation inv = investigations.save(Investigation.start(Ids.newId(), caseId, trigger, clock.instant()));
-            cases.changeStatus(caseId, CaseStatus.INVESTIGATING, "Investigacion en curso");
+            cases.changeStatus(caseId, CaseStatus.INVESTIGATING, "Investigación en curso");
             events.publish(caseId, inv.id(), EventType.INVESTIGATION_STARTED, inv.id(), "coordinator",
-                    "Investigacion iniciada (" + trigger + ") con " + evs.size() + " evidencia(s).",
+                    "Investigación iniciada (" + trigger + ") con " + evs.size() + " evidencia(s).",
                     Map.of("evidences", evs.size(), "audit", options.audit(), "sources", options.sources().name(),
                             "transports", Map.of(AgentIds.VISUAL, gateway.transportOf(AgentIds.VISUAL), AgentIds.INVESTIGATOR,
                                     gateway.transportOf(AgentIds.INVESTIGATOR), AgentIds.AUDITOR, gateway.transportOf(AgentIds.AUDITOR))));
@@ -169,7 +169,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             cases.changeStatus(inv.caseId(), CaseStatus.FAILED, msg);
             events.publish(inv.caseId(), inv.id(), EventType.ERROR, inv.id(), "coordinator", msg, null);
             events.publish(inv.caseId(), inv.id(), EventType.INVESTIGATION_COMPLETED, inv.id(), "coordinator",
-                    "La investigacion termino con error.", Map.of("status", failed.status().name()));
+                    "La investigación terminó con error.", Map.of("status", failed.status().name()));
         } finally {
             running.remove(inv.caseId());
         }
@@ -202,7 +202,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             requestedSources.add(AgentIds.SRC_ADVISORY);   // perfil "todas": todas las fuentes autorizadas desde la ronda 1
         }
         String lastSummary = null;
-        String reason = pending.isEmpty() ? "Reauditoria del caso" : "Investigacion inicial de las afirmaciones nuevas";
+        String reason = pending.isEmpty() ? "Reauditoría del caso" : "Investigación inicial de las afirmaciones nuevas";
         AuditResponse lastAudit = null;
         int round = 1;
         int maxRounds = Math.max(1, config.orchestration().maxRounds());
@@ -234,7 +234,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             List<VerificationRequestItem> requests = audit.verificationRequests() == null ? List.of() : audit.verificationRequests();
             if (audit.verdict() == AuditVerdict.NEEDS_MORE_EVIDENCE && !requests.isEmpty() && round < maxRounds) {
                 events.publish(caseId, inv.id(), EventType.REINVESTIGATION_REQUESTED, inv.id() + "#r" + round, AgentIds.AUDITOR,
-                        "El auditor rechaza la conclusion actual y solicita " + requests.size() + " verificacion(es) adicional(es).",
+                        "El auditor rechaza la conclusión actual y solicita " + requests.size() + " verificación(es) adicional(es).",
                         Map.of("round", round, "requests", requests));
                 pending = requests.stream().map(VerificationRequestItem::claim).toList();
                 requestedSources.clear();
@@ -252,15 +252,15 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         List<String> limitations = new ArrayList<>(lastAudit == null || lastAudit.limitations() == null ? List.of() : lastAudit.limitations());
         String assessment;
         if (!options.audit() && lastAudit == null) {
-            assessment = lastSummary == null || lastSummary.isBlank() ? "Investigacion sin auditoria independiente." : lastSummary;
-            limitations.add("Sin auditoria independiente: las conclusiones no fueron revisadas por otro agente (ejecucion sin auditor).");
+            assessment = lastSummary == null || lastSummary.isBlank() ? "Investigación sin auditoría independiente." : lastSummary;
+            limitations.add("Sin auditoría independiente: las conclusiones no fueron revisadas por otro agente (ejecución sin auditor).");
         } else if (lastAudit != null) {
             assessment = lastAudit.assessment();
         } else if (current.isEmpty()) {
-            assessment = "No hay hallazgos: la investigacion no pudo completarse.";
+            assessment = "No hay hallazgos: la investigación no pudo completarse.";
         } else {
             assessment = "Resultado parcial: los hallazgos no fueron auditados porque el agente auditor no estuvo disponible.";
-            limitations.add("Sin auditoria independiente de las conclusiones.");
+            limitations.add("Sin auditoría independiente de las conclusiones.");
         }
         InvestigationStatus status = errors.isEmpty() ? InvestigationStatus.COMPLETED
                 : (current.isEmpty() ? InvestigationStatus.FAILED : InvestigationStatus.PARTIAL);
@@ -280,7 +280,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         String detail = errors.isEmpty() ? assessment : errors.get(0);
         cases.changeStatus(inv.caseId(), caseStatus, detail);
         events.publish(inv.caseId(), inv.id(), EventType.INVESTIGATION_COMPLETED, inv.id(), "coordinator",
-                "Investigacion finalizada con estado " + status + ".",
+                "Investigación finalizada con estado " + status + ".",
                 Map.of("status", status.name(), "risk", risk.name(), "verdict", verdict == null ? "NONE" : verdict.name(), "rounds", rounds));
         LOG.info("Investigacion {} finalizada: {}", inv.id(), status);
         if (done.status() == InvestigationStatus.FAILED && errors.isEmpty()) {
@@ -322,7 +322,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
         toInvestigate.forEach(c -> ids.add(c.claimId()));
         List<ClaimToInvestigate> context = all.stream().filter(c -> !ids.contains(c.claimId())).toList();
         InvestigationRequest request = new InvestigationRequest(inv.caseId(), round, reason, toInvestigate, context, sources);
-        delegating(inv, task, "verificar " + toInvestigate.size() + " afirmacion(es) (ronda " + round + ")",
+        delegating(inv, task, "verificar " + toInvestigate.size() + " afirmación(es) (ronda " + round + ")",
                 Map.of("round", round, "claims", ids, "requestedSources", sources));
         try {
             InvestigationResponse result = withRetry(inv, task, AgentIds.INVESTIGATOR,
@@ -336,7 +336,7 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
             }
             task.complete(result.summary());
             events.publish(inv.caseId(), inv.id(), EventType.PARTIAL_RESULT, corr, AgentIds.INVESTIGATOR,
-                    "Investigacion ronda " + round + ": " + result.summary(), Map.of("round", round, "sources", result.sourceCategoriesUsed()));
+                    "Investigación ronda " + round + ": " + result.summary(), Map.of("round", round, "sources", result.sourceCategoriesUsed()));
             return result.summary();
         } catch (RuntimeException ex) {
             task.fail(ex.getMessage());
@@ -358,11 +358,11 @@ public class InvestigationCoordinatorImpl implements InvestigationCoordinator {
                     + (audit.auditor() == null || audit.auditor().isBlank() ? "" : " · " + audit.auditor()));
             for (Contradiction c : audit.contradictions() == null ? List.<Contradiction>of() : audit.contradictions()) {
                 events.publish(inv.caseId(), inv.id(), EventType.CONTRADICTION, corr, AgentIds.AUDITOR,
-                        "Contradiccion detectada: " + c.description(), Map.of("id", c.id(), "subject", String.valueOf(c.subject()),
+                        "Contradicción detectada: " + c.description(), Map.of("id", c.id(), "subject", String.valueOf(c.subject()),
                                 "claimIds", c.claimIds(), "round", round));
             }
             events.publish(inv.caseId(), inv.id(), EventType.AUDIT_COMPLETED, corr, AgentIds.AUDITOR,
-                    "Auditoria ronda " + round + ": " + audit.verdict() + ". " + audit.assessment(),
+                    "Auditoría ronda " + round + ": " + audit.verdict() + ". " + audit.assessment(),
                     auditPayload(round, audit));
             return audit;
         } catch (RuntimeException ex) {

@@ -1,5 +1,6 @@
 // Escena A2A: tres personajes + coordinador. Todo el estado viene de deriveVisualState (eventos reales). La ruta A2A real es
 // coordinador <-> agente: no se dibujan conexiones directas entre agentes.
+import { A2A_HINT } from './glossary.js';
 import { el, icon } from '../ui.js';
 import { IDENTITY, STATE, character, characterState, displayName } from './agents.js';
 import { lifecycle } from './components.js';
@@ -56,7 +57,7 @@ function link(id, s, latest) {
     class: `a2a-link ${live ? 'a2a-link-live' : ''} ${active ? 'a2a-link-active' : ''} ${edge && edge.kind === 'request' && active ? 'a2a-link-warn' : ''}` },
     el('span', { class: 'a2a-line', 'aria-hidden': 'true' }),
     play ? el('span', { class: `a2a-packet ${toAgent ? 'packet-up' : 'packet-down'} ${edge.kind === 'request' ? 'packet-warn' : ''}`, 'aria-hidden': 'true' }) : null,
-    active ? el('span', { class: 'a2a-edge-label', text: edgeLabel(edge) }) : null);
+    active ? el('span', { class: 'a2a-edge-label', title: A2A_HINT, text: edgeLabel(edge) }) : null);
 }
 
 export function renderDiagram(s, opts = {}) {

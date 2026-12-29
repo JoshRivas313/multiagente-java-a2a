@@ -102,7 +102,7 @@ public class InvestigationToolbox {
     public Observation execute(String action, String claimId) {
         ClaimState st = claimId == null ? null : states.get(claimId);
         if (st == null) {
-            return new Observation("Afirmacion inexistente: indica el numero de una afirmacion de la lista.", false);
+            return new Observation("Afirmación inexistente: indica el número de una afirmación de la lista.", false);
         }
         return switch (action) {
             case InvestigatorPrompt.INSPECT -> inspect(st);
@@ -124,7 +124,7 @@ public class InvestigationToolbox {
         }
         HostAnalysis h = st.host.value();
         if (st.claim.type() == ClaimType.URL) {
-            st.sources.add(new SourceReference(AgentIds.SRC_HEURISTICS, "Analisis lexico local", String.join("; ", h.indicators())));
+            st.sources.add(new SourceReference(AgentIds.SRC_HEURISTICS, "Análisis léxico local", String.join("; ", h.indicators())));
         }
         return new Observation(h.registrableDomain() + ": "
                 + (h.indicators().isEmpty() ? "sin indicadores lexicales" : String.join("; ", h.indicators())), true);
@@ -136,7 +136,7 @@ public class InvestigationToolbox {
             case URL, OFFICIAL_ASSERTION -> {
                 if (st.host == null || !st.host.ok() || st.host.value().host().isBlank()) {
                     st.done.remove(InvestigatorPrompt.REGISTRY);
-                    return new Observation("Primero ejecuta inspect_domain sobre esta afirmacion.", false);
+                    return new Observation("Primero ejecuta inspect_domain sobre esta afirmación.", false);
                 }
                 st.owner = registryTool.ownerOfDomain(st.host.value().registrableDomain());
                 st.records.add(st.owner.record());
@@ -150,7 +150,7 @@ public class InvestigationToolbox {
                 st.senderOfficial = registryTool.isOfficialSender(st.claim.value(), known);
                 st.records.add(st.senderOfficial.record());
                 st.sources.add(new SourceReference(AgentIds.SRC_REGISTRY, registryTool.sourceName(), st.senderOfficial.record().outcome()));
-                return new Observation((known.isEmpty() ? "Ninguna organizacion conocida en el contexto. " : "Organizaciones conocidas: "
+                return new Observation((known.isEmpty() ? "Ninguna organización conocida en el contexto. " : "Organizaciones conocidas: "
                         + String.join(", ", known.stream().map(OrganizationRecord::name).toList()) + ". ") + st.senderOfficial.record().outcome(),
                         st.senderOfficial.ok());
             }
@@ -172,10 +172,10 @@ public class InvestigationToolbox {
             return new Observation("query_advisory no aplica a afirmaciones de tipo " + st.claim.type(), false);
         }
         if (!advisoryAllowed) {
-            return new Observation("Fuente NO autorizada en esta ronda: la solicita el auditor cuando la conclusion necesita corroboracion.", false);
+            return new Observation("Fuente NO autorizada en esta ronda: la solicita el auditor cuando la conclusión necesita corroboración.", false);
         }
         if (st.host == null || !st.host.ok() || st.host.value().host().isBlank()) {
-            return new Observation("Primero ejecuta inspect_domain sobre esta afirmacion.", false);
+            return new Observation("Primero ejecuta inspect_domain sobre esta afirmación.", false);
         }
         st.done.add(InvestigatorPrompt.ADVISORY);
         st.advisory = advisoryTool.lookup(st.host.value().registrableDomain());

@@ -7,6 +7,7 @@ import { resetAnimations } from '../visual/diagram.js';
 import { deriveVisualState, latestRunEvents, STAGES, failedStage } from '../visual/model.js';
 import { createStages } from './stages.js';
 import { caseBarParts } from './casenav.js';
+import { deriveHud, toolLabel, RISK_LABEL, RISK_FILL } from '../visual/hud.js';
 
 const RELOAD_ON = new Set(['INVESTIGATION_STARTED', 'TASK_CREATED', 'PARTIAL_RESULT', 'FINDING', 'CONTRADICTION', 'AUDIT_COMPLETED', 'INVESTIGATION_COMPLETED', 'ERROR']);
 
@@ -27,7 +28,8 @@ export async function renderStagePage(root, caseId) {
   const topbar = el('header', { class: 'case-bar' });
   const viewbar = el('div', { class: 'viewbar hidden', role: 'status' });
   const body = el('section', { class: 'stage-body', 'aria-label': 'Etapa de la investigación' });
-  const shell = el('div', { class: 'stage-shell' }, topbar, viewbar, body);
+  const hud = el('div', { class: 'hud', role: 'status', 'aria-label': 'Estado del caso' });
+  const shell = el('div', { class: 'stage-shell' }, topbar, viewbar, body, hud);
   root.append(shell);
 
   const realState = () => deriveVisualState(st.events);
@@ -92,6 +94,36 @@ export async function renderStagePage(root, caseId) {
   const REPLAY_MS = { A2A_DELEGATION: 1300, REINVESTIGATION_REQUESTED: 1400, AUDIT_COMPLETED: 900, CONTRADICTION: 900, PARTIAL_RESULT: 800, TOOL_CALL: 320, FINDING: 380, TASK_UPDATE: 420 };
 
   /** Repite la animacion con los eventos ya registrados: no vuelve a llamar a los agentes ni al modelo. Un unico temporizador encadenado. */
+  function scheduleTick() {
+    clearTimeout(st.timers.replay);
+    const r = st.replay;
+    if (!r || r.paused) return;
+    st.timers.replay = setTimeout(advance, REPLAY_MS[r.run[r.k].type] || 450);
+  }
+
+  function seek(k) {
+    const r = st.replay;
+    if (!r) return;
+    r.k = Math.max(0, Math.min(r.run.length - 1, k));
+    r.upTo = r.run[r.k].id;
+    render();
+  }
+
+  function advance() {
+    const r = st.replay;
+    if (!r) return;
+    if (r.k + 1 >= r.run.length) { stopReplay(); return; }
+    seek(r.k + 1);
+    scheduleTick();
+  }
+
+  function setPaused(paused) {
+    if (!st.replay) return;
+    st.replay.paused = paused;
+    if (paused) clearTimeout(st.timers.replay); else scheduleTick();
+    render();
+  }
+
   function startReplay() {
     const run = latestRunEvents(st.events);
     if (!run.length) return;
@@ -100,23 +132,16 @@ export async function renderStagePage(root, caseId) {
     st.revealed.clear();
     st.diagramSig = null;
     st.selected = null;
-    let k = 0;
-    st.replay = { upTo: run[0].id, k: 0, total: run.length };
-    const tick = () => {
-      k += 1;
-      if (k >= run.length) { stopReplay(); return; }
-      st.replay.upTo = run[k].id;
-      st.replay.k = k;
-      render();
-      st.timers.replay = setTimeout(tick, REPLAY_MS[run[k].type] || 450);
-    };
+    st.replay = { run, upTo: run[0].id, k: 0, total: run.length, paused: false };
     render();
-    st.timers.replay = setTimeout(tick, REPLAY_MS[run[0].type] || 450);
+    scheduleTick();
   }
 
   function stopReplay() {
     clearTimeout(st.timers.replay);
     st.replay = null;
+    replayUi = null;
+    viewbar.dataset.ui = '';
     st.diagramSig = null;
     st.selected = null;
     render();
@@ -133,10 +158,11 @@ export async function renderStagePage(root, caseId) {
     shell.dataset.stage = String(stage);
     renderTopbar(st.replay ? vs : rs, stage);
     renderViewbar(rs, stage);
+    renderHud(st.replay ? st.replay.upTo : Infinity);
     const changed = st.shownStage !== stage;
     st.shownStage = stage;
     clear(body).append(stages.render(stage, vs, rs));
-    body.querySelectorAll('.chat-feed').forEach((f) => { f.scrollTop = f.scrollHeight; });
+    body.querySelectorAll('.chat-feed, .ledger-feed, .console-feed').forEach((f) => { f.scrollTop = f.scrollHeight; });
     if (changed && !st.replay) { body.style.animation = 'none'; void body.offsetWidth; body.style.animation = ''; }
   }
 
@@ -163,6 +189,32 @@ export async function renderStagePage(root, caseId) {
     clear(topbar).append(...caseBarParts(caseId, st.report.caseFile, 'journey', el('nav', { class: 'stepper', 'aria-label': 'Etapas del recorrido' }, steps)));
   }
 
+  let replayUi = null;
+
+  // ------------------------------------------------------------ HUD (solo eventos reales)
+  const stat = (label, value, cls = '') => el('div', { class: `hud-stat ${cls}` }, el('span', { class: 'hud-label', text: label }), el('span', { class: 'hud-value', text: String(value) }));
+
+  function riskMeter(risk) {
+    const fill = RISK_FILL[risk] || 0;
+    const cells = [1, 2, 3].map((n) => el('span', { class: 'hud-cell', 'data-on': String(n <= fill), 'aria-hidden': 'true' }));
+    return el('div', { class: 'hud-stat', 'data-risk': risk }, el('span', { class: 'hud-label', text: 'Riesgo' }),
+      el('span', { class: 'hud-risk' }, el('span', { class: 'hud-cells' }, ...cells), el('span', { class: 'hud-value', text: RISK_LABEL[risk] || risk })));
+  }
+
+  function renderHud(upTo) {
+    const h = deriveHud(st.events, upTo);
+    hud.classList.toggle('hidden', !h.started);
+    if (!h.started) { clear(hud); return; }
+    const lastText = h.last ? `${toolLabel(h.last.tool)} · ${h.last.origin === 'GUARD' ? 'Java' : 'Gemma'}${h.last.success ? '' : ' · repetida, rechazada'}` : 'Esperando el primer paso';
+    clear(hud).append(riskMeter(h.risk),
+      stat('Ronda', h.rounds || '—'),
+      stat('Pasos', `${h.steps}`),
+      stat('Gemma pidió', h.model, 'hud-model'),
+      stat('Java completó', h.guard, 'hud-guard'),
+      stat('Rechazados', h.rejected, h.rejected ? 'hud-bad' : ''),
+      el('div', { class: 'hud-last' }, el('span', { class: 'hud-label', text: 'Último paso' }), el('span', { class: 'hud-value', text: lastText })));
+  }
+
   function renderViewbar(rs, stage) {
     const real = STAGES[Math.min(rs.followStage, 4) - 1].label;
     const differs = st.selected != null && st.selected !== rs.followStage;
@@ -172,9 +224,29 @@ export async function renderStagePage(root, caseId) {
     if (!show) return;
     const btn = (label, fn, extra = {}) => el('button', { type: 'button', class: 'btn btn-ghost !min-h-0 !px-3 !py-1', onclick: fn, ...extra }, label);
     const label = STAGES[stage - 1].label;
-    const left = st.replay
-      ? [el('span', { class: 'chip chip-warn', text: 'Reproducción histórica' }), el('span', { class: 'text-sm', text: `evento ${st.replay.k + 1} de ${st.replay.total} · sin volver a ejecutar a los agentes` })]
-      : rs.finished
+    if (st.replay) {
+      const r = st.replay;
+      const text = `evento ${r.k + 1} de ${r.total} · sin volver a ejecutar a los agentes`;
+      if (replayUi && viewbar.dataset.ui === 'replay') {          // actualizar en el sitio para no cortar el arrastre del control
+        replayUi.label.textContent = text;
+        replayUi.slider.max = String(r.total - 1);
+        replayUi.slider.value = String(r.k);
+        replayUi.pause.textContent = r.paused ? 'Continuar' : 'Pausar';
+        replayUi.pause.setAttribute('aria-pressed', String(r.paused));
+        return;
+      }
+      const label = el('span', { class: 'text-sm', text });
+      const slider = el('input', { type: 'range', min: '0', max: String(r.total - 1), value: String(r.k), class: 'replay-slider', 'aria-label': 'Ir a un evento de la repetición',
+        oninput: (e) => { const k = Number(e.target.value); setPaused(true); seek(k); } });   // leer antes: pausar re-renderiza y devuelve el control al valor anterior
+      const pause = btn(r.paused ? 'Continuar' : 'Pausar', () => setPaused(!st.replay.paused), { 'aria-pressed': String(r.paused), title: 'Pausa o continúa la repetición' });
+      replayUi = { label, slider, pause };
+      viewbar.dataset.ui = 'replay';
+      clear(viewbar).append(el('span', { class: 'flex flex-wrap items-center gap-2' }, el('span', { class: 'chip chip-warn', text: 'Reproducción histórica' }), label),
+        el('span', { class: 'replay-controls' }, slider, pause, btn('Seguir en vivo', () => stopReplay())));
+      return;
+    }
+    viewbar.dataset.ui = '';
+    const left = rs.finished
         ? [el('span', { class: 'chip chip-ok', text: '✓ Investigación completada' }), differs ? el('span', { class: 'text-sm', text: `· Estás revisando ${label}` }) : null]
         : differs ? [el('span', { class: 'chip chip-info' }, el('span', { class: 'live-dot mr-1 inline-block h-2 w-2 rounded-full bg-current', 'aria-hidden': 'true' }), `En vivo: ${real}`), el('span', { class: 'text-sm', text: `· Estás revisando ${label}` })]
           : [el('span', { class: 'chip chip-info' }, el('span', { class: 'live-dot mr-1 inline-block h-2 w-2 rounded-full bg-current', 'aria-hidden': 'true' }), `En vivo: ${real}`)];

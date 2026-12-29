@@ -66,8 +66,8 @@ class RunOptionsTest {
 
         assertThat(gateway.auditorCalls.get()).as("no se llama al auditor").isZero();
         assertThat(inv.status()).isEqualTo(InvestigationStatus.COMPLETED);
-        assertThat(inv.verdict()).as("sin auditoria no hay veredicto").isNull();
-        assertThat(inv.limitations()).anyMatch(l -> l.contains("Sin auditoria independiente"));
+        assertThat(inv.verdict()).as("sin auditoría no hay veredicto").isNull();
+        assertThat(inv.limitations()).anyMatch(l -> l.contains("Sin auditoría independiente"));
         assertThat(inv.assessment()).isEqualTo("resumen ronda 1");       // el resumen del investigador, no uno inventado
         assertThat(events.history(id)).extracting(InvestigationEvent::type).doesNotContain(EventType.AUDIT_COMPLETED);
     }
@@ -108,7 +108,7 @@ class RunOptionsTest {
         assertThat(all).filteredOn(e -> e.type() == EventType.LOCAL_CALL).extracting(InvestigationEvent::agent)
                 .containsOnly(AgentIds.VISUAL, AgentIds.INVESTIGATOR);
         assertThat(all).filteredOn(e -> e.type() == EventType.A2A_DELEGATION).extracting(InvestigationEvent::agent)
-                .as("solo la auditoria cruza A2A").containsOnly(AgentIds.AUDITOR);
+                .as("solo la auditoría cruza A2A").containsOnly(AgentIds.AUDITOR);
         assertThat(all).filteredOn(e -> e.type() == EventType.LOCAL_CALL).allMatch(e -> e.message().startsWith("Llamada interna a "));
         assertThat(all).filteredOn(e -> e.type() == EventType.TASK_UPDATE && AgentIds.INVESTIGATOR.equals(e.agent()))
                 .allMatch(e -> e.message().startsWith("Tarea interna de "));
@@ -135,7 +135,7 @@ class RunOptionsTest {
                 .post("/api/cases").then().statusCode(201).extract().path("id");
         given().contentType(ContentType.JSON).body("{\"text\":\"hola https://x.example\"}").post("/api/cases/" + id + "/evidences/text").then().statusCode(201);
 
-        given().post("/api/cases/" + id + "/investigations?auditoria=quizas").then().statusCode(400).body("message", containsString("auditoria"));
+        given().post("/api/cases/" + id + "/investigations?auditoría=quizas").then().statusCode(400).body("message", containsString("auditoría"));
         given().post("/api/cases/" + id + "/investigations?fuentes=algunas").then().statusCode(400).body("message", containsString("fuentes"));
     }
 }
