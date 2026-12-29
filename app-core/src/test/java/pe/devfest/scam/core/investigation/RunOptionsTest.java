@@ -135,7 +135,7 @@ class RunOptionsTest {
                 .post("/api/cases").then().statusCode(201).extract().path("id");
         given().contentType(ContentType.JSON).body("{\"text\":\"hola https://x.example\"}").post("/api/cases/" + id + "/evidences/text").then().statusCode(201);
 
-        given().post("/api/cases/" + id + "/investigations?auditoría=quizas").then().statusCode(400).body("message", containsString("auditoría"));
+        given().post("/api/cases/" + id + "/investigations?auditoria=quizas").then().statusCode(400).body("message", containsString("auditoría"));
         given().post("/api/cases/" + id + "/investigations?fuentes=algunas").then().statusCode(400).body("message", containsString("fuentes"));
     }
 }
