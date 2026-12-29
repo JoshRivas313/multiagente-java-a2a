@@ -37,15 +37,92 @@ Usuario ─▶ Rastro Core :8080   API REST, eventos en vivo, interfaz y SQLite
 
 ![Resultado de una investigación](docs/capturas/investigacion.png)
 
-## Lo más interesante
-
-- **Agentes independientes de verdad:** cada uno es un servicio aparte que se comunica por el protocolo A2A.
-- **Trazabilidad:** el Inspector A2A muestra qué delegó el coordinador, qué hizo cada agente y cuánto tardó.
-- **Tolerancia a fallos:** si un agente se cae, el resultado queda como parcial y se explica. No se inventa nada.
-- **Seguridad:** los archivos se reconocen por su contenido real y los enlaces sospechosos nunca se abren.
-- **Decisiones medidas:** comparé el equipo con una sola IA y con una versión sin agentes separados. Los datos están en [`evaluacion/`](evaluacion/README.md).
-
 ![Inspector A2A](docs/capturas/inspector-a2a.png)
+
+## Stack
+
+| Área | Tecnología |
+|---|---|
+| Lenguaje y build | Java 21, Maven multimódulo |
+| Backend | Spring Boot 4.1.1, Spring MVC, eventos en vivo con SSE |
+| IA | Spring AI 2.0.1, Ollama, Gemma multimodal (`gemma4:e2b`) |
+| Comunicación entre agentes | Protocolo A2A 0.3.0 con el SDK oficial de Java |
+| Datos | SQLite, Hibernate y migraciones con Flyway |
+| Documentos | Apache PDFBox 3.0.8 |
+| Interfaz | JavaScript sin framework, Tailwind CSS compilado |
+| Documentación de la API | OpenAPI con springdoc |
+
+## Arquitectura
+
+| Módulo | Responsabilidad |
+|---|---|
+| `app-core` | API REST, coordinador, cliente A2A, persistencia e interfaz |
+| `agent-visual` | Lumen: extracción de la evidencia |
+| `agent-investigator` | Nexo: verificación con herramientas Java |
+| `agent-auditor` | Argos: auditoría, con sus propios tipos de contrato |
+| `a2a-spring-support` | Streaming de A2A para agentes Spring Boot |
+| `shared-contracts` | Mensajes que comparten Core, Lumen y Nexo |
+
+`app-core` se organiza por funcionalidad (casos, evidencias, investigaciones e informes) con puertos y adaptadores. El dominio no
+depende de Spring, de JPA ni del protocolo A2A.
+
+### Qué pasa en una investigación
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant C as Core
+    participant L as Lumen
+    participant N as Nexo
+    participant A as Argos
+    U->>C: Sube la evidencia e inicia (202)
+    C->>L: Extrae
+    L-->>C: Enlaces, remitentes y afirmaciones
+    loop Hasta 3 rondas
+        C->>N: Verifica
+        N-->>C: Hallazgos con sus fuentes
+        C->>A: Audita
+        A-->>C: Aprobado o pide otra verificación
+    end
+    C-->>U: Informe con riesgo, motivos y fuentes
+```
+
+El usuario ve cada paso en vivo por SSE.
+
+## Decisiones técnicas
+
+| Decisión | Por qué |
+|---|---|
+| **La IA propone y Java decide** | Un modelo puede inventar. El estado, el riesgo y el veredicto salen de reglas en Java |
+| **ReAct con límites** | Gemma elige la herramienta de una lista cerrada. Java corta las repeticiones y completa las verificaciones obligatorias |
+| **Argos no comparte código con Core** | Su contrato es un [JSON versionado](contracts/audit/v1/README.md). Se reemplazó por un auditor en Python sin recompilar Core |
+| **El coordinador no usa IA** | Rondas, reintentos y resultados parciales son lógica determinista y se pueden explicar |
+| **Tope de tokens en cada llamada** | Sin él, una sola llamada al modelo llegó a durar 1 h 24 min |
+| **Una única conexión a SQLite** | SQLite admite un solo escritor; así se evitan los bloqueos |
+| **Streaming propio de A2A** | El starter de Spring AI solo cubría `message/send`, sin pasos en vivo |
+
+## Resultados medidos
+
+Diez evidencias sintéticas, una ejecución por caso, con Gemma en CPU:
+
+| Enfoque | Tiempo (mediana) | Llamadas al modelo (mediana) |
+|---|---|---|
+| Gemma sola | 11,5 s | 1 |
+| Nexo con herramientas, sin auditor | 46,9 s | 8 |
+| Equipo completo | 69,5 s | 11 |
+
+- **El equipo no es más rápido ni se demostró que sea más preciso.** Lo que aporta es trazabilidad: qué fuente se consultó, qué se comprobó y qué no se pudo verificar.
+- **Separar los agentes no cuesta tiempo:** la versión integrada en un solo servicio tuvo la misma mediana. En la medición inicial, el 93 % del tiempo se fue en el modelo.
+
+El método, los datos y sus límites están en [`evaluacion/`](evaluacion/README.md).
+
+## Seguridad
+
+- **Archivos:** se reconocen por su firma binaria, con límite de 8 MB, nombre generado por el servidor y protección contra *path traversal*.
+- **Enlaces sospechosos:** se analizan como texto; nunca se abre una conexión hacia ellos.
+- **Evidencias hostiles:** un texto malicioso no puede elegir los argumentos de una herramienta ni cambiar un veredicto.
+- **Navegador:** política CSP con `script-src 'self'`, y el contenido de las evidencias nunca se inserta como HTML.
+- **Privacidad:** el modelo corre en local y ninguna evidencia se envía a terceros.
 
 ## Ejecutarlo
 
@@ -58,7 +135,19 @@ powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
 start http://127.0.0.1:8080
 ```
 
-La pantalla de evidencias trae dos ejemplos ficticios listos para probar.
+La pantalla de evidencias trae dos ejemplos ficticios listos para probar. Para apagar todo: `scripts\stop-all.ps1`.
+
+### Variables principales
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11435` | Servidor de Ollama |
+| `OLLAMA_MODEL` | `gemma4:e2b` | Modelo multimodal |
+| `INVESTIGATION_AUDIT` | `true` | Activa la auditoría de Argos |
+| `INVESTIGATION_SOURCES` | `todas` | `basicas` consulta el boletín solo si Argos lo pide |
+| `SCAM_DB_FILE` | `data/devfest.db` | Archivo de SQLite |
+
+El resto está en la [guía](docs/GUIA.md).
 
 ## API
 
@@ -69,10 +158,24 @@ Documentación interactiva en `http://127.0.0.1:8080/swagger-ui.html`.
 | `POST` | `/api/cases` | Crear un caso |
 | `GET` | `/api/cases?limit=30&offset=0` | Listar casos; el total va en `X-Total-Count` |
 | `POST` | `/api/cases/{id}/evidences` | Subir una captura o un PDF |
+| `POST` | `/api/cases/{id}/evidences/text` | Agregar el texto de un mensaje |
 | `POST` | `/api/cases/{id}/investigations` | Iniciar la investigación (202) |
 | `GET` | `/api/cases/{id}/investigations/{investigationId}` | Consultar una investigación |
 | `GET` | `/api/cases/{id}/events` | Seguir el progreso en vivo (SSE) |
 | `GET` | `/api/cases/{id}/report` | Obtener el informe |
+
+```bash
+curl -i -X POST http://127.0.0.1:8080/api/cases \
+  -H "Content-Type: application/json" \
+  -d '{"title":"SMS del banco"}'
+```
+
+```
+HTTP/1.1 201
+Location: /api/cases/b26741f8-136b-4be8-91af-4fb6d66d3e46
+```
+
+Los errores comparten un formato: `{"error": "request_error", "message": "..."}`.
 
 ## Límites
 
