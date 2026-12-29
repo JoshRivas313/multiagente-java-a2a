@@ -16,6 +16,22 @@ La IA corre en tu computadora: ningún archivo sale de ella.
 > claim against trusted sources and one audits the result. Built with Java 21, Spring Boot, Spring AI and the A2A protocol, running
 > Gemma locally with Ollama. The model proposes, Java code decides.
 
+## Índice
+
+- [Cómo funciona](#cómo-funciona)
+- [Stack](#stack)
+- [Arquitectura](#arquitectura)
+  - [Qué pasa en una investigación](#qué-pasa-en-una-investigación)
+- [Decisiones técnicas](#decisiones-técnicas)
+- [Resultados medidos](#resultados-medidos)
+- [Seguridad](#seguridad)
+- [Ejecutarlo](#ejecutarlo)
+  - [Variables principales](#variables-principales)
+- [API](#api)
+- [Límites](#límites)
+- [Más información](#más-información)
+- [Autor](#autor)
+
 ## Cómo funciona
 
 | Agente | Qué hace |
