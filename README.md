@@ -7,10 +7,9 @@
 ![Spring AI 2.0.1](https://img.shields.io/badge/Spring%20AI-2.0.1-6DB33F?logo=spring&logoColor=white)
 ![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-blue)
 
-![Pantalla de inicio de Rastro](docs/capturas/inicio.png)
+[Ejemplo](#un-ejemplo) · [Pruébalo](#pruébalo) · [Para desarrolladores](#para-desarrolladores) · [Documentación](#documentación)
 
-> **In English:** Rastro is a team of three AI agents that investigates suspicious messages: one reads, one checks the facts and one
-> reviews the conclusion. Built with Java 21, Spring Boot, Spring AI and the A2A protocol, running Gemma locally.
+![Pantalla de inicio de Rastro](docs/capturas/inicio.png)
 
 ## Un ejemplo
 
@@ -45,16 +44,16 @@ start http://127.0.0.1:8080
 
 La aplicación trae dos mensajes de ejemplo listos para probar. ¿Usas Linux o macOS? Los pasos están en [INSTALACION.md](docs/INSTALACION.md).
 
+> **In English:** Rastro is a team of three AI agents that investigates suspicious messages: one reads, one checks the facts and one
+> reviews the conclusion. Built with Java 21, Spring Boot, Spring AI and the A2A protocol, running Gemma locally.
+
 ---
 
 # Para desarrolladores
 
-- [Cómo está construido](#cómo-está-construido)
-- [Decisiones técnicas](#decisiones-técnicas)
-- [Resultados medidos](#resultados-medidos)
-- [API](#api)
-- [Documentación](#documentación)
-- [Límites](#límites)
+[Arquitectura](#cómo-está-construido) · [Decisiones](#decisiones-técnicas) · [Resultados](#resultados-medidos) · [API](#api) · [Documentación](#documentación)
+
+Tres agentes en Spring Boot que se comunican por el protocolo A2A, coordinados por reglas en Java.
 
 ## Cómo está construido
 
@@ -72,20 +71,15 @@ flowchart LR
 
 Cada agente es un servicio de Spring Boot independiente. **Core** reparte el trabajo, guarda los resultados y muestra el avance en vivo.
 
-| Término | En una línea |
-|---|---|
-| **A2A** | Protocolo abierto para que agentes independientes se deleguen tareas |
-| **ReAct** | Forma de trabajar de un agente: decide, usa una herramienta, observa y repite |
-| **SSE** | El servidor envía cada novedad al navegador sin que este pregunte |
-| **Gemma** | El modelo de IA, que corre en tu equipo |
-
-| Área | Tecnología |
-|---|---|
-| Backend | Java 21, Spring Boot 4.1.1, Maven multimódulo |
-| IA | Spring AI 2.0.1, Ollama, Gemma multimodal (`gemma4:e2b`) |
-| Agentes | Protocolo A2A 0.3.0 con el SDK oficial de Java |
-| Datos | SQLite, Hibernate, Flyway |
-| Interfaz | JavaScript sin framework, Tailwind CSS |
+| Pieza | Tecnología | Para qué |
+|---|---|---|
+| Servicios | Java 21, Spring Boot 4.1.1 | Core y los tres agentes, en un proyecto Maven multimódulo |
+| Modelo | Gemma (`gemma4:e2b`) con Ollama y Spring AI 2.0.1 | Leer imágenes, elegir herramientas y redactar, todo en tu equipo |
+| Entre agentes | Protocolo **A2A** 0.3.0 | Delegar tareas a agentes independientes |
+| Dentro del agente | Patrón **ReAct** | Decidir, usar una herramienta, observar y repetir |
+| Avance en vivo | **SSE** | Enviar cada novedad al navegador sin que este pregunte |
+| Datos | SQLite, Hibernate, Flyway | Guardar casos, hallazgos y la traza completa |
+| Interfaz | JavaScript y Tailwind CSS | Mostrar la investigación paso a paso |
 
 El **Inspector A2A** de la aplicación muestra qué se delegó a cada agente, qué hizo y cuánto tardó:
 
