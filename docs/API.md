@@ -1,6 +1,6 @@
 # API
 
-Referencia de los endpoints de Core. La documentación interactiva se genera con springdoc:
+Referencia rápida de los endpoints de Core. El porqué del diseño y ejemplos completos de entrada y salida están en [MODELADO_API.md](MODELADO_API.md). La documentación interactiva se genera con springdoc:
 
 - Swagger UI: `http://127.0.0.1:8080/swagger-ui.html`
 - OpenAPI: `http://127.0.0.1:8080/v3/api-docs`

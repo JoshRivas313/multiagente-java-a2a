@@ -191,7 +191,7 @@ HTTP/1.1 201
 Location: /api/cases/b26741f8-136b-4be8-91af-4fb6d66d3e46
 ```
 
-Referencia completa en [API.md](docs/API.md). Los errores comparten un formato: `{"error": "request_error", "message": "..."}`.
+El diseño, con la entrada y la salida de cada endpoint, está en [MODELADO_API.md](docs/MODELADO_API.md); la referencia rápida, en [API.md](docs/API.md). Los errores comparten un formato: `{"error": "request_error", "message": "..."}`.
 
 ## Límites
 
@@ -206,6 +206,7 @@ Referencia completa en [API.md](docs/API.md). Los errores comparten un formato: 
 | [**ARQUITECTURA.md**](docs/ARQUITECTURA.md) | Módulos, capas y reglas. Puertos y adaptadores. Decisiones de diseño y versiones |
 | [**AGENTES.md**](docs/AGENTES.md) | Qué hace cada agente y qué herramientas usa. Cómo se decide un hallazgo y un veredicto. Cómo reemplazar a Argos |
 | [**FLUJOS.md**](docs/FLUJOS.md) | Una investigación, paso a paso. Qué ocurre si falla un agente. Eventos en vivo |
+| [**MODELADO_API.md**](docs/MODELADO_API.md) | De la necesidad al endpoint. URL, entrada y salida de cada uno. Decisiones de diseño |
 | [**API.md**](docs/API.md) | Todos los endpoints, con ejemplos. Eventos SSE. Códigos de error |
 | [**BASE_DE_DATOS.md**](docs/BASE_DE_DATOS.md) | Tablas y relaciones. Migraciones y archivos |
 | [**INSTALACION.md**](docs/INSTALACION.md) | Windows, Linux, macOS y Docker. Demo guiada. Variables de entorno |
