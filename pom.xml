@@ -4,10 +4,10 @@
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>pe.devfest</groupId>
-  <artifactId>devfest-multiagent</artifactId>
+  <artifactId>multiagente-java-a2a</artifactId>
   <version>1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>DevFest Multiagent - investigacion de estafas digitales</name>
+  <name>Rastro - multiagente con Java y A2A</name>
 
   <modules>
     <module>shared-contracts</module>

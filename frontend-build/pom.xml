@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <parent>
     <groupId>pe.devfest</groupId>
-    <artifactId>devfest-multiagent</artifactId>
+    <artifactId>multiagente-java-a2a</artifactId>
     <version>1.0.0-SNAPSHOT</version>
   </parent>
   <artifactId>frontend-build</artifactId>

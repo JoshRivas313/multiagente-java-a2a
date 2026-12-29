@@ -179,7 +179,7 @@ rondas máximas 3, reintentos 2) y límites (`scam.limits.*`: 8 MB por archivo, 
 ## Estructura
 
 ```
-devfest-multiagent/
+multiagente-java-a2a/
 ├── pom.xml                 BOM y versiones
 ├── shared-contracts/       records JSON de Core (sin framework) y ReactLoop
 ├── agent-visual/           Lumen: extracción con Gemma multimodal + servidor A2A (:8081)
