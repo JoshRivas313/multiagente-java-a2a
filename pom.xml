@@ -24,9 +24,6 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <a2a-java-sdk.version>0.3.4</a2a-java-sdk.version>
     <pdfbox.version>3.0.8</pdfbox.version>
-    <archunit.version>1.4.1</archunit.version>
-    <assertj.version>3.27.3</assertj.version>
-    <surefire-plugin.version>3.5.4</surefire-plugin.version>
     <compiler-plugin.version>3.14.1</compiler-plugin.version>
   </properties>
 
@@ -39,18 +36,6 @@
         <version>2.20.1</version>
         <type>pom</type>
         <scope>import</scope>
-      </dependency>
-      <dependency>
-        <groupId>org.junit</groupId>
-        <artifactId>junit-bom</artifactId>
-        <version>5.13.4</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
-      <dependency>
-        <groupId>org.assertj</groupId>
-        <artifactId>assertj-core</artifactId>
-        <version>${assertj.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -65,10 +50,6 @@
             <release>${maven.compiler.release}</release>
             <parameters>true</parameters>
           </configuration>
-        </plugin>
-        <plugin>
-          <artifactId>maven-surefire-plugin</artifactId>
-          <version>${surefire-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
